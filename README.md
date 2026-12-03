@@ -60,6 +60,32 @@ export DB_PASSWORD=change-me
 mvn spring-boot:run
 ```
 
+For local MySQL on Windows, launch Maven from the backend directory so Spring Boot
+can load the external, Git-ignored config/application-local.properties file. In a
+new checkout, create that file with only these non-secret settings:
+
+```properties
+spring.datasource.url=jdbc:mysql://localhost:3306/exam_toolkit
+spring.datasource.username=exam_toolkit
+spring.datasource.password=${EXAM_TOOLKIT_DB_PASSWORD}
+```
+
+Set EXAM_TOOLKIT_DB_PASSWORD in the launch process's
+environment. Do not put the value in the properties file, on the command line,
+or in a checked-in launch configuration. Then opt in to the local profile:
+
+```powershell
+cd backend
+$env:SPRING_PROFILES_ACTIVE = 'local'
+mvn spring-boot:run
+```
+
+For a packaged JAR launched from another directory, point
+SPRING_CONFIG_ADDITIONAL_LOCATION to the absolute backend/config/ directory
+(with a trailing slash), and activate local explicitly. Production does not
+activate this profile and still uses DB_URL, DB_USERNAME, and DB_PASSWORD.
+
+
 Frontend (requires Node 20+):
 
 ```bash

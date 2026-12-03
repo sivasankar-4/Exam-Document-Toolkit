@@ -43,18 +43,23 @@ public class NotificationService {
     }
 
     /**
-     * Public visibility rule (blueprint §4): only PUBLISHED notifications with a
-     * VERIFIED verification record may be presented as current official presets.
+     * Public visibility rule (blueprint §4): only PUBLISHED notifications whose
+     * latest verification record is VERIFIED may be presented as current official presets.
      */
     public boolean isPublic(Notification notification) {
         return notification.getStatus() == NotificationStatus.PUBLISHED
-                && verificationRepository.existsByNotificationIdAndOutcome(
-                        notification.getId(), VerificationOutcome.VERIFIED);
+                && hasCurrentVerification(notification.getId());
+    }
+
+    public boolean hasCurrentVerification(Long notificationId) {
+        return verificationRepository.findFirstByNotificationIdOrderByVerifiedAtDescIdDesc(notificationId)
+                .filter(record -> record.getOutcome() == VerificationOutcome.VERIFIED)
+                .isPresent();
     }
 
     public List<Notification> publicByRecruitment(Long recruitmentId) {
-        return repository.findByRecruitmentIdAndStatus(recruitmentId, NotificationStatus.PUBLISHED)
-                .stream().filter(this::isPublic).toList();
+        return repository.findWithLatestVerification(recruitmentId, NotificationStatus.PUBLISHED,
+                VerificationOutcome.VERIFIED);
     }
 
     public Notification getPublic(Long id) {
@@ -74,6 +79,9 @@ public class NotificationService {
                                String version, LocalDate publicationDate, LocalDate effectiveFrom,
                                LocalDate effectiveTo, String officialUrl) {
         Recruitment recruitment = recruitmentService.get(recruitmentId);
+        if (repository.existsByIdentifierAndVersion(identifier, version)) {
+            throw ApiException.conflict("This notification version already exists");
+        }
         return repository.save(new Notification(recruitment, identifier, title, examYear, version,
                 publicationDate, effectiveFrom, effectiveTo, officialUrl));
     }
@@ -87,6 +95,9 @@ public class NotificationService {
                 || notification.getStatus() == NotificationStatus.SUPERSEDED) {
             throw ApiException.conflict(
                     "Published/superseded notifications are immutable; create a new version instead");
+        }
+        if (repository.existsByIdentifierAndVersionAndIdNot(identifier, version, id)) {
+            throw ApiException.conflict("This notification version already exists");
         }
         notification.setRecruitment(recruitmentService.get(recruitmentId));
         notification.setIdentifier(identifier);
@@ -116,8 +127,8 @@ public class NotificationService {
             throw ApiException.conflict("Only a VERIFIED notification can be published (current: "
                     + notification.getStatus() + ")");
         }
-        if (!verificationRepository.existsByNotificationIdAndOutcome(id, VerificationOutcome.VERIFIED)) {
-            throw ApiException.conflict("No VERIFIED verification record exists for this notification");
+        if (!hasCurrentVerification(id)) {
+            throw ApiException.conflict("The latest verification must be VERIFIED before publishing");
         }
         notification.setStatus(NotificationStatus.PUBLISHED);
         return repository.save(notification);

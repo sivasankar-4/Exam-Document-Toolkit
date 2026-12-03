@@ -2,6 +2,10 @@
 backend/target/
 *.class
 
+# Local Spring Boot overrides (external and legacy locations)
+/backend/config/application-local.properties
+/backend/src/main/resources/application-local.properties
+
 # Node / Vite
 frontend/node_modules/
 frontend/dist/

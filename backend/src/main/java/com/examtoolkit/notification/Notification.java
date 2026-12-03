@@ -13,11 +13,13 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 import java.time.LocalDate;
 
 @Entity
-@Table(name = "notification")
+@Table(name = "notification", uniqueConstraints =
+        @UniqueConstraint(name = "uk_notification_identifier_version", columnNames = {"identifier", "version"}))
 public class Notification extends Auditable {
 
     @Id
@@ -28,7 +30,7 @@ public class Notification extends Auditable {
     @JoinColumn(name = "recruitment_id", nullable = false)
     private Recruitment recruitment;
 
-    @Column(nullable = false, unique = true, length = 100)
+    @Column(nullable = false, length = 100)
     private String identifier;
 
     @Column(nullable = false, length = 300)

@@ -3,6 +3,7 @@ package com.examtoolkit.specification;
 import com.examtoolkit.common.ApiException;
 import com.examtoolkit.notification.Notification;
 import com.examtoolkit.notification.NotificationService;
+import com.examtoolkit.notification.NotificationStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -65,6 +66,7 @@ public class SpecificationService {
     public DocumentRequirement createRequirement(Long notificationId, Long documentTypeId,
                                                  RequirementFields fields) {
         Notification notification = notificationService.get(notificationId);
+        requireEditableNotification(notification);
         DocumentType type = getType(documentTypeId);
         DocumentRequirement requirement = new DocumentRequirement(notification, type);
         apply(requirement, fields);
@@ -74,6 +76,7 @@ public class SpecificationService {
     @Transactional
     public DocumentRequirement updateRequirement(Long id, Long documentTypeId, RequirementFields fields) {
         DocumentRequirement requirement = getRequirement(id);
+        requireEditableNotification(requirement.getNotification());
         requirement.setDocumentType(getType(documentTypeId));
         apply(requirement, fields);
         return requirementRepository.save(requirement);
@@ -81,7 +84,16 @@ public class SpecificationService {
 
     @Transactional
     public void deleteRequirement(Long id) {
-        requirementRepository.delete(getRequirement(id));
+        DocumentRequirement requirement = getRequirement(id);
+        requireEditableNotification(requirement.getNotification());
+        requirementRepository.delete(requirement);
+    }
+
+    private void requireEditableNotification(Notification notification) {
+        if (notification.getStatus() == NotificationStatus.PUBLISHED
+                || notification.getStatus() == NotificationStatus.SUPERSEDED) {
+            throw ApiException.conflict("Published/superseded requirements are immutable; create a new notification version instead");
+        }
     }
 
     private void apply(DocumentRequirement r, RequirementFields f) {

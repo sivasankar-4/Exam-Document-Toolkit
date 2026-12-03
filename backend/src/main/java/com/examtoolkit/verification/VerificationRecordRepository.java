@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Optional;
 
 public interface VerificationRecordRepository extends JpaRepository<VerificationRecord, Long> {
-    List<VerificationRecord> findByNotificationIdOrderByVerifiedAtDesc(Long notificationId);
-    Optional<VerificationRecord> findFirstByNotificationIdOrderByVerifiedAtDesc(Long notificationId);
-    boolean existsByNotificationIdAndOutcome(Long notificationId, VerificationOutcome outcome);
+    List<VerificationRecord> findByNotificationIdOrderByVerifiedAtDescIdDesc(Long notificationId);
+    Optional<VerificationRecord> findFirstByNotificationIdOrderByVerifiedAtDescIdDesc(Long notificationId);
 }

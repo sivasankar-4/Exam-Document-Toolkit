@@ -103,9 +103,7 @@ public class NotificationController {
     @PreAuthorize("hasAnyRole('ADMIN','EDITOR')")
     public List<NotificationResponse> adminList() {
         return service.all().stream()
-                .map(n -> NotificationResponse.from(n,
-                        verificationService.history(n.getId()).stream()
-                                .anyMatch(r -> r.getOutcome() == VerificationOutcome.VERIFIED)))
+                .map(n -> NotificationResponse.from(n, service.hasCurrentVerification(n.getId())))
                 .toList();
     }
 
@@ -113,7 +111,7 @@ public class NotificationController {
     @PreAuthorize("hasAnyRole('ADMIN','EDITOR')")
     public List<NotificationResponse> adminByRecruitment(@PathVariable Long recruitmentId) {
         return service.adminByRecruitment(recruitmentId).stream()
-                .map(n -> NotificationResponse.from(n, false)).toList();
+                .map(n -> NotificationResponse.from(n, service.hasCurrentVerification(n.getId()))).toList();
     }
 
     @PostMapping("/api/admin/notifications")

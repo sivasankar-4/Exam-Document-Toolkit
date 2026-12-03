@@ -29,7 +29,7 @@ public class VerificationService {
     }
 
     public List<VerificationRecord> history(Long notificationId) {
-        return recordRepository.findByNotificationIdOrderByVerifiedAtDesc(notificationId);
+        return recordRepository.findByNotificationIdOrderByVerifiedAtDescIdDesc(notificationId);
     }
 
     @Transactional

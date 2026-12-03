@@ -39,7 +39,7 @@ public class SpecificationController {
 
     public record RequirementRequest(
             @NotNull Long documentTypeId,
-            boolean mandatory,
+            Boolean mandatory,
             String acceptedInputFormats,
             String outputFormat,
             Long minSizeBytes,
@@ -54,14 +54,14 @@ public class SpecificationController {
             String backgroundRule,
             String additionalInstructions,
             String sourceReference,
-            boolean needsReview,
-            int displayOrder) {
+            Boolean needsReview,
+            Integer displayOrder) {
 
         SpecificationService.RequirementFields toFields() {
-            return new SpecificationService.RequirementFields(mandatory, acceptedInputFormats, outputFormat,
+            return new SpecificationService.RequirementFields(Boolean.TRUE.equals(mandatory), acceptedInputFormats, outputFormat,
                     minSizeBytes, maxSizeBytes, widthPx, heightPx, minWidthPx, maxWidthPx, minHeightPx,
                     maxHeightPx, aspectRatio, backgroundRule, additionalInstructions, sourceReference,
-                    needsReview, displayOrder);
+                    Boolean.TRUE.equals(needsReview), displayOrder == null ? 0 : displayOrder);
         }
     }
 
