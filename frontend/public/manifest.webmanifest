@@ -1,0 +1,20 @@
+{
+  "background_color": "#F7F8FA",
+  "description": "Prepare every exam document \u2014 photograph, signature and certificates \u2014 to verified official specifications, privately in your browser.",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "any",
+      "src": "/icons/icon.svg",
+      "type": "image/svg+xml"
+    }
+  ],
+  "lang": "en",
+  "name": "Exam Document Toolkit",
+  "orientation": "portrait",
+  "scope": "/",
+  "short_name": "Exam Toolkit",
+  "start_url": "/",
+  "theme_color": "#2457A7"
+}

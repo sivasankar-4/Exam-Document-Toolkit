@@ -1,0 +1,401 @@
+import { useEffect, useRef, useState } from 'react';
+import type { DocumentSpec } from '../types';
+import { formatBytes } from '../types';
+import {
+  DEFAULT_TRANSFORM,
+  downloadBlob,
+  loadImage,
+  processImage,
+  renderCropped,
+  safeFileName,
+  type CropTransform,
+} from '../processing/image';
+import { detectFormat, validateBlob, type ValidationReport } from '../validation/validate';
+import ValidationResults from './ValidationResults';
+import { SpecSummary, Spinner } from './ui';
+import { useToolkit } from '../state/ToolkitContext';
+
+export type ImageToolVariant = 'photo' | 'signature' | 'thumb' | 'declaration';
+
+const VARIANT_DEFAULTS: Record<ImageToolVariant, { flattenWhite: boolean; showAdjust: boolean; hint: string }> = {
+  photo: {
+    flattenWhite: false,
+    showAdjust: false,
+    hint: 'Crop so the face is centred and fully visible. The tool never distorts facial proportions and never replaces a background automatically.',
+  },
+  signature: {
+    flattenWhite: true,
+    showAdjust: true,
+    hint: 'Crop tightly around the signature. Thin ink strokes are preserved — the tool never redraws or reshapes a signature.',
+  },
+  thumb: {
+    flattenWhite: true,
+    showAdjust: true,
+    hint: 'Crop around the thumb impression. The impression itself is never altered or generated.',
+  },
+  declaration: {
+    flattenWhite: true,
+    showAdjust: true,
+    hint: 'Crop away excessive margins. The handwritten content is never altered or generated.',
+  },
+};
+
+interface Props {
+  spec: DocumentSpec;
+  variant: ImageToolVariant;
+  /** When set, the prepared file is registered under this key for the dashboard / download-all. */
+  registerKey?: string;
+}
+
+/**
+ * Shared image preparation tool: upload → crop (zoom / move / rotate) →
+ * exact resize → encode to the required byte range → validate → download.
+ * All processing is local to the browser.
+ */
+export default function ImageTool({ spec, variant, registerKey }: Props) {
+  const defaults = VARIANT_DEFAULTS[variant];
+  const toolkit = useToolkit();
+  const [img, setImg] = useState<HTMLImageElement | null>(null);
+  const [originalUrl, setOriginalUrl] = useState<string | null>(null);
+  const [fileName, setFileName] = useState('document');
+  const [transform, setTransform] = useState<CropTransform>(DEFAULT_TRANSFORM);
+  const [brightness, setBrightness] = useState(0);
+  const [contrast, setContrast] = useState(0);
+  const [flattenWhite, setFlattenWhite] = useState(defaults.flattenWhite);
+  const [targetW, setTargetW] = useState<number>(spec.widthPx ?? 350);
+  const [targetH, setTargetH] = useState<number>(spec.heightPx ?? 450);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [dragOver, setDragOver] = useState(false);
+  const [fileError, setFileError] = useState<{ what: string; expected: string; action: string } | null>(null);
+  const [selectedInfo, setSelectedInfo] = useState<string | null>(null);
+  const [encodeNote, setEncodeNote] = useState<string | null>(null);
+  const [result, setResult] = useState<{ blob: Blob; url: string } | null>(null);
+  const [report, setReport] = useState<ValidationReport | null>(null);
+  const previewRef = useRef<HTMLCanvasElement>(null);
+
+  const exactSize = spec.widthPx != null && spec.heightPx != null;
+  const outFormat: 'JPEG' | 'PNG' = spec.outputFormat?.toUpperCase() === 'PNG' ? 'PNG' : 'JPEG';
+
+  useEffect(() => {
+    return () => {
+      if (originalUrl) URL.revokeObjectURL(originalUrl);
+      if (result) URL.revokeObjectURL(result.url);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Live preview render.
+  useEffect(() => {
+    if (!img || !previewRef.current) return;
+    try {
+      const rendered = renderCropped(img, {
+        targetWidth: targetW,
+        targetHeight: targetH,
+        cropAspect: targetW / targetH,
+        transform,
+        flattenWhite,
+        brightness,
+        contrast,
+      });
+      const canvas = previewRef.current;
+      canvas.width = rendered.width;
+      canvas.height = rendered.height;
+      const ctx = canvas.getContext('2d');
+      ctx?.drawImage(rendered, 0, 0);
+    } catch {
+      // Preview failures surface on Prepare.
+    }
+  }, [img, targetW, targetH, transform, flattenWhite, brightness, contrast]);
+
+  const MAX_SOURCE_BYTES = 25 * 1024 * 1024;
+
+  async function onFileChosen(file: File | undefined) {
+    if (!file) return;
+    setError(null);
+    setFileError(null);
+    setSelectedInfo(null);
+    setResult(null);
+    setReport(null);
+    setEncodeNote(null);
+    // Plain-English source checks first (UI spec Screen 06 states): every
+    // message says what happened, what was expected, and what to do.
+    if (file.size > MAX_SOURCE_BYTES) {
+      setFileError({
+        what: `The file you chose is ${formatBytes(file.size)} — larger than this tool can open safely on a phone.`,
+        expected: 'A source image smaller than 25 MB.',
+        action: 'Use the original photo from your gallery instead of a forwarded or edited copy, or resize the image first and try again.',
+      });
+      return;
+    }
+    try {
+      const head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+      const detected = detectFormat(head);
+      if (detected === 'UNKNOWN' || detected === 'PDF') {
+        setFileError({
+          what: detected === 'PDF'
+            ? 'The file you chose is a PDF, and this tool prepares images.'
+            : 'The file you chose could not be recognised as an image — it may be damaged or in a format this tool cannot open.',
+          expected: `A JPEG or PNG image${spec.acceptedInputFormats?.length ? ` (this document accepts: ${spec.acceptedInputFormats.join(', ')})` : ''}.`,
+          action: detected === 'PDF'
+            ? 'Use the PDF tools for PDFs, or export the page as a JPEG/PNG image first.'
+            : 'Choose the original photograph or scan in JPEG or PNG format and try again.',
+        });
+        return;
+      }
+      if (originalUrl) URL.revokeObjectURL(originalUrl);
+      const image = await loadImage(file);
+      setImg(image);
+      setOriginalUrl(URL.createObjectURL(file));
+      setFileName(file.name.replace(/\.[^.]+$/, ''));
+      setSelectedInfo(`${file.name} · ${formatBytes(file.size)} · ${image.naturalWidth} × ${image.naturalHeight} px`);
+      setTransform(DEFAULT_TRANSFORM);
+      if (!exactSize) {
+        const scale = Math.min(1, 1200 / Math.max(image.naturalWidth, image.naturalHeight));
+        setTargetW(Math.max(1, Math.round(image.naturalWidth * scale)));
+        setTargetH(Math.max(1, Math.round(image.naturalHeight * scale)));
+      }
+    } catch {
+      setFileError({
+        what: 'The image could not be opened — it may be damaged.',
+        expected: 'A JPEG or PNG image that opens normally.',
+        action: 'Choose the original file again, or take the photograph / make the scan once more and try again.',
+      });
+    }
+  }
+
+  async function prepare() {
+    if (!img) return;
+    setBusy(true);
+    setError(null);
+    try {
+      // Worker path when the browser supports OffscreenCanvas + Worker,
+      // with an automatic main-thread fallback inside processImage.
+      const encoded = await processImage(
+        img,
+        {
+          targetWidth: targetW,
+          targetHeight: targetH,
+          cropAspect: targetW / targetH,
+          transform,
+          flattenWhite,
+          brightness,
+          contrast,
+        },
+        outFormat,
+        spec.minSizeBytes,
+        spec.maxSizeBytes,
+      );
+      setEncodeNote(encoded.note);
+      if (result) URL.revokeObjectURL(result.url);
+      const url = URL.createObjectURL(encoded.blob);
+      setResult({ blob: encoded.blob, url });
+      const validation = await validateBlob(encoded.blob, spec);
+      setReport(validation);
+      const outName = `${safeFileName(fileName)}-${safeFileName(spec.documentTypeName)}.${outFormat === 'PNG' ? 'png' : 'jpg'}`;
+      if (registerKey) {
+        toolkit.setPrepared({ specKey: registerKey, fileName: outName, blob: encoded.blob, report: validation });
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Processing failed. Try a different image.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const downloadName = `${safeFileName(fileName)}-${safeFileName(spec.documentTypeName)}.${outFormat === 'PNG' ? 'png' : 'jpg'}`;
+
+  return (
+    <div className="space-y-4">
+      <SpecSummary spec={spec} />
+      <p className="text-sm text-slate-600">{defaults.hint}</p>
+
+      <div>
+        <span className="label" id={`file-label-${spec.key}`}>Upload original image</span>
+        <div
+          className={`rounded-card border-2 border-dashed px-4 py-5 text-center transition-colors duration-150 ${
+            dragOver ? 'border-primary bg-primary-subtle' : 'border-line-strong bg-subtle'
+          }`}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragOver(true);
+          }}
+          onDragLeave={() => setDragOver(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragOver(false);
+            void onFileChosen(e.dataTransfer.files?.[0]);
+          }}
+        >
+          <p className="text-sm text-secondary">
+            {dragOver
+              ? 'Drop the image here.'
+              : 'Drag and drop your image here on a computer, or choose it from your phone gallery or camera.'}
+          </p>
+          <label
+            htmlFor={`file-${spec.key}`}
+            className="btn-secondary mt-3 cursor-pointer"
+            aria-describedby={`file-label-${spec.key}`}
+          >
+            Choose image
+          </label>
+          <input
+            id={`file-${spec.key}`}
+            type="file"
+            accept="image/jpeg,image/png"
+            className="sr-only"
+            onChange={(e) => void onFileChosen(e.target.files?.[0])}
+          />
+          <p className="mt-2 text-xs text-secondary">
+            Accepted: JPEG or PNG, up to 25 MB. The file stays on your device — it is processed in
+            your browser and never uploaded.
+          </p>
+          {selectedInfo && !fileError && (
+            <p className="mt-2 text-sm font-medium text-success" role="status">
+              ✓ Selected: {selectedInfo}
+            </p>
+          )}
+        </div>
+      </div>
+
+      {fileError && (
+        <div className="rounded border border-danger bg-danger-subtle px-3 py-2 text-sm" role="alert">
+          <p className="font-semibold text-danger">✕ This file cannot be used</p>
+          <p className="mt-1 text-ink">{fileError.what}</p>
+          <p className="mt-1 text-ink"><span className="font-medium">Expected:</span> {fileError.expected}</p>
+          <p className="mt-1 text-ink"><span className="font-medium">What to do:</span> {fileError.action}</p>
+        </div>
+      )}
+
+      {error && (
+        <div className="rounded border border-danger bg-danger-subtle px-3 py-2 text-sm text-danger" role="alert">{error}</div>
+      )}
+
+      {img && (
+        <>
+          <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-6">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
+            <div>
+              <p className="label">Before (original)</p>
+              {originalUrl && <img src={originalUrl} alt="Original upload" className="max-h-64 w-full rounded-lg border border-slate-200 object-contain" />}
+              <p className="mt-1 text-xs text-slate-500">{img.naturalWidth} × {img.naturalHeight} px</p>
+            </div>
+            <div>
+              <p className="label">After (crop preview)</p>
+              <canvas ref={previewRef} className="max-h-64 w-full rounded-lg border border-brand-200 bg-white object-contain" />
+              <p className="mt-1 text-xs text-slate-500">Output: {targetW} × {targetH} px · {outFormat}</p>
+            </div>
+          </div>
+
+          <details open className="mt-4 lg:mt-0">
+            <summary className="cursor-pointer rounded bg-primary-subtle px-3 py-2.5 text-sm font-semibold text-navy lg:hidden">
+              Editing controls — show or hide
+            </summary>
+          <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
+            <div>
+              <label className="label">Zoom: {transform.zoom.toFixed(2)}×</label>
+              <input type="range" aria-label="Zoom" min={1} max={3} step={0.01} value={transform.zoom} className="w-full"
+                onChange={(e) => setTransform({ ...transform, zoom: Number(e.target.value) })} />
+            </div>
+            <div>
+              <label className="label">Rotation: {transform.rotationDeg}°</label>
+              <input type="range" aria-label="Rotation" min={-45} max={45} step={1} value={transform.rotationDeg} className="w-full"
+                onChange={(e) => setTransform({ ...transform, rotationDeg: Number(e.target.value) })} />
+            </div>
+            <div>
+              <label className="label">Move left / right</label>
+              <input type="range" aria-label="Move left / right" min={-Math.round(img.naturalWidth / 2)} max={Math.round(img.naturalWidth / 2)} step={1}
+                value={transform.offsetX} className="w-full"
+                onChange={(e) => setTransform({ ...transform, offsetX: Number(e.target.value) })} />
+            </div>
+            <div>
+              <label className="label">Move up / down</label>
+              <input type="range" aria-label="Move up / down" min={-Math.round(img.naturalHeight / 2)} max={Math.round(img.naturalHeight / 2)} step={1}
+                value={transform.offsetY} className="w-full"
+                onChange={(e) => setTransform({ ...transform, offsetY: Number(e.target.value) })} />
+            </div>
+            {defaults.showAdjust && (
+              <>
+                <div>
+                  <label className="label">Brightness: {brightness}</label>
+              <input type="range" aria-label="Brightness" min={-60} max={60} step={1} value={brightness} className="w-full"
+                    onChange={(e) => setBrightness(Number(e.target.value))} />
+                </div>
+                <div>
+                  <label className="label">Contrast: {contrast}</label>
+              <input type="range" aria-label="Contrast" min={-60} max={60} step={1} value={contrast} className="w-full"
+                    onChange={(e) => setContrast(Number(e.target.value))} />
+                </div>
+              </>
+            )}
+          </div>
+          </details>
+          </div>
+
+          <div className="flex flex-wrap items-end gap-3">
+            <div>
+              <label className="label">Output width (px)</label>
+              <input type="number" min={1} max={8000} value={targetW} disabled={exactSize} className="input w-32"
+                onChange={(e) => setTargetW(Math.max(1, Number(e.target.value) || 1))} />
+            </div>
+            <div>
+              <label className="label">Output height (px)</label>
+              <input type="number" min={1} max={8000} value={targetH} disabled={exactSize} className="input w-32"
+                onChange={(e) => setTargetH(Math.max(1, Number(e.target.value) || 1))} />
+            </div>
+            {variant !== 'photo' && (
+              <label className="flex items-center gap-2 pb-3 text-sm text-slate-700">
+                <input type="checkbox" checked={flattenWhite} onChange={(e) => setFlattenWhite(e.target.checked)} />
+                White background
+              </label>
+            )}
+            <button type="button" className="btn-primary" disabled={busy} onClick={() => void prepare()}>
+              {busy ? <Spinner label="Preparing your file…" /> : 'Prepare file'}
+            </button>
+            <button
+              type="button"
+              className="btn-ghost"
+              disabled={busy}
+              onClick={() => {
+                setTransform(DEFAULT_TRANSFORM);
+                setBrightness(0);
+                setContrast(0);
+                setFlattenWhite(defaults.flattenWhite);
+                setResult(null);
+                setReport(null);
+                setEncodeNote(null);
+              }}
+            >
+              Reset edits
+            </button>
+            {result && (
+              <button type="button" className="btn-secondary" onClick={() => downloadBlob(result.blob, downloadName)}>
+                Download ({formatBytes(result.blob.size)})
+              </button>
+            )}
+          </div>
+
+          {encodeNote && <p className="text-sm text-slate-600">{encodeNote}</p>}
+          {report && <ValidationResults report={report} />}
+
+          {/* Mobile-only sticky action bar: on small screens the primary
+              actions above sit after the long control panels, so repeat
+              them in a fixed bottom bar. Desktop layout is unchanged. */}
+          <div aria-hidden="true" className="h-20 md:hidden" />
+          <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface px-4 py-3 md:hidden">
+            <div className="flex gap-2">
+              <button type="button" className="btn-primary flex-1" disabled={busy} onClick={() => void prepare()}>
+                {busy ? <Spinner label="Preparing your file…" /> : 'Prepare file'}
+              </button>
+              {result && (
+                <button type="button" className="btn-secondary flex-1" onClick={() => downloadBlob(result.blob, downloadName)}>
+                  Download ({formatBytes(result.blob.size)})
+                </button>
+              )}
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,643 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import {
+  adminFetch,
+  adminLogin,
+  clearAdminCredentials,
+  hasAdminCredentials,
+} from '../api/client';
+import type { ExamNotification } from '../types';
+import { AdminEditors } from './AdminEditors';
+import { Spinner } from '../components/ui';
+
+// ---------------------------------------------------------------------------
+// Admin login (Admin 01). No public registration; backend enforces auth.
+// ---------------------------------------------------------------------------
+
+export function AdminLogin() {
+  const navigate = useNavigate();
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await adminLogin(username, password);
+      navigate('/admin');
+    } catch {
+      setError('Sign-in failed. Check the username and password, and that the backend is running.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mx-auto max-w-md px-4 py-10">
+      <div className="card space-y-4">
+        <h1 className="type-h2">Administrator sign-in</h1>
+        <p className="text-sm text-secondary">
+          For specification administrators only. Applicants never need an account.
+        </p>
+        {error && <div className="rounded border border-danger bg-danger-subtle px-3 py-2 text-sm text-danger" role="alert">{error}</div>}
+        <form onSubmit={(e) => void submit(e)} className="space-y-3">
+          <div>
+            <label className="label" htmlFor="admin-username">Username</label>
+            <input id="admin-username" value={username} onChange={(e) => setUsername(e.target.value)} className="input" autoComplete="username" required />
+          </div>
+          <div>
+            <label className="label" htmlFor="admin-password">Password</label>
+            <div className="flex gap-2">
+              <input
+                id="admin-password"
+                type={showPassword ? 'text' : 'password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="input flex-1"
+                autoComplete="current-password"
+                required
+              />
+              <button
+                type="button"
+                className="btn-secondary shrink-0"
+                aria-pressed={showPassword}
+                onClick={() => setShowPassword((v) => !v)}
+              >
+                {showPassword ? 'Hide' : 'Show'}
+              </button>
+            </div>
+          </div>
+          <button type="submit" className="btn-primary w-full" disabled={busy}>
+            {busy ? 'Signing in…' : 'Sign in'}
+          </button>
+        </form>
+        <p className="text-xs text-secondary">
+          <Link to="/" className="text-primary underline">← Back to the applicant site</Link>
+        </p>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Admin dashboard (Admin 02–10) — a separate sidebar application.
+// ---------------------------------------------------------------------------
+
+type Section =
+  | 'overview'
+  | 'authorities'
+  | 'examinations'
+  | 'recruitments'
+  | 'notifications'
+  | 'document-types'
+  | 'requirements'
+  | 'verification'
+  | 'audit'
+  | 'users'
+  | 'settings';
+
+const SECTIONS: Array<{ id: Section; label: string }> = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'authorities', label: 'Examination Authorities' },
+  { id: 'examinations', label: 'Examinations' },
+  { id: 'recruitments', label: 'Recruitments' },
+  { id: 'notifications', label: 'Notifications' },
+  { id: 'document-types', label: 'Document Types' },
+  { id: 'requirements', label: 'Requirements' },
+  { id: 'verification', label: 'Verification Queue' },
+  { id: 'audit', label: 'Audit History' },
+  { id: 'users', label: 'Admin Users' },
+  { id: 'settings', label: 'Settings' },
+];
+
+interface NotificationForm {
+  recruitmentId: string;
+  identifier: string;
+  title: string;
+  examYear: string;
+  version: string;
+  officialUrl: string;
+}
+
+const EMPTY_FORM: NotificationForm = {
+  recruitmentId: '', identifier: '', title: '', examYear: '', version: '1.0', officialUrl: '',
+};
+
+interface AuditLogRow {
+  id: number;
+  actor: string;
+  action: string;
+  entityType: string;
+  entityId: number | null;
+  details: string | null;
+  createdAt: string | null;
+}
+
+interface AdminUserRow {
+  id: number;
+  username: string;
+  displayName: string | null;
+  enabled: boolean;
+  roles: string[];
+}
+
+function Overview({ notifications }: { notifications: ExamNotification[] }) {
+  const [counts, setCounts] = useState<{ authorities: number; examinations: number } | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const [auths, exams] = await Promise.all([
+          adminFetch<unknown[]>('/admin/authorities'),
+          adminFetch<unknown[]>('/public/examinations'),
+        ]);
+        if (!cancelled) setCounts({ authorities: auths.length, examinations: exams.length });
+      } catch {
+        if (!cancelled) setCounts(null);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  const published = notifications.filter((n) => n.status === 'PUBLISHED').length;
+  const drafts = notifications.filter((n) => n.status === 'DRAFT').length;
+  const pending = notifications.filter((n) => n.status === 'DRAFT' || n.status === 'VERIFIED').length;
+  const stats: Array<[string, number | string]> = [
+    ['Examination authorities', counts?.authorities ?? '—'],
+    ['Examinations', counts?.examinations ?? '—'],
+    ['Notifications (all versions)', notifications.length],
+    ['Published verified presets', published],
+    ['Draft notifications', drafts],
+    ['Pending verification / publication', pending],
+  ];
+  return (
+    <section className="space-y-4">
+      <h2 className="type-h3">Overview</h2>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {stats.map(([label, value]) => (
+          <div key={label} className="card">
+            <p className="text-2xl font-semibold text-navy">{value}</p>
+            <p className="mt-1 text-sm text-secondary">{label}</p>
+          </div>
+        ))}
+      </div>
+      <p className="text-sm text-secondary">
+        A notification becomes public only after an official source is attached, verification is
+        recorded as VERIFIED, and an administrator publishes it. Published rules are never silently
+        overwritten — a corrected notification is a new version, and the old one is superseded.
+      </p>
+    </section>
+  );
+}
+
+function AuditHistory() {
+  const [rows, setRows] = useState<AuditLogRow[]>([]);
+  const [state, setState] = useState<'loading' | 'ready' | 'forbidden' | 'error'>('loading');
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const data = await adminFetch<AuditLogRow[]>('/admin/audit-logs');
+        if (!cancelled) {
+          setRows(data);
+          setState('ready');
+        }
+      } catch (err) {
+        if (cancelled) return;
+        setState(err instanceof Error && /403|forbidden/i.test(err.message) ? 'forbidden' : 'error');
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  if (state === 'loading') return <Spinner label="Loading audit history…" />;
+  if (state === 'forbidden') {
+    return (
+      <div className="card text-sm text-secondary">
+        Audit history is restricted to administrators with the ADMIN role on the backend. Your
+        account does not have that role, so the server refused the request — this is the backend
+        enforcing permissions, not a page error.
+      </div>
+    );
+  }
+  if (state === 'error') {
+    return <div className="card text-sm text-danger">The audit history could not be loaded. Check that the backend is running and try again.</div>;
+  }
+  return (
+    <section className="space-y-3">
+      <h2 className="type-h3">Audit history</h2>
+      <p className="text-sm text-secondary">Read-only. Every administrative change is recorded by the backend.</p>
+      {rows.length === 0 ? (
+        <div className="card text-sm text-secondary">No audit entries yet.</div>
+      ) : (
+        <div className="overflow-x-auto rounded-card border border-line bg-surface">
+          <table className="w-full min-w-[640px] text-left text-sm">
+            <thead>
+              <tr className="border-b border-line text-secondary">
+                <th className="px-3 py-2 font-medium">When</th>
+                <th className="px-3 py-2 font-medium">Actor</th>
+                <th className="px-3 py-2 font-medium">Action</th>
+                <th className="px-3 py-2 font-medium">Entity</th>
+                <th className="px-3 py-2 font-medium">Details</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.id} className="border-b border-line last:border-0">
+                  <td className="px-3 py-2 whitespace-nowrap">{r.createdAt ?? '—'}</td>
+                  <td className="px-3 py-2">{r.actor}</td>
+                  <td className="px-3 py-2">{r.action}</td>
+                  <td className="px-3 py-2">{r.entityType}{r.entityId != null ? ` #${r.entityId}` : ''}</td>
+                  <td className="px-3 py-2">{r.details ?? '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function AdminUsers() {
+  const [users, setUsers] = useState<AdminUserRow[]>([]);
+  const [state, setState] = useState<'loading' | 'ready' | 'forbidden' | 'error'>('loading');
+  const [form, setForm] = useState({ username: '', password: '', displayName: '', role: 'EDITOR' });
+  const [formError, setFormError] = useState<string | null>(null);
+  const [formDone, setFormDone] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const data = await adminFetch<AdminUserRow[]>('/admin/users');
+      setUsers(data);
+      setState('ready');
+    } catch (err) {
+      setState(err instanceof Error && /403|forbidden/i.test(err.message) ? 'forbidden' : 'error');
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function create(e: React.FormEvent) {
+    e.preventDefault();
+    setFormError(null);
+    setFormDone(false);
+    try {
+      await adminFetch('/admin/users', {
+        method: 'POST',
+        body: JSON.stringify({
+          username: form.username,
+          password: form.password,
+          displayName: form.displayName || null,
+          role: form.role,
+        }),
+      });
+      setForm({ username: '', password: '', displayName: '', role: 'EDITOR' });
+      setFormDone(true);
+      await load();
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'The user could not be created.');
+    }
+  }
+
+  if (state === 'loading') return <Spinner label="Loading admin users…" />;
+  if (state === 'forbidden') {
+    return (
+      <div className="card text-sm text-secondary">
+        Admin user management is restricted to administrators with the ADMIN role on the backend.
+        Your account does not have that role, so the server refused the request.
+      </div>
+    );
+  }
+  if (state === 'error') {
+    return <div className="card text-sm text-danger">The admin user list could not be loaded. Check that the backend is running and try again.</div>;
+  }
+  return (
+    <section className="space-y-4">
+      <h2 className="type-h3">Admin users</h2>
+      <p className="text-sm text-secondary">
+        Least-privilege: give EDITOR to people who prepare and verify specifications, and ADMIN
+        only to people who publish and manage users. The backend enforces these roles — this page
+        is not the security boundary.
+      </p>
+      {users.length === 0 ? (
+        <div className="card text-sm text-secondary">No admin users returned by the server.</div>
+      ) : (
+        <ul className="space-y-2">
+          {users.map((u) => (
+            <li key={u.id} className="card flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="font-semibold text-ink">{u.username}</p>
+                <p className="text-sm text-secondary">
+                  {u.displayName ?? '—'} · Roles: {u.roles.join(', ') || '—'} · {u.enabled ? 'Enabled' : 'Disabled'}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <form onSubmit={(e) => void create(e)} className="card space-y-3">
+        <h3 className="type-h4">Create an admin user</h3>
+        {formError && <div className="rounded border border-danger bg-danger-subtle px-3 py-2 text-sm text-danger" role="alert">{formError}</div>}
+        {formDone && <p className="text-sm text-success" role="status">✓ User created.</p>}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label className="label" htmlFor="new-user-username">Username</label>
+            <input id="new-user-username" className="input" required value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} />
+          </div>
+          <div>
+            <label className="label" htmlFor="new-user-password">Password (at least 10 characters)</label>
+            <input id="new-user-password" type="password" className="input" required minLength={10} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
+          </div>
+          <div>
+            <label className="label" htmlFor="new-user-display">Display name (optional)</label>
+            <input id="new-user-display" className="input" value={form.displayName} onChange={(e) => setForm({ ...form, displayName: e.target.value })} />
+          </div>
+          <div>
+            <label className="label" htmlFor="new-user-role">Role</label>
+            <select id="new-user-role" className="input" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>
+              <option value="EDITOR">EDITOR</option>
+              <option value="ADMIN">ADMIN</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit" className="btn-primary">Create user</button>
+      </form>
+    </section>
+  );
+}
+
+export function AdminDashboard() {
+  const navigate = useNavigate();
+  const [section, setSection] = useState<Section>('overview');
+  const [notifications, setNotifications] = useState<ExamNotification[]>([]);
+  const [offline, setOffline] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [form, setForm] = useState<NotificationForm>(EMPTY_FORM);
+  const [verifyNotes, setVerifyNotes] = useState<Record<number, string>>({});
+
+  const load = useCallback(async () => {
+    try {
+      const data = await adminFetch<ExamNotification[]>('/admin/notifications');
+      setNotifications(data);
+      setOffline(false);
+    } catch {
+      setOffline(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!hasAdminCredentials()) {
+      navigate('/admin/login');
+      return;
+    }
+    void load();
+  }, [load, navigate]);
+
+  async function act(path: string, init?: RequestInit) {
+    setError(null);
+    try {
+      await adminFetch(path, init);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Action failed.');
+    }
+  }
+
+  async function createNotification(e: React.FormEvent) {
+    e.preventDefault();
+    await act('/admin/notifications', {
+      method: 'POST',
+      body: JSON.stringify({
+        recruitmentId: Number(form.recruitmentId),
+        identifier: form.identifier,
+        title: form.title,
+        examYear: form.examYear ? Number(form.examYear) : null,
+        version: form.version,
+        publicationDate: null,
+        effectiveFrom: null,
+        effectiveTo: null,
+        officialUrl: form.officialUrl || null,
+      }),
+    });
+    setForm(EMPTY_FORM);
+  }
+
+  function signOut() {
+    clearAdminCredentials();
+    navigate('/admin/login');
+  }
+
+  if (offline) {
+    return (
+      <div className="mx-auto max-w-reading px-4 py-10">
+        <div className="card space-y-3">
+          <h1 className="type-h2">Admin dashboard</h1>
+          <div className="rounded border border-warning bg-warning-subtle px-4 py-3 text-sm text-ink" role="alert">
+            <strong>Backend offline.</strong> The specification API could not be reached, so
+            specification management is unavailable. Start the backend (see the project README) and
+            reload this page. No demonstration data is used in the admin platform.
+          </div>
+          <div className="flex gap-2">
+            <button type="button" className="btn-secondary" onClick={() => void load()}>Retry</button>
+            <button type="button" className="btn-secondary" onClick={signOut}>Sign out</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  function notificationCard(n: ExamNotification) {
+    return (
+      <div key={n.id} className="card">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="font-bold text-brand-900">{n.title}</p>
+          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700">{n.status}</span>
+        </div>
+        <p className="mt-1 text-sm text-slate-600">
+          ID: {n.identifier} · Version {n.version} · Recruitment #{n.recruitmentId}
+        </p>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <label className="sr-only" htmlFor={`verify-notes-${n.id}`}>Verification notes for {n.title}</label>
+          <input
+            id={`verify-notes-${n.id}`}
+            placeholder="Verification notes (source, page…)"
+            value={verifyNotes[n.id] ?? ''}
+            onChange={(e) => setVerifyNotes({ ...verifyNotes, [n.id]: e.target.value })}
+            className="input max-w-xs"
+          />
+          <button type="button" className="btn-secondary"
+            onClick={() => void act(`/admin/notifications/${n.id}/verify`, {
+              method: 'POST',
+              body: JSON.stringify({ outcome: 'VERIFIED', notes: verifyNotes[n.id] ?? '' }),
+            })}>
+            Record VERIFIED
+          </button>
+          <button type="button" className="btn-secondary"
+            onClick={() => void act(`/admin/notifications/${n.id}/verify`, {
+              method: 'POST',
+              body: JSON.stringify({ outcome: 'NEEDS_REVIEW', notes: verifyNotes[n.id] ?? '' }),
+            })}>
+            Mark NEEDS REVIEW
+          </button>
+          <button type="button" className="btn-primary"
+            onClick={() => void act(`/admin/notifications/${n.id}/publish`, { method: 'POST' })}>
+            Publish
+          </button>
+          <button type="button" className="btn-secondary"
+            onClick={() => void act(`/admin/notifications/${n.id}/supersede`, { method: 'POST' })}>
+            Supersede
+          </button>
+        </div>
+        <p className="mt-2 text-xs text-slate-500">
+          Publish requires a VERIFIED verification record and an administrator account. Edit this
+          notification's document requirements and attach its official sources in the Requirements
+          section.
+        </p>
+      </div>
+    );
+  }
+
+  const queue = notifications.filter((n) => n.status === 'DRAFT' || n.status === 'VERIFIED');
+
+  return (
+    <div className="mx-auto flex w-full max-w-content flex-col gap-4 px-4 py-4 sm:px-6 lg:flex-row lg:gap-6 lg:px-8">
+      <aside className="shrink-0 lg:w-60">
+        <div className="lg:sticky lg:top-4">
+          <div className="flex items-center gap-2 px-1 py-2">
+            <span className="flex h-9 w-9 items-center justify-center rounded bg-navy text-base font-bold text-white">E</span>
+            <span className="leading-tight">
+              <span className="block text-sm font-bold text-navy">Specification Admin</span>
+              <span className="block text-[11px] text-secondary">Separate from the applicant site</span>
+            </span>
+          </div>
+          <nav className="mt-2 flex gap-1 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible" aria-label="Admin">
+            {SECTIONS.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                aria-current={section === s.id ? 'page' : undefined}
+                onClick={() => setSection(s.id)}
+                className={`whitespace-nowrap rounded px-3 py-2 text-left text-sm font-semibold transition-colors duration-150 lg:whitespace-normal ${
+                  section === s.id ? 'bg-navy text-white' : 'text-ink hover:bg-primary-subtle'
+                }`}
+              >
+                {s.label}
+              </button>
+            ))}
+          </nav>
+          <button type="button" className="btn-secondary mt-2 w-full" onClick={signOut}>
+            Sign out
+          </button>
+        </div>
+      </aside>
+
+      <div className="min-w-0 flex-1 space-y-6 py-2">
+        {error && <div className="rounded border border-danger bg-danger-subtle px-3 py-2 text-sm text-danger" role="alert">{error}</div>}
+
+        {section === 'overview' && <Overview notifications={notifications} />}
+
+        {section === 'authorities' && <AdminEditors notifications={notifications} section="authorities" />}
+        {section === 'examinations' && <AdminEditors notifications={notifications} section="examinations" />}
+        {section === 'recruitments' && <AdminEditors notifications={notifications} section="recruitments" />}
+        {section === 'document-types' && <AdminEditors notifications={notifications} section="document-types" />}
+        {section === 'requirements' && <AdminEditors notifications={notifications} section="requirements" />}
+
+        {section === 'notifications' && (
+          <>
+            <section className="card">
+              <h2 className="type-h3">Create notification (starts as DRAFT)</h2>
+              <p className="mt-1 text-sm text-slate-600">
+                A notification becomes public only after: official source attached (Requirements
+                section) → verification recorded as VERIFIED → published by an administrator.
+                Nothing here invents specification values.
+              </p>
+              <form onSubmit={(e) => void createNotification(e)} className="mt-3 grid gap-3 sm:grid-cols-3">
+                <div>
+                  <label className="label" htmlFor="notif-recruitment">Recruitment ID</label>
+                  <input id="notif-recruitment" value={form.recruitmentId} onChange={(e) => setForm({ ...form, recruitmentId: e.target.value })} className="input" required inputMode="numeric" />
+                </div>
+                <div>
+                  <label className="label" htmlFor="notif-identifier">Notification identifier</label>
+                  <input id="notif-identifier" value={form.identifier} onChange={(e) => setForm({ ...form, identifier: e.target.value })} className="input" required placeholder="e.g. Advt No. from the PDF" />
+                </div>
+                <div>
+                  <label className="label" htmlFor="notif-version">Version</label>
+                  <input id="notif-version" value={form.version} onChange={(e) => setForm({ ...form, version: e.target.value })} className="input" required />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="label" htmlFor="notif-title">Title</label>
+                  <input id="notif-title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="input" required />
+                </div>
+                <div>
+                  <label className="label" htmlFor="notif-year">Exam year</label>
+                  <input id="notif-year" value={form.examYear} onChange={(e) => setForm({ ...form, examYear: e.target.value })} className="input" inputMode="numeric" />
+                </div>
+                <div className="sm:col-span-3">
+                  <label className="label" htmlFor="notif-url">Official notification URL</label>
+                  <input id="notif-url" value={form.officialUrl} onChange={(e) => setForm({ ...form, officialUrl: e.target.value })} className="input" placeholder="https://…" />
+                </div>
+                <div>
+                  <button type="submit" className="btn-primary">Create draft</button>
+                </div>
+              </form>
+            </section>
+
+            <section className="space-y-3">
+              <h2 className="type-h3">Notifications</h2>
+              {notifications.length === 0 ? (
+                <div className="card text-sm text-slate-600">
+                  No notifications yet. The catalogue is empty until an administrator creates and
+                  verifies specifications from official notifications.
+                </div>
+              ) : (
+                notifications.map(notificationCard)
+              )}
+            </section>
+          </>
+        )}
+
+        {section === 'verification' && (
+          <section className="space-y-3">
+            <h2 className="type-h3">Verification queue</h2>
+            <p className="text-sm text-secondary">
+              Notifications in DRAFT or VERIFIED state that still need a verification decision or
+              publication. Record the outcome against the official source, with notes naming the
+              source and page.
+            </p>
+            {queue.length === 0 ? (
+              <div className="card text-sm text-secondary">
+                Nothing is waiting. Every notification is either published or superseded.
+              </div>
+            ) : (
+              queue.map(notificationCard)
+            )}
+          </section>
+        )}
+
+        {section === 'audit' && <AuditHistory />}
+        {section === 'users' && <AdminUsers />}
+
+        {section === 'settings' && (
+          <section className="card space-y-2">
+            <h2 className="type-h3">Settings</h2>
+            <p className="text-sm text-secondary">
+              This section is <strong className="text-ink">not yet connected to the backend</strong>.
+              The server has no settings endpoints today, so there is nothing real to show or change
+              here — rather than present controls that do nothing, this page stays empty until a
+              settings API exists and is wired up.
+            </p>
+          </section>
+        )}
+      </div>
+    </div>
+  );
+}

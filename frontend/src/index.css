@@ -1,0 +1,145 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Design tokens — UI/UX specification §2.2. Single source of truth for
+ * colour; components use Tailwind token classes mapped in
+ * tailwind.config.js, never literal hex values.
+ */
+:root {
+  --color-primary: #2457a7;
+  --color-primary-hover: #1d478b;
+  --color-primary-subtle: #eaf1fb;
+  --color-navy: #172b46;
+  --color-text: #172033;
+  --color-text-secondary: #667085;
+  --color-text-muted: #98a2b3;
+  --color-bg: #ffffff;
+  --color-bg-subtle: #f7f8fa;
+  --color-surface: #ffffff;
+  --color-border: #e4e7ec;
+  --color-border-strong: #d0d5dd;
+  --color-success: #15803d;
+  --color-success-subtle: #ecfdf3;
+  --color-warning: #b7791f;
+  --color-warning-subtle: #fffaeb;
+  /* Warning TEXT colour: #b7791f is ~3.9:1 on white/warning-subtle and
+     fails WCAG AA for status text; #8a5a12 passes AA on both. The base
+     warning token stays for icons, borders and chip accents. */
+  --color-warning-text: #8a5a12;
+  --color-danger: #d92d20;
+  --color-danger-subtle: #fef3f2;
+  --color-info: #175cd3;
+  --color-info-subtle: #eff8ff;
+}
+
+@layer base {
+  body {
+    @apply bg-subtle font-sans text-ink antialiased;
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  /* Visible focus state everywhere (UI spec §7.4). */
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  /* Motion communicates state only; respect reduced-motion (§8). */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  /* Type scale — UI spec §2.3. */
+  .type-display {
+    @apply font-bold tracking-tight text-navy;
+    font-size: 32px;
+    line-height: 1.15;
+  }
+  @media (min-width: 640px) {
+    .type-display {
+      font-size: 40px;
+    }
+  }
+  .type-h1 {
+    @apply font-semibold tracking-tight text-navy;
+    font-size: 28px;
+    line-height: 1.2;
+    font-weight: 650;
+  }
+  @media (min-width: 640px) {
+    .type-h1 {
+      font-size: 32px;
+    }
+  }
+  .type-h2 {
+    @apply font-semibold tracking-tight text-navy;
+    font-size: 24px;
+    line-height: 1.25;
+  }
+  .type-h3 {
+    @apply font-semibold text-navy;
+    font-size: 20px;
+    line-height: 1.3;
+  }
+  .type-h4 {
+    @apply font-semibold text-ink;
+    font-size: 16px;
+    line-height: 1.35;
+  }
+  .type-body-lg {
+    font-size: 16px;
+    line-height: 1.6;
+  }
+  .type-small {
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  /* Buttons — 44px minimum touch target, token colours, state styles. */
+  .btn-primary {
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded bg-primary px-4 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-primary-hover focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-secondary {
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded border border-line-strong bg-surface px-4 py-2.5 text-sm font-semibold text-navy transition-colors duration-150 hover:bg-subtle focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-ghost {
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded px-3 py-2 text-sm font-semibold text-primary transition-colors duration-150 hover:bg-primary-subtle focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .card {
+    @apply rounded-card border border-line bg-surface p-4 sm:p-5;
+  }
+
+  .input {
+    @apply min-h-[44px] w-full rounded-sm border border-line-strong bg-surface px-3 py-2.5 text-sm text-ink placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-subtle;
+  }
+  select.input {
+    @apply pr-8;
+  }
+  .label {
+    @apply mb-1 block font-medium text-secondary;
+    font-size: 13px;
+  }
+
+  .chip {
+    @apply inline-flex min-h-[36px] items-center rounded-full border px-3 py-1.5 text-sm font-medium transition-colors duration-150;
+  }
+
+  .spinner {
+    @apply inline-block h-4 w-4 animate-spin rounded-full border-2 border-line-strong;
+    border-top-color: var(--color-primary);
+  }
+  .skeleton {
+    @apply animate-pulse rounded bg-line;
+  }
+}

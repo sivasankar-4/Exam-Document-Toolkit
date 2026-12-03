@@ -1,0 +1,101 @@
+import { useState } from 'react';
+import type { DocumentSpec } from '../types';
+
+interface Props {
+  initial: DocumentSpec;
+  onChange: (spec: DocumentSpec) => void;
+}
+
+/**
+ * Lets the user type the exact rules from their own official notification
+ * (dimensions in px, sizes in KB). This is how the tools stay useful for
+ * notifications that have not been verified/published yet — the user supplies
+ * the specification; nothing is invented by the app.
+ */
+export default function SpecForm({ initial, onChange }: Props) {
+  const [width, setWidth] = useState<string>(initial.widthPx ? String(initial.widthPx) : '');
+  const [height, setHeight] = useState<string>(initial.heightPx ? String(initial.heightPx) : '');
+  const [minKb, setMinKb] = useState<string>(initial.minSizeBytes ? String(Math.round(initial.minSizeBytes / 1024)) : '');
+  const [maxKb, setMaxKb] = useState<string>(initial.maxSizeBytes ? String(Math.round(initial.maxSizeBytes / 1024)) : '');
+  const [format, setFormat] = useState<string>(initial.outputFormat ?? 'JPEG');
+
+  function emit(next: Partial<{ width: string; height: string; minKb: string; maxKb: string; format: string }>) {
+    const w = next.width ?? width;
+    const h = next.height ?? height;
+    const mn = next.minKb ?? minKb;
+    const mx = next.maxKb ?? maxKb;
+    const f = next.format ?? format;
+    onChange({
+      ...initial,
+      widthPx: w ? Number(w) : null,
+      heightPx: h ? Number(h) : null,
+      minSizeBytes: mn ? Number(mn) * 1024 : null,
+      maxSizeBytes: mx ? Number(mx) * 1024 : null,
+      outputFormat: f,
+    });
+  }
+
+  return (
+    <div className="card">
+      <h2 className="font-bold text-brand-900">Your specification</h2>
+      <p className="mt-1 text-sm text-slate-600">
+        Copy these values exactly from your official notification. Leave a field empty if the
+        notification does not state it.
+      </p>
+      <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-5">
+        <div>
+          <label className="label">Width (px)</label>
+          <input type="number" min={1} value={width} className="input"
+            onChange={(e) => { setWidth(e.target.value); emit({ width: e.target.value }); }} />
+        </div>
+        <div>
+          <label className="label">Height (px)</label>
+          <input type="number" min={1} value={height} className="input"
+            onChange={(e) => { setHeight(e.target.value); emit({ height: e.target.value }); }} />
+        </div>
+        <div>
+          <label className="label">Min size (KB)</label>
+          <input type="number" min={0} value={minKb} className="input"
+            onChange={(e) => { setMinKb(e.target.value); emit({ minKb: e.target.value }); }} />
+        </div>
+        <div>
+          <label className="label">Max size (KB)</label>
+          <input type="number" min={1} value={maxKb} className="input"
+            onChange={(e) => { setMaxKb(e.target.value); emit({ maxKb: e.target.value }); }} />
+        </div>
+        <div>
+          <label className="label">Format</label>
+          <select value={format} className="input"
+            onChange={(e) => { setFormat(e.target.value); emit({ format: e.target.value }); }}>
+            <option value="JPEG">JPEG</option>
+            <option value="PNG">PNG</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function blankSpec(key: string, code: string, name: string, widthPx: number, heightPx: number): DocumentSpec {
+  return {
+    key,
+    documentTypeCode: code,
+    documentTypeName: name,
+    mandatory: true,
+    acceptedInputFormats: ['JPEG', 'PNG'],
+    outputFormat: 'JPEG',
+    minSizeBytes: null,
+    maxSizeBytes: null,
+    widthPx,
+    heightPx,
+    minWidthPx: null,
+    maxWidthPx: null,
+    minHeightPx: null,
+    maxHeightPx: null,
+    aspectRatio: null,
+    backgroundRule: null,
+    additionalInstructions: null,
+    sourceReference: 'Entered by you from your notification',
+    needsReview: false,
+  };
+}

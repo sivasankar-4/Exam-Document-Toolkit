@@ -1,0 +1,181 @@
+import { Suspense, lazy, useState } from 'react';
+import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
+import { ToolkitProvider } from './state/ToolkitContext';
+import Home from './pages/Home';
+import Exams from './pages/Exams';
+import Recruitments from './pages/Recruitments';
+import Notifications from './pages/Notifications';
+import { About, Contact, HowItWorks, Privacy, Terms } from './pages/StaticPages';
+
+// Route-level code splitting: the heavy pages — the dashboard (jszip), the
+// PDF toolkit and the validation path (pdf-lib) and the admin platform —
+// load on demand so the main bundle stays small and the homepage is usable
+// without downloading the processing libraries.
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const ImageToolPage = lazy(() => import('./pages/ImageToolPage'));
+const PdfTools = lazy(() => import('./pages/PdfTools'));
+const IndependentTools = lazy(() => import('./pages/IndependentTools'));
+const CustomSpecPage = lazy(() => import('./pages/CustomSpecPage'));
+const AdminLogin = lazy(() => import('./pages/Admin').then((m) => ({ default: m.AdminLogin })));
+const AdminDashboard = lazy(() => import('./pages/Admin').then((m) => ({ default: m.AdminDashboard })));
+
+function RouteFallback() {
+  return (
+    <div className="card text-sm text-secondary" role="status">
+      Loading… if this takes more than a few seconds on a slow connection, check your network and
+      reload — your documents are processed on this device and nothing has been uploaded.
+    </div>
+  );
+}
+
+const NAV = [
+  { to: '/exams', label: 'Examinations' },
+  { to: '/tools', label: 'Independent Tools' },
+  { to: '/how-it-works', label: 'How It Works' },
+  { to: '/privacy', label: 'Privacy' },
+  { to: '/contact', label: 'Help' },
+];
+
+function Header() {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const linkClass = ({ isActive }: { isActive: boolean }) =>
+    `inline-flex min-h-[44px] items-center rounded px-3 py-2 text-sm font-semibold transition-colors duration-150 ${
+      isActive ? 'bg-primary-subtle text-primary' : 'text-ink hover:bg-subtle'
+    }`;
+  return (
+    <header className="sticky top-0 z-20 border-b border-line bg-surface">
+      <div className="mx-auto flex h-16 w-full max-w-content items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
+        <Link to="/" className="flex min-w-0 items-center gap-2" aria-label="Exam Document Toolkit — home">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded bg-primary text-base font-bold text-white">
+            E
+          </span>
+          <span className="truncate leading-tight">
+            <span className="block text-sm font-bold text-navy">Exam Document Toolkit</span>
+            <span className="block text-[11px] text-secondary">Verified specs · Private by design</span>
+          </span>
+        </Link>
+        <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">
+          {NAV.map((item) => (
+            <NavLink key={item.to} to={item.to} className={linkClass}>
+              {item.label}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="flex items-center gap-2">
+          <Link to="/exams" className="btn-primary hidden sm:inline-flex">
+            Find My Examination
+          </Link>
+          <button
+            type="button"
+            className="btn-secondary lg:hidden"
+            aria-expanded={menuOpen}
+            aria-controls="mobile-nav"
+            onClick={() => setMenuOpen((v) => !v)}
+          >
+            {menuOpen ? 'Close' : 'Menu'}
+          </button>
+        </div>
+      </div>
+      {menuOpen && (
+        <nav id="mobile-nav" className="border-t border-line bg-surface px-4 py-2 lg:hidden" aria-label="Mobile">
+          {NAV.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              onClick={() => setMenuOpen(false)}
+              className={({ isActive }) =>
+                `flex min-h-[44px] items-center rounded px-3 py-2 text-sm font-semibold ${
+                  isActive ? 'bg-primary-subtle text-primary' : 'text-ink hover:bg-subtle'
+                }`
+              }
+            >
+              {item.label}
+            </NavLink>
+          ))}
+          <Link to="/exams" onClick={() => setMenuOpen(false)} className="btn-primary mt-2 w-full sm:hidden">
+            Find My Examination
+          </Link>
+        </nav>
+      )}
+    </header>
+  );
+}
+
+function Footer() {
+  return (
+    <footer className="border-t border-line bg-surface">
+      <div className="mx-auto flex w-full max-w-content flex-wrap items-center justify-between gap-3 px-4 py-5 text-sm text-secondary sm:px-6 lg:px-8">
+        <p>Exam Document Toolkit — prepare documents to verified official specifications.</p>
+        <nav className="flex flex-wrap gap-4" aria-label="Footer">
+          <Link to="/about" className="hover:text-primary">About</Link>
+          <Link to="/privacy" className="hover:text-primary">Privacy policy</Link>
+          <Link to="/terms" className="hover:text-primary">Terms</Link>
+          <Link to="/contact" className="hover:text-primary">Contact / support</Link>
+        </nav>
+      </div>
+      <div className="mx-auto w-full max-w-content px-4 pb-5 text-xs text-secondary sm:px-6 lg:px-8">
+        Disclaimer: validation checks technical rules only and never guarantees acceptance by an
+        examination authority. Always re-check the official notification before applying.
+      </div>
+    </footer>
+  );
+}
+
+function AppRoutes() {
+  return (
+    <Suspense fallback={<RouteFallback />}>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/exams" element={<Exams />} />
+        <Route path="/exams/:examinationId/recruitments" element={<Recruitments />} />
+        <Route path="/recruitments/:recruitmentId/notifications" element={<Notifications />} />
+        <Route path="/notifications/:notificationId" element={<Dashboard />} />
+        <Route path="/tools" element={<IndependentTools />} />
+        <Route path="/tools/photo" element={<ImageToolPage variant="photo" />} />
+        <Route path="/tools/signature" element={<ImageToolPage variant="signature" />} />
+        <Route path="/tools/thumb" element={<ImageToolPage variant="thumb" />} />
+        <Route path="/tools/declaration" element={<ImageToolPage variant="declaration" />} />
+        <Route path="/tools/pdf" element={<PdfTools />} />
+        <Route path="/tools/custom" element={<CustomSpecPage />} />
+        <Route path="/how-it-works" element={<HowItWorks />} />
+        <Route path="/about" element={<About />} />
+        <Route path="/privacy" element={<Privacy />} />
+        <Route path="/terms" element={<Terms />} />
+        <Route path="/contact" element={<Contact />} />
+        <Route path="/admin/login" element={<AdminLogin />} />
+        <Route path="/admin" element={<AdminDashboard />} />
+        <Route path="*" element={<Home />} />
+      </Routes>
+    </Suspense>
+  );
+}
+
+export default function App() {
+  const location = useLocation();
+  // The admin platform is a separate experience (UI spec §3): it renders
+  // without the applicant header/footer and brings its own sidebar layout.
+  const isAdmin = location.pathname.startsWith('/admin');
+  return (
+    <ToolkitProvider>
+      {isAdmin ? (
+        <div className="min-h-screen bg-subtle text-ink">
+          <AppRoutes />
+        </div>
+      ) : (
+        <div className="flex min-h-screen flex-col bg-subtle text-ink">
+          <a
+            href="#main"
+            className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-30 focus:bg-surface focus:px-3 focus:py-2"
+          >
+            Skip to main content
+          </a>
+          <Header />
+          <main id="main" className="mx-auto w-full max-w-content flex-1 px-4 py-6 sm:px-6 lg:px-8">
+            <AppRoutes />
+          </main>
+          <Footer />
+        </div>
+      )}
+    </ToolkitProvider>
+  );
+}

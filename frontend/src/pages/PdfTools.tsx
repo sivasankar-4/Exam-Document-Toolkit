@@ -1,0 +1,251 @@
+import { useState } from 'react';
+import {
+  bestEffortCompress,
+  extractPages,
+  imagesToPdf,
+  inspectPdf,
+  mergePdfs,
+  parsePageRange,
+  rotatePages,
+  type PdfInfo,
+} from '../processing/pdf';
+import { downloadBlob } from '../processing/image';
+import { formatBytes, type DocumentSpec } from '../types';
+import ValidationResults from '../components/ValidationResults';
+import { Spinner } from '../components/ui';
+import { validateBlob, type ValidationReport } from '../validation/validate';
+
+type Tab = 'inspect' | 'images' | 'merge' | 'split' | 'rotate' | 'compress';
+
+const TABS: Array<{ id: Tab; label: string }> = [
+  { id: 'inspect', label: 'Inspect & validate' },
+  { id: 'images', label: 'Images to PDF' },
+  { id: 'merge', label: 'Merge PDFs' },
+  { id: 'split', label: 'Split / extract' },
+  { id: 'rotate', label: 'Rotate' },
+  { id: 'compress', label: 'Compress' },
+];
+
+function fileList(files: FileList | null): File[] {
+  return files ? Array.from(files) : [];
+}
+
+export default function PdfTools() {
+  const [tab, setTab] = useState<Tab>('inspect');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+
+  // inspect
+  const [info, setInfo] = useState<PdfInfo | null>(null);
+  const [report, setReport] = useState<ValidationReport | null>(null);
+  const [maxKb, setMaxKb] = useState('');
+
+  // multi-file ops
+  const [images, setImages] = useState<File[]>([]);
+  const [pdfs, setPdfs] = useState<File[]>([]);
+
+  // single-file ops
+  const [single, setSingle] = useState<File | null>(null);
+  const [range, setRange] = useState('1');
+  const [angle, setAngle] = useState<90 | 180 | 270>(90);
+
+  async function run(fn: () => Promise<void>) {
+    setBusy(true);
+    setError(null);
+    setNote(null);
+    try {
+      await fn();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'The operation failed. The file may be corrupted or encrypted.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onInspect(file: File | undefined) {
+    if (!file) return;
+    await run(async () => {
+      const pdfInfo = await inspectPdf(file);
+      setInfo(pdfInfo);
+      const spec: DocumentSpec | null = maxKb
+        ? {
+            key: 'pdf-inspect', documentTypeCode: 'CERTIFICATE', documentTypeName: 'PDF document',
+            mandatory: true, acceptedInputFormats: ['PDF'], outputFormat: 'PDF',
+            minSizeBytes: null, maxSizeBytes: Number(maxKb) * 1024,
+            widthPx: null, heightPx: null, minWidthPx: null, maxWidthPx: null,
+            minHeightPx: null, maxHeightPx: null, aspectRatio: null, backgroundRule: null,
+            additionalInstructions: null, sourceReference: 'Entered by you', needsReview: false,
+          }
+        : null;
+      setReport(await validateBlob(file, spec));
+    });
+  }
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <h1 className="type-h1">PDF Toolkit</h1>
+        <p className="mt-1 max-w-2xl text-sm text-slate-600">
+          All operations run in your browser — your PDFs are never uploaded. Certificate readability
+          is never sacrificed silently: if a target size cannot be reached honestly, the tool says so.
+        </p>
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => { setTab(t.id); setError(null); setNote(null); }}
+            aria-pressed={tab === t.id}
+            className={`chip ${tab === t.id ? 'border-primary bg-primary text-white' : 'border-line-strong bg-surface text-ink'}`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {busy && <Spinner label="Working on your PDF — this happens on your device and may take a moment for large files." />}
+      {error && <div className="rounded-lg border border-danger bg-danger-subtle px-3 py-2 text-sm text-danger" role="alert">{error}</div>}
+      {note && <div className="rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-sm text-brand-900">{note}</div>}
+
+      <div className="card space-y-4">
+        {tab === 'inspect' && (
+          <>
+            <div>
+              <label className="label">Maximum size from your notification (KB, optional)</label>
+              <input type="number" min={1} value={maxKb} onChange={(e) => setMaxKb(e.target.value)} className="input w-48" placeholder="e.g. 300" />
+            </div>
+            <div>
+              <label className="label">PDF file</label>
+              <input type="file" aria-label="Choose a file" accept="application/pdf" className="input" onChange={(e) => void onInspect(e.target.files?.[0])} />
+            </div>
+            {info && (
+              <p className="text-sm text-slate-700">
+                Pages: <strong>{info.pageCount}</strong> · Size: <strong>{formatBytes(info.sizeBytes)}</strong>
+                {info.title ? ` · Title: ${info.title}` : ''}
+              </p>
+            )}
+            {report && <ValidationResults report={report} />}
+          </>
+        )}
+
+        {tab === 'images' && (
+          <>
+            <div>
+              <label className="label">Images (in page order)</label>
+              <input type="file" aria-label="Choose a file" accept="image/jpeg,image/png" multiple className="input"
+                onChange={(e) => setImages(fileList(e.target.files))} />
+              <p className="mt-1 text-xs text-slate-500">{images.length} image(s) selected. Pages follow the order shown by your file picker; re-select to change order.</p>
+            </div>
+            <button type="button" className="btn-primary" disabled={busy || images.length === 0}
+              onClick={() => void run(async () => {
+                const blob = await imagesToPdf(images);
+                downloadBlob(blob, 'images-combined.pdf');
+                setNote(`Created a ${await inspectPdf(blob).then((i) => i.pageCount)}-page PDF (${formatBytes(blob.size)}).`);
+              })}>
+              {busy ? 'Working…' : 'Create PDF'}
+            </button>
+          </>
+        )}
+
+        {tab === 'merge' && (
+          <>
+            <div>
+              <label className="label">PDF files (in merge order)</label>
+              <input type="file" aria-label="Choose a file" accept="application/pdf" multiple className="input"
+                onChange={(e) => setPdfs(fileList(e.target.files))} />
+              <p className="mt-1 text-xs text-slate-500">{pdfs.length} PDF(s) selected.</p>
+            </div>
+            <button type="button" className="btn-primary" disabled={busy || pdfs.length < 2}
+              onClick={() => void run(async () => {
+                const blob = await mergePdfs(pdfs);
+                downloadBlob(blob, 'merged.pdf');
+                setNote(`Merged into one PDF (${formatBytes(blob.size)}).`);
+              })}>
+              {busy ? 'Working…' : 'Merge PDFs'}
+            </button>
+          </>
+        )}
+
+        {tab === 'split' && (
+          <>
+            <div>
+              <label className="label">PDF file</label>
+              <input type="file" aria-label="Choose a file" accept="application/pdf" className="input"
+                onChange={(e) => setSingle(e.target.files?.[0] ?? null)} />
+            </div>
+            <div>
+              <label className="label">Pages to extract (e.g. 1-3 or 1,4,6)</label>
+              <input value={range} onChange={(e) => setRange(e.target.value)} className="input w-48" />
+            </div>
+            <button type="button" className="btn-primary" disabled={busy || !single}
+              onClick={() => void run(async () => {
+                if (!single) return;
+                const infoSingle = await inspectPdf(single);
+                const indices = parsePageRange(range, infoSingle.pageCount);
+                const blob = await extractPages(single, indices);
+                downloadBlob(blob, 'extracted-pages.pdf');
+                setNote(`Extracted ${indices.length} page(s) into a new PDF (${formatBytes(blob.size)}).`);
+              })}>
+              {busy ? 'Working…' : 'Extract pages'}
+            </button>
+          </>
+        )}
+
+        {tab === 'rotate' && (
+          <>
+            <div>
+              <label className="label">PDF file</label>
+              <input type="file" aria-label="Choose a file" accept="application/pdf" className="input"
+                onChange={(e) => setSingle(e.target.files?.[0] ?? null)} />
+            </div>
+            <div>
+              <label className="label">Rotate all pages by</label>
+              <select value={angle} onChange={(e) => setAngle(Number(e.target.value) as 90 | 180 | 270)} className="input w-48">
+                <option value={90}>90° clockwise</option>
+                <option value={180}>180°</option>
+                <option value={270}>270° clockwise</option>
+              </select>
+            </div>
+            <button type="button" className="btn-primary" disabled={busy || !single}
+              onClick={() => void run(async () => {
+                if (!single) return;
+                const blob = await rotatePages(single, angle);
+                downloadBlob(blob, 'rotated.pdf');
+                setNote(`Rotated all pages by ${angle}° (${formatBytes(blob.size)}).`);
+              })}>
+              {busy ? 'Working…' : 'Rotate PDF'}
+            </button>
+          </>
+        )}
+
+        {tab === 'compress' && (
+          <>
+            <div className="rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-text">
+              Honest note: a browser tool cannot truly recompress every PDF. This tool re-saves the
+              file with object streams, which shrinks some PDFs. If your scanned PDF stays too large,
+              re-scan it at 200 DPI in greyscale, or split it — never sacrifice certificate
+              readability just to hit a number.
+            </div>
+            <div>
+              <label className="label">PDF file</label>
+              <input type="file" aria-label="Choose a file" accept="application/pdf" className="input"
+                onChange={(e) => setSingle(e.target.files?.[0] ?? null)} />
+            </div>
+            <button type="button" className="btn-primary" disabled={busy || !single}
+              onClick={() => void run(async () => {
+                if (!single) return;
+                const { blob, note: compressNote } = await bestEffortCompress(single);
+                if (blob.size < single.size) downloadBlob(blob, 'compressed.pdf');
+                setNote(`${compressNote} Original: ${formatBytes(single.size)} · Result: ${formatBytes(blob.size)}.`);
+              })}>
+              {busy ? 'Working…' : 'Compress (best effort)'}
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
