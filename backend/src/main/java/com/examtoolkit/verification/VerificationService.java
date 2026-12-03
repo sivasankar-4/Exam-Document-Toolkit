@@ -4,6 +4,7 @@ import com.examtoolkit.common.ApiException;
 import com.examtoolkit.notification.Notification;
 import com.examtoolkit.notification.NotificationRepository;
 import com.examtoolkit.notification.NotificationStatus;
+import com.examtoolkit.notification.PublicationRequirements;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,6 +40,9 @@ public class VerificationService {
                 .orElseThrow(() -> ApiException.notFound("Notification", notificationId));
         if (notification.getStatus() == NotificationStatus.SUPERSEDED) {
             throw ApiException.conflict("A superseded notification cannot be verified");
+        }
+        if (outcome == VerificationOutcome.VERIFIED) {
+            PublicationRequirements.requireOfficialDetails(notification);
         }
         VerificationRecord record = recordRepository.save(
                 new VerificationRecord(notification, verifiedBy, outcome, notes));

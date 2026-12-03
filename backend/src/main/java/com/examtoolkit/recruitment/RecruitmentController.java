@@ -42,12 +42,18 @@ public class RecruitmentController {
 
     @GetMapping("/api/public/examinations/{examinationId}/recruitments")
     public List<RecruitmentResponse> publicByExamination(@PathVariable Long examinationId) {
-        return service.byExamination(examinationId).stream().map(RecruitmentResponse::from).toList();
+        return service.publicByExamination(examinationId).stream().map(RecruitmentResponse::from).toList();
     }
 
     @GetMapping("/api/public/recruitments/{id}")
     public RecruitmentResponse publicGet(@PathVariable Long id) {
-        return RecruitmentResponse.from(service.get(id));
+        return RecruitmentResponse.from(service.getPublic(id));
+    }
+
+    @GetMapping("/api/admin/examinations/{examinationId}/recruitments")
+    @PreAuthorize("hasAnyRole('ADMIN','EDITOR')")
+    public List<RecruitmentResponse> adminByExamination(@PathVariable Long examinationId) {
+        return service.byExamination(examinationId).stream().map(RecruitmentResponse::from).toList();
     }
 
     @PostMapping("/api/admin/recruitments")

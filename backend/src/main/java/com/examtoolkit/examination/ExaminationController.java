@@ -46,20 +46,18 @@ public class ExaminationController {
             @RequestParam(required = false) String query,
             @RequestParam(required = false) String category,
             @RequestParam(required = false) Long authorityId) {
-        List<Examination> result;
-        if (authorityId != null) {
-            result = service.byAuthority(authorityId);
-        } else if (category != null && !category.isBlank()) {
-            result = service.byCategory(category);
-        } else {
-            result = service.search(query);
-        }
-        return result.stream().map(ExaminationResponse::from).toList();
+        return service.publicList(query, category, authorityId).stream().map(ExaminationResponse::from).toList();
     }
 
     @GetMapping("/api/public/examinations/{id}")
     public ExaminationResponse publicGet(@PathVariable Long id) {
-        return ExaminationResponse.from(service.get(id));
+        return ExaminationResponse.from(service.getPublic(id));
+    }
+
+    @GetMapping("/api/admin/examinations")
+    @PreAuthorize("hasAnyRole('ADMIN','EDITOR')")
+    public List<ExaminationResponse> adminList() {
+        return service.list().stream().map(ExaminationResponse::from).toList();
     }
 
     @PostMapping("/api/admin/examinations")

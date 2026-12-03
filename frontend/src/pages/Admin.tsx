@@ -3,11 +3,14 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   adminFetch,
   adminLogin,
+  isNotFound,
   clearAdminCredentials,
   hasAdminCredentials,
 } from '../api/client';
 import type { ExamNotification } from '../types';
 import { AdminEditors } from './AdminEditors';
+import NotificationRecruitmentPicker from './NotificationRecruitmentPicker';
+import { ImportEvidence, ImportEvidencePanel, type ImportPreview } from './NotificationImportEvidence';
 import { Spinner } from '../components/ui';
 
 // ---------------------------------------------------------------------------
@@ -121,10 +124,11 @@ interface NotificationForm {
   examYear: string;
   version: string;
   officialUrl: string;
+  publicationDate: string;
 }
 
 const EMPTY_FORM: NotificationForm = {
-  recruitmentId: '', identifier: '', title: '', examYear: '', version: '1.0', officialUrl: '',
+  recruitmentId: '', identifier: '', title: '', examYear: '', version: '1.0', officialUrl: '', publicationDate: '',
 };
 
 interface AuditLogRow {
@@ -153,7 +157,7 @@ function Overview({ notifications }: { notifications: ExamNotification[] }) {
       try {
         const [auths, exams] = await Promise.all([
           adminFetch<unknown[]>('/admin/authorities'),
-          adminFetch<unknown[]>('/public/examinations'),
+          adminFetch<unknown[]>('/admin/examinations'),
         ]);
         if (!cancelled) setCounts({ authorities: auths.length, examinations: exams.length });
       } catch {
@@ -188,7 +192,8 @@ function Overview({ notifications }: { notifications: ExamNotification[] }) {
       </div>
       <p className="text-sm text-secondary">
         A notification becomes public only after an official source is attached, verification is
-        recorded as VERIFIED, and an administrator publishes it. Published rules are never silently
+        recorded as VERIFIED, and an administrator publishes it. A future-dated notice stays hidden
+        until midnight India time on its official publication date. Published rules are never silently
         overwritten — a corrected notification is a new version, and the old one is superseded.
       </p>
     </section>
@@ -383,6 +388,14 @@ export function AdminDashboard() {
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState<NotificationForm>(EMPTY_FORM);
   const [verifyNotes, setVerifyNotes] = useState<Record<number, string>>({});
+  const [importUpload, setImportUpload] = useState<{ file: File; preview: ImportPreview } | null>(null);
+  const [previewBusy, setPreviewBusy] = useState(false);
+  const [savingDraft, setSavingDraft] = useState(false);
+  const [draftSaved, setDraftSaved] = useState(false);
+  const [savedEvidence, setSavedEvidence] = useState<{
+    noticeId: number; preview?: ImportPreview; loading?: boolean; error?: string;
+  } | null>(null);
+  const [editingDraft, setEditingDraft] = useState<ExamNotification | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -412,23 +425,102 @@ export function AdminDashboard() {
     }
   }
 
+  async function previewNotification(file: File | undefined) {
+    if (!file) return;
+    setImportUpload(null);
+    setError(null);
+    setDraftSaved(false);
+    setPreviewBusy(true);
+    // Replacing the upload also clears values copied from an earlier PDF.
+    setForm((current) => ({ ...EMPTY_FORM, version: current.version }));
+    try {
+      const data = new FormData();
+      data.set('file', file);
+      const preview = await adminFetch<ImportPreview>('/admin/notifications/import-preview', {
+        method: 'POST', body: data,
+      });
+      setImportUpload({ file, preview });
+      setForm((current) => ({
+        ...current,
+        identifier: preview.fields.identifier?.value ?? '',
+        title: preview.fields.title?.value ?? '',
+        publicationDate: preview.fields.publicationDate?.value ?? '',
+        examYear: preview.fields.examYear?.value ?? '',
+      }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'The PDF could not be read.');
+    } finally {
+      setPreviewBusy(false);
+    }
+  }
+
+  async function showSavedEvidence(notice: ExamNotification) {
+    setSavedEvidence({ noticeId: notice.id, loading: true });
+    try {
+      const preview = await adminFetch<ImportPreview>(`/admin/notifications/${notice.id}/import-evidence`);
+      setSavedEvidence((current) => current?.noticeId === notice.id ? { noticeId: notice.id, preview } : current);
+    } catch (err) {
+      setSavedEvidence((current) => current?.noticeId === notice.id ? {
+        noticeId: notice.id,
+        error: isNotFound(err) ? 'No PDF import evidence is saved for this notification.'
+          : 'PDF import evidence could not be loaded.',
+      } : current);
+    }
+  }
+
+  function startDraftEdit(notice: ExamNotification) {
+    setError(null);
+    setDraftSaved(false);
+    setImportUpload(null);
+    setEditingDraft(notice);
+    setForm({
+      recruitmentId: String(notice.recruitmentId),
+      identifier: notice.identifier,
+      title: notice.title,
+      examYear: notice.examYear?.toString() ?? '',
+      version: notice.version,
+      officialUrl: notice.officialUrl ?? '',
+      publicationDate: notice.publicationDate ?? '',
+    });
+  }
+
   async function createNotification(e: React.FormEvent) {
     e.preventDefault();
-    await act('/admin/notifications', {
-      method: 'POST',
-      body: JSON.stringify({
+    setError(null);
+    setDraftSaved(false);
+    setSavingDraft(true);
+    try {
+      const draft = {
         recruitmentId: Number(form.recruitmentId),
         identifier: form.identifier,
         title: form.title,
         examYear: form.examYear ? Number(form.examYear) : null,
         version: form.version,
-        publicationDate: null,
-        effectiveFrom: null,
-        effectiveTo: null,
+        publicationDate: form.publicationDate || null,
+        effectiveFrom: editingDraft?.effectiveFrom ?? null,
+        effectiveTo: editingDraft?.effectiveTo ?? null,
         officialUrl: form.officialUrl || null,
-      }),
-    });
-    setForm(EMPTY_FORM);
+      };
+      if (importUpload) {
+        const data = new FormData();
+        data.set('file', importUpload.file);
+        data.set('draft', new Blob([JSON.stringify(draft)], { type: 'application/json' }));
+        await adminFetch('/admin/notifications/import-draft', { method: 'POST', body: data });
+      } else {
+        await adminFetch(editingDraft ? `/admin/notifications/${editingDraft.id}` : '/admin/notifications', {
+          method: editingDraft ? 'PUT' : 'POST', body: JSON.stringify(draft),
+        });
+      }
+      setForm(EMPTY_FORM);
+      setEditingDraft(null);
+      setImportUpload(null);
+      setDraftSaved(true);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'The draft could not be saved.');
+    } finally {
+      setSavingDraft(false);
+    }
   }
 
   function signOut() {
@@ -465,6 +557,26 @@ export function AdminDashboard() {
         <p className="mt-1 text-sm text-slate-600">
           ID: {n.identifier} · Version {n.version} · Recruitment #{n.recruitmentId}
         </p>
+        <p className="mt-1 text-sm text-secondary">
+          Official publication date: {n.publicationDate ?? 'Not recorded'}
+        </p>
+        {n.status === 'DRAFT' && section === 'notifications' && (
+          <button type="button" className="btn-secondary mt-2" disabled={savingDraft || previewBusy} onClick={() => startDraftEdit(n)}>
+            Edit draft details
+          </button>
+        )}
+        <button type="button" className="btn-secondary mt-2 ml-2"
+          aria-expanded={savedEvidence?.noticeId === n.id}
+          onClick={() => savedEvidence?.noticeId === n.id ? setSavedEvidence(null) : void showSavedEvidence(n)}>
+          {savedEvidence?.noticeId === n.id ? 'Hide PDF evidence' : 'View PDF evidence'}
+        </button>
+        {savedEvidence?.noticeId === n.id && (
+          <div className="mt-3 rounded border border-line p-3">
+            {savedEvidence.loading && <p role="status" className="text-sm text-secondary">Loading PDF evidence.</p>}
+            {savedEvidence.error && <p role="status" className="text-sm text-secondary">{savedEvidence.error}</p>}
+            {savedEvidence.preview && <ImportEvidencePanel preview={savedEvidence.preview} />}
+          </div>
+        )}
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <label className="sr-only" htmlFor={`verify-notes-${n.id}`}>Verification notes for {n.title}</label>
           <input
@@ -490,7 +602,7 @@ export function AdminDashboard() {
           </button>
           <button type="button" className="btn-primary"
             onClick={() => void act(`/admin/notifications/${n.id}/publish`, { method: 'POST' })}>
-            Publish
+            Publish or schedule
           </button>
           <button type="button" className="btn-secondary"
             onClick={() => void act(`/admin/notifications/${n.id}/supersede`, { method: 'POST' })}>
@@ -498,7 +610,10 @@ export function AdminDashboard() {
           </button>
         </div>
         <p className="mt-2 text-xs text-slate-500">
-          Publish requires a VERIFIED verification record and an administrator account. Edit this
+          Verify and publish require an official publication date and an HTTPS notice URL from
+          the issuing authority or an accepted official government or IBPS site.
+          Publishing also requires an administrator. An approved future-dated notice appears at
+          midnight India time on its official date. Edit this
           notification's document requirements and attach its official sources in the Requirements
           section.
         </p>
@@ -554,39 +669,80 @@ export function AdminDashboard() {
         {section === 'notifications' && (
           <>
             <section className="card">
-              <h2 className="type-h3">Create notification (starts as DRAFT)</h2>
+              <h2 className="type-h3">{editingDraft ? 'Edit draft notification' : 'Create notification (starts as DRAFT)'}</h2>
               <p className="mt-1 text-sm text-slate-600">
                 A notification becomes public only after: official source attached (Requirements
                 section) → verification recorded as VERIFIED → published by an administrator.
                 Nothing here invents specification values.
               </p>
-              <form onSubmit={(e) => void createNotification(e)} className="mt-3 grid gap-3 sm:grid-cols-3">
-                <div>
-                  <label className="label" htmlFor="notif-recruitment">Recruitment ID</label>
-                  <input id="notif-recruitment" value={form.recruitmentId} onChange={(e) => setForm({ ...form, recruitmentId: e.target.value })} className="input" required inputMode="numeric" />
+              {!editingDraft && (
+                <div className="mt-3 space-y-3 rounded border border-line p-3">
+                  <h3 className="type-h4">Import assistant</h3>
+                  <p className="text-sm text-secondary">
+                    Select an official PDF (up to 8 MB) to preview its text. Nothing is saved or published by the upload.
+                    Choose the matching recruitment and enter the official source URL before saving.
+                  </p>
+                  <label className="label" htmlFor="notif-import-file">Official notification PDF</label>
+                  <input id="notif-import-file" type="file" className="input" accept="application/pdf,.pdf"
+                    disabled={previewBusy || savingDraft}
+                    onChange={(e) => {
+                      const file = e.currentTarget.files?.[0];
+                      e.currentTarget.value = '';
+                      void previewNotification(file);
+                    }} />
+                  {previewBusy && <p className="text-sm text-secondary" role="status">Reading the PDF.</p>}
+                  {importUpload && (
+                    <>
+                      <p className="text-sm text-ink">{importUpload.file.name}</p>
+                      <ImportEvidencePanel preview={importUpload.preview} />
+                      <button type="button" className="btn-secondary" disabled={savingDraft} onClick={() => {
+                        setImportUpload(null);
+                        setForm(EMPTY_FORM);
+                      }}>Clear import</button>
+                    </>
+                  )}
                 </div>
+              )}
+              {draftSaved && <p className="mt-3 text-sm text-success" role="status">Draft saved. Nothing was published.</p>}
+              <form onSubmit={(e) => void createNotification(e)} className="mt-3 grid gap-3 sm:grid-cols-3">
+                <NotificationRecruitmentPicker key={editingDraft?.id ?? 'new'}
+                  value={form.recruitmentId} examName={importUpload?.preview.fields.examName?.value}
+                  onChange={(recruitmentId) => setForm((current) => ({ ...current, recruitmentId }))} />
                 <div>
                   <label className="label" htmlFor="notif-identifier">Notification identifier</label>
                   <input id="notif-identifier" value={form.identifier} onChange={(e) => setForm({ ...form, identifier: e.target.value })} className="input" required placeholder="e.g. Advt No. from the PDF" />
+                  {importUpload && <ImportEvidence field={importUpload.preview.fields.identifier} />}
                 </div>
                 <div>
-                  <label className="label" htmlFor="notif-version">Version</label>
+                  <label className="label" htmlFor="notif-version">Toolkit version (internal)</label>
                   <input id="notif-version" value={form.version} onChange={(e) => setForm({ ...form, version: e.target.value })} className="input" required />
                 </div>
                 <div className="sm:col-span-2">
                   <label className="label" htmlFor="notif-title">Title</label>
                   <input id="notif-title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="input" required />
+                  {importUpload && <ImportEvidence field={importUpload.preview.fields.title} />}
                 </div>
                 <div>
                   <label className="label" htmlFor="notif-year">Exam year</label>
-                  <input id="notif-year" value={form.examYear} onChange={(e) => setForm({ ...form, examYear: e.target.value })} className="input" inputMode="numeric" />
+                  <input id="notif-year" value={form.examYear} onChange={(e) => setForm({ ...form, examYear: e.target.value })} className="input" inputMode="numeric" pattern="[0-9]{4}" />
+                  {importUpload && <ImportEvidence field={importUpload.preview.fields.examYear} />}
+                </div>
+                <div>
+                  <label className="label" htmlFor="notif-publication-date">Official publication date</label>
+                  <input id="notif-publication-date" type="date" value={form.publicationDate}
+                    onChange={(e) => setForm({ ...form, publicationDate: e.target.value })} className="input" />
+                  {importUpload && <ImportEvidence field={importUpload.preview.fields.publicationDate} />}
                 </div>
                 <div className="sm:col-span-3">
                   <label className="label" htmlFor="notif-url">Official notification URL</label>
-                  <input id="notif-url" value={form.officialUrl} onChange={(e) => setForm({ ...form, officialUrl: e.target.value })} className="input" placeholder="https://…" />
+                  <input id="notif-url" value={form.officialUrl} onChange={(e) => setForm({ ...form, officialUrl: e.target.value })} className="input" placeholder="https://…" type="url" required={Boolean(importUpload)} />
                 </div>
                 <div>
-                  <button type="submit" className="btn-primary">Create draft</button>
+                  <button type="submit" className="btn-primary" disabled={previewBusy || savingDraft}>
+                    {savingDraft ? 'Saving draft.' : editingDraft ? 'Save draft changes' : 'Create draft'}
+                  </button>
+                  {editingDraft && <button type="button" className="btn-secondary mt-2" disabled={savingDraft}
+                    onClick={() => { setEditingDraft(null); setForm(EMPTY_FORM); }}>Cancel editing</button>}
                 </div>
               </form>
             </section>

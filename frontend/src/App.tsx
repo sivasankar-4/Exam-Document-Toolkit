@@ -29,6 +29,7 @@ function RouteFallback() {
 }
 
 const NAV = [
+  { to: '/', label: 'Home' },
   { to: '/exams', label: 'Examinations' },
   { to: '/tools', label: 'Independent Tools' },
   { to: '/how-it-works', label: 'How It Works' },
@@ -56,7 +57,7 @@ function Header() {
         </Link>
         <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">
           {NAV.map((item) => (
-            <NavLink key={item.to} to={item.to} className={linkClass}>
+            <NavLink key={item.to} to={item.to} end={item.to === '/'} className={linkClass}>
               {item.label}
             </NavLink>
           ))}
@@ -82,6 +83,7 @@ function Header() {
             <NavLink
               key={item.to}
               to={item.to}
+              end={item.to === '/'}
               onClick={() => setMenuOpen(false)}
               className={({ isActive }) =>
                 `flex min-h-[44px] items-center rounded px-3 py-2 text-sm font-semibold ${

@@ -3,6 +3,7 @@ package com.examtoolkit.recruitment;
 import com.examtoolkit.common.ApiException;
 import com.examtoolkit.examination.Examination;
 import com.examtoolkit.examination.ExaminationService;
+import com.examtoolkit.notification.NotificationService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,6 +23,15 @@ public class RecruitmentService {
 
     public List<Recruitment> byExamination(Long examinationId) {
         return repository.findByExaminationId(examinationId);
+    }
+
+    public List<Recruitment> publicByExamination(Long examinationId) {
+        return repository.findPublicByExamination(examinationId, NotificationService.officialDateToday());
+    }
+
+    public Recruitment getPublic(Long id) {
+        return repository.findPublicById(id, NotificationService.officialDateToday())
+                .orElseThrow(() -> ApiException.notFound("Recruitment", id));
     }
 
     public Recruitment get(Long id) {

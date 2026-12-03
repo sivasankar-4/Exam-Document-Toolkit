@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 
 @Service
@@ -42,13 +43,10 @@ public class NotificationService {
         return repository.findAll();
     }
 
-    /**
-     * Public visibility rule (blueprint §4): only PUBLISHED notifications whose
-     * latest verification record is VERIFIED may be presented as current official presets.
-     */
-    public boolean isPublic(Notification notification) {
-        return notification.getStatus() == NotificationStatus.PUBLISHED
-                && hasCurrentVerification(notification.getId());
+    private static final ZoneId OFFICIAL_RELEASE_ZONE = ZoneId.of("Asia/Kolkata");
+
+    public static LocalDate officialDateToday() {
+        return LocalDate.now(OFFICIAL_RELEASE_ZONE);
     }
 
     public boolean hasCurrentVerification(Long notificationId) {
@@ -58,16 +56,12 @@ public class NotificationService {
     }
 
     public List<Notification> publicByRecruitment(Long recruitmentId) {
-        return repository.findWithLatestVerification(recruitmentId, NotificationStatus.PUBLISHED,
-                VerificationOutcome.VERIFIED);
+        return repository.findPublicByRecruitment(recruitmentId, officialDateToday());
     }
 
     public Notification getPublic(Long id) {
-        Notification notification = get(id);
-        if (!isPublic(notification)) {
-            throw ApiException.notFound("Notification", id);
-        }
-        return notification;
+        return repository.findPublicById(id, officialDateToday())
+                .orElseThrow(() -> ApiException.notFound("Notification", id));
     }
 
     public List<OfficialSource> sources(Long notificationId) {
@@ -130,6 +124,7 @@ public class NotificationService {
         if (!hasCurrentVerification(id)) {
             throw ApiException.conflict("The latest verification must be VERIFIED before publishing");
         }
+        PublicationRequirements.requireOfficialDetails(notification);
         notification.setStatus(NotificationStatus.PUBLISHED);
         return repository.save(notification);
     }

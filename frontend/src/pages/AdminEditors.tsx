@@ -272,7 +272,7 @@ function RecruitmentsEditor({ examinations }: { examinations: Examination[] }) {
     }
     try {
       // No admin list-all exists; recruitments are listed per examination.
-      setItems(await adminFetch<Recruitment[]>(`/public/examinations/${examinationId}/recruitments`));
+      setItems(await adminFetch<Recruitment[]>(`/admin/examinations/${examinationId}/recruitments`));
     } catch (err) {
       setError(errMsg(err));
     }
@@ -789,7 +789,7 @@ export function AdminEditors({
     try {
       const [auths, exams, types] = await Promise.all([
         adminFetch<Authority[]>('/admin/authorities'),
-        adminFetch<Examination[]>('/public/examinations'),
+        adminFetch<Examination[]>('/admin/examinations'),
         adminFetch<DocumentTypeInfo[]>('/public/document-types'),
       ]);
       setAuthorities(auths);

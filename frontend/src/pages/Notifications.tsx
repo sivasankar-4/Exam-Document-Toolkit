@@ -1,23 +1,29 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { getNotifications, lastCallWasDemo } from '../api/client';
+import { getNotifications, isNotFound } from '../api/client';
 import type { ExamNotification } from '../types';
-import { DemoBadge, SkeletonRows, UnverifiedBadge, VerifiedBadge } from '../components/ui';
+import { SkeletonRows, VerifiedBadge } from '../components/ui';
 
 export default function Notifications() {
   const { recruitmentId } = useParams();
   const [items, setItems] = useState<ExamNotification[]>([]);
   const [loading, setLoading] = useState(true);
-  const [demo, setDemo] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
+    setLoading(true);
+    setError(null);
+    setItems([]);
     void (async () => {
-      const data = await getNotifications(Number(recruitmentId));
-      if (cancelled) return;
-      setItems(data);
-      setDemo(lastCallWasDemo());
-      setLoading(false);
+      try {
+        const data = await getNotifications(Number(recruitmentId));
+        if (!cancelled) setItems(data.filter((notice) => notice.verified && notice.status === 'PUBLISHED' && !notice.demo));
+      } catch (error) {
+        if (!cancelled) setError(isNotFound(error) ? 'This recruitment is not available.' : 'Notifications could not be loaded.');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
     })();
     return () => {
       cancelled = true;
@@ -31,12 +37,6 @@ export default function Notifications() {
         Document rules differ between notifications of the same exam. Pick the exact notification you
         are applying under — its identifier is printed on the official notification PDF.
       </p>
-      {demo && (
-        <div className="rounded-lg border border-warning bg-warning-subtle px-4 py-3 text-sm text-warning-text">
-          Showing demonstration data — the specification server is not reachable. Demonstration
-          notifications are not verified official presets.
-        </div>
-      )}
       {!loading && items.length === 1 && items[0].verified && !items[0].demo && (
         <div className="rounded border border-info bg-info-subtle px-4 py-3 text-sm text-ink" role="note">
           Only one verified notification is available for this recruitment, and it is shown below.
@@ -47,6 +47,8 @@ export default function Notifications() {
       )}
       {loading ? (
         <SkeletonRows rows={2} />
+      ) : error ? (
+        <div className="card text-sm text-danger" role="alert">{error}</div>
       ) : items.length === 0 ? (
         <div className="card">
           <p className="font-semibold text-slate-700">No published notification yet</p>
@@ -64,7 +66,7 @@ export default function Notifications() {
               <Link to={`/notifications/${n.id}`} className="card block transition hover:border-brand-300 hover:bg-brand-50">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="font-bold text-brand-900">{n.title}</p>
-                  {n.demo ? <DemoBadge /> : n.verified ? <VerifiedBadge /> : <UnverifiedBadge />}
+                  <VerifiedBadge />
                 </div>
                 <p className="mt-1 text-sm text-slate-600">
                   Notification ID: {n.identifier} · Version {n.version}

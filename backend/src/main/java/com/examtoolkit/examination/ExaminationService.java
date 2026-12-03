@@ -3,6 +3,7 @@ package com.examtoolkit.examination;
 import com.examtoolkit.authority.AuthorityService;
 import com.examtoolkit.authority.ExamAuthority;
 import com.examtoolkit.common.ApiException;
+import com.examtoolkit.notification.NotificationService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,6 +38,20 @@ public class ExaminationService {
             return repository.findAll();
         }
         return repository.findByNameContainingIgnoreCaseOrCodeContainingIgnoreCase(query, query);
+    }
+
+    public List<Examination> publicList(String query, String category, Long authorityId) {
+        return repository.findPublic(nonBlank(query), nonBlank(category), authorityId,
+                NotificationService.officialDateToday());
+    }
+
+    public Examination getPublic(Long id) {
+        return repository.findPublicById(id, NotificationService.officialDateToday())
+                .orElseThrow(() -> ApiException.notFound("Examination", id));
+    }
+
+    private static String nonBlank(String value) {
+        return value == null || value.isBlank() ? null : value.strip();
     }
 
     public Examination get(Long id) {

@@ -8,6 +8,7 @@ import com.examtoolkit.examination.ExaminationRepository;
 import com.examtoolkit.notification.Notification;
 import com.examtoolkit.notification.NotificationRepository;
 import com.examtoolkit.notification.NotificationService;
+import com.examtoolkit.notification.NotificationStatus;
 import com.examtoolkit.recruitment.Recruitment;
 import com.examtoolkit.recruitment.RecruitmentRepository;
 import com.examtoolkit.specification.DocumentRequirement;
@@ -25,6 +26,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -66,9 +69,10 @@ class PublicCatalogVisibilityTest {
         recruitment = recruitmentRepository.save(
                 new Recruitment(examination, "Test Recruitment 2026", 2026, null));
         draft = notificationRepository.save(new Notification(recruitment, "TEST-DRAFT-1",
-                "Draft notification", 2026, "1.0", null, null, null, null));
+                "Draft notification", 2026, "1.0", null, null, null, "https://fixture.gov.in/notices/draft"));
         published = notificationRepository.save(new Notification(recruitment, "TEST-PUB-1",
-                "Published notification", 2026, "1.0", null, null, null, null));
+                "Published notification", 2026, "1.0", NotificationService.officialDateToday(),
+                null, null, "https://fixture.gov.in/notices/published"));
         verificationService.verify(published.getId(), "tester", VerificationOutcome.VERIFIED,
                 "Checked against fixture source");
         notificationService.publish(published.getId());
@@ -123,6 +127,7 @@ class PublicCatalogVisibilityTest {
 
     @Test
     void latestNeedsReviewBlocksPublishing() {
+        draft.setPublicationDate(NotificationService.officialDateToday());
         verificationService.verify(draft.getId(), "tester", VerificationOutcome.VERIFIED, "First review");
         verificationService.verify(draft.getId(), "tester", VerificationOutcome.NEEDS_REVIEW, "Second review");
 
@@ -159,6 +164,70 @@ class PublicCatalogVisibilityTest {
                 .andExpect(jsonPath("$.status").value(404));
     }
 
+
+    @Test
+    void verifiedButUnpublishedNoticeDoesNotAppearEvenOnReleaseDay() throws Exception {
+        draft.setPublicationDate(NotificationService.officialDateToday());
+        verificationService.verify(draft.getId(), "tester", VerificationOutcome.VERIFIED, "Fixture");
+        mockMvc.perform(get("/api/public/notifications/{id}", draft.getId())).andExpect(status().isNotFound());
+        assertThat(draft.getStatus()).isEqualTo(NotificationStatus.VERIFIED);
+    }
+
+    @Test
+    void verificationRejectsAnOffDomainSource() {
+        draft.setPublicationDate(NotificationService.officialDateToday());
+        draft.setOfficialUrl("https://ssc.gov.in.exam-prep.example/notification");
+        assertThatThrownBy(() -> verificationService.verify(
+                draft.getId(), "tester", VerificationOutcome.VERIFIED, "Off-domain site"))
+                .isInstanceOf(ApiException.class).hasMessageContaining("official notice");
+        assertThat(draft.getStatus()).isEqualTo(NotificationStatus.DRAFT);
+    }
+
+    @Test
+    void verificationRequiresAnOfficialPublicationDate() {
+        assertThatThrownBy(() -> verificationService.verify(
+                draft.getId(), "tester", VerificationOutcome.VERIFIED, "Missing date"))
+                .isInstanceOf(ApiException.class).hasMessageContaining("official publication date");
+        assertThat(draft.getStatus()).isEqualTo(NotificationStatus.DRAFT);
+    }
+
+    @Test
+    void futureApprovedNoticeAndItsCatalogParentsStayHiddenUntilIndiaReleaseDate() throws Exception {
+        LocalDate today = NotificationService.officialDateToday();
+        LocalDate release = today.plusDays(2);
+        ExamAuthority authority = recruitment.getExamination().getAuthority();
+        Examination futureExam = examinationRepository.save(
+                new Examination(authority, "Future fixture", "FUT", "Central Government", null));
+        Recruitment futureRecruitment = recruitmentRepository.save(
+                new Recruitment(futureExam, "Future recruitment", null, null));
+        Notification future = notificationRepository.save(new Notification(futureRecruitment,
+                "FUTURE-TEST", "Future notice", null, "1", release, null, null, "https://fixture.gov.in/notices/future"));
+        verificationService.verify(future.getId(), "tester", VerificationOutcome.VERIFIED, "Fixture");
+        notificationService.publish(future.getId());
+
+        mockMvc.perform(get("/api/public/examinations").param("authorityId", authority.getId().toString())
+                        .param("query", "Future"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        mockMvc.perform(get("/api/public/examinations/{id}", futureExam.getId())).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/public/examinations/{id}/recruitments", futureExam.getId()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        mockMvc.perform(get("/api/public/recruitments/{id}", futureRecruitment.getId()))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/public/notifications/{id}", future.getId())).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/public/notifications/{id}/sources", future.getId())).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/public/notifications/{id}/requirements", future.getId())).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/public/recruitments/{id}/notifications", futureRecruitment.getId()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+
+        // Bind a future read date to the same repository queries; no job, writes, or status transition.
+        assertThat(notificationRepository.findPublicById(future.getId(), release.minusDays(1))).isEmpty();
+        assertThat(notificationRepository.findPublicById(future.getId(), release)).contains(future);
+        assertThat(notificationRepository.findPublicByRecruitment(futureRecruitment.getId(), release))
+                .containsExactly(future);
+        assertThat(examinationRepository.findPublicById(futureExam.getId(), release)).contains(futureExam);
+        assertThat(recruitmentRepository.findPublicById(futureRecruitment.getId(), release)).contains(futureRecruitment);
+        assertThat(future.getStatus()).isEqualTo(NotificationStatus.PUBLISHED);
+    }
 
     @Test
     void requirementsOfDraftAreNotPublic() throws Exception {

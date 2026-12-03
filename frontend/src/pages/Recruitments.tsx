@@ -1,28 +1,35 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { getExamination, getRecruitments, lastCallWasDemo } from '../api/client';
+import { getExamination, getRecruitments, isNotFound } from '../api/client';
 import type { Examination, Recruitment } from '../types';
-import { DemoBadge, SkeletonRows } from '../components/ui';
+import { SkeletonRows } from '../components/ui';
 
 export default function Recruitments() {
   const { examinationId } = useParams();
   const [items, setItems] = useState<Recruitment[]>([]);
   const [exam, setExam] = useState<Examination | null>(null);
   const [loading, setLoading] = useState(true);
-  const [demo, setDemo] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
+    setLoading(true);
+    setError(null);
+    setExam(null);
+    setItems([]);
     void (async () => {
-      const [data, examData] = await Promise.all([
-        getRecruitments(Number(examinationId)),
-        getExamination(Number(examinationId)).catch(() => null),
-      ]);
-      if (cancelled) return;
-      setItems(data);
-      setExam(examData);
-      setDemo(lastCallWasDemo());
-      setLoading(false);
+      try {
+        const examData = await getExamination(Number(examinationId));
+        const data = examData ? await getRecruitments(examData.id) : [];
+        if (cancelled) return;
+        setItems(data);
+        setExam(examData);
+        if (!examData) setError('This examination is not available.');
+      } catch (error) {
+        if (!cancelled) setError(isNotFound(error) ? 'This examination is not available.' : 'Recruitments could not be loaded.');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
     })();
     return () => {
       cancelled = true;
@@ -36,7 +43,6 @@ export default function Recruitments() {
         <section className="card" aria-label="Examination details">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h1 className="type-h1">{exam.name}</h1>
-            {exam.demo && <DemoBadge />}
           </div>
           <dl className="mt-2 grid gap-1 text-sm sm:grid-cols-2">
             <div className="flex gap-2">
@@ -62,13 +68,10 @@ export default function Recruitments() {
         </section>
       )}
       <h2 className="type-h2">Select the recruitment</h2>
-      {demo && (
-        <div className="rounded-lg border border-warning bg-warning-subtle px-4 py-3 text-sm text-warning-text">
-          Showing demonstration data — the specification server is not reachable.
-        </div>
-      )}
       {loading ? (
         <SkeletonRows rows={2} />
+      ) : error ? (
+        <div className="card text-sm text-danger" role="alert">{error}</div>
       ) : items.length === 0 ? (
         <div className="card">
           <p className="font-semibold text-slate-700">No recruitments listed yet</p>
@@ -83,7 +86,6 @@ export default function Recruitments() {
               <Link to={`/recruitments/${r.id}/notifications`} className="card block transition hover:border-brand-300 hover:bg-brand-50">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="font-bold text-brand-900">{r.name}</p>
-                  {r.demo && <DemoBadge />}
                 </div>
                 {r.examYear && <p className="mt-1 text-sm text-slate-600">Year: {r.examYear}</p>}
                 {r.description && <p className="mt-1 text-sm text-slate-500">{r.description}</p>}

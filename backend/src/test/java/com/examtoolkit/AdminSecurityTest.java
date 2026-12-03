@@ -10,6 +10,7 @@ import com.examtoolkit.examination.Examination;
 import com.examtoolkit.examination.ExaminationRepository;
 import com.examtoolkit.notification.Notification;
 import com.examtoolkit.notification.NotificationRepository;
+import com.examtoolkit.notification.NotificationService;
 import com.examtoolkit.recruitment.Recruitment;
 import com.examtoolkit.recruitment.RecruitmentRepository;
 import com.examtoolkit.verification.VerificationOutcome;
@@ -61,7 +62,8 @@ class AdminSecurityTest {
         Recruitment recruitment = recruitmentRepository.save(
                 new Recruitment(examination, "Security Recruitment", 2026, null));
         verifiedNotification = notificationRepository.save(new Notification(recruitment, "SEC-1",
-                "Verified notification", 2026, "1.0", null, null, null, null));
+                "Verified notification", 2026, "1.0", NotificationService.officialDateToday(),
+                null, null, "https://fixture.gov.in/notices/security-test"));
         verificationService.verify(verifiedNotification.getId(), "tester",
                 VerificationOutcome.VERIFIED, "fixture");
     }

@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import JSZip from 'jszip';
-import { getNotification, getNotificationSources, getRequirements, lastCallWasDemo } from '../api/client';
+import { getNotification, getNotificationSources, getRequirements, isNotFound } from '../api/client';
 import type { DocumentSpec, ExamNotification, OfficialSource } from '../types';
 import { formatBytes } from '../types';
-import { DemoBadge, SpecSummary, VerifiedBadge } from '../components/ui';
+import { SpecSummary, VerifiedBadge } from '../components/ui';
 import ImageTool, { type ImageToolVariant } from '../components/ImageTool';
 import ValidationResults, { StatusBadge } from '../components/ValidationResults';
 import { validateBlob, type ValidationReport } from '../validation/validate';
@@ -69,7 +69,7 @@ export default function Dashboard() {
   const [sources, setSources] = useState<OfficialSource[]>([]);
   const [specs, setSpecs] = useState<DocumentSpec[]>([]);
   const [loading, setLoading] = useState(true);
-  const [demo, setDemo] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [specKey, setSpecKey] = useState<string | null>(null);
   const [zipping, setZipping] = useState(false);
@@ -77,19 +77,31 @@ export default function Dashboard() {
 
   useEffect(() => {
     let cancelled = false;
+    setLoading(true);
+    setLoadError(null);
     void (async () => {
-      const id = Number(notificationId);
-      const [n, s, r] = await Promise.all([
-        getNotification(id).catch(() => null),
-        getNotificationSources(id).catch(() => [] as OfficialSource[]),
-        getRequirements(id).catch(() => [] as DocumentSpec[]),
-      ]);
-      if (cancelled) return;
-      setNotification(n);
-      setSources(s);
-      setSpecs(r);
-      setDemo(lastCallWasDemo());
-      setLoading(false);
+      try {
+        const id = Number(notificationId);
+        const [n, s, r] = await Promise.all([
+          getNotification(id),
+          getNotificationSources(id),
+          getRequirements(id),
+        ]);
+        if (cancelled) return;
+        if (n.demo || !n.verified || n.status !== 'PUBLISHED') {
+          setLoadError('This notification is not available.');
+          return;
+        }
+        setNotification(n);
+        setSources(s);
+        setSpecs(r);
+      } catch (error) {
+        if (!cancelled) setLoadError(isNotFound(error)
+          ? 'This notification is not available.'
+          : 'The official document checklist could not be loaded.');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
     })();
     return () => {
       cancelled = true;
@@ -123,7 +135,13 @@ export default function Dashboard() {
     }
   }
 
-  if (loading) return <p className="text-sm text-slate-500">Loading document checklist…</p>;
+  if (loading) return <p className="text-sm text-slate-500">Loading document checklist.</p>;
+  if (loadError) return (
+    <div className="card space-y-2">
+      <p role="alert" className="text-sm text-danger">{loadError}</p>
+      <Link to="/exams" className="text-sm font-medium text-primary underline">Return to examinations</Link>
+    </div>
+  );
 
   return (
     <div className="space-y-5">
@@ -145,14 +163,8 @@ export default function Dashboard() {
           </p>
         )}
         <div className="mt-2 flex flex-wrap gap-2">
-          {demo ? <DemoBadge /> : notification?.verified ? <VerifiedBadge /> : null}
+          {notification?.verified ? <VerifiedBadge /> : null}
         </div>
-        {demo && (
-          <div className="mt-3 rounded-lg border border-warning bg-warning-subtle px-4 py-3 text-sm text-warning-text">
-            Demonstration data — the values below are illustrative only and are not a verified official
-            preset. Always compare with your official notification.
-          </div>
-        )}
       </div>
 
       {sources.length > 0 && (

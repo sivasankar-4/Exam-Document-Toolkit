@@ -47,8 +47,15 @@ class PublishedRequirementReadTest {
         Examination exam = transactions.execute(tx -> {
             ExamAuthority authority = authorities.save(new ExamAuthority(
                     "Catalog Authority", "CAT", null, null));
-            return examinations.save(new Examination(authority, "Catalog Fixture Exam",
+            Examination examination = examinations.save(new Examination(authority, "Catalog Fixture Exam",
                     "CATEX", "Catalog fixture", null));
+            Recruitment recruitment = recruitments.save(new Recruitment(examination, "Catalog recruitment", 2026, null));
+            Notification notice = notifications.save(new Notification(recruitment, "CATALOG-READ",
+                    "Catalog notice", 2026, "1", NotificationService.officialDateToday(),
+                    null, null, "https://fixture.gov.in/notices/catalog-test"));
+            verification.verify(notice.getId(), "fixture", VerificationOutcome.VERIFIED, "Synthetic review");
+            publication.publish(notice.getId());
+            return examination;
         });
 
         mvc.perform(get("/api/public/examinations"))
@@ -74,7 +81,8 @@ class PublishedRequirementReadTest {
             Examination exam = examinations.save(new Examination(authority, "Fixture Exam", "RD", "Test", null));
             Recruitment recruitment = recruitments.save(new Recruitment(exam, "Fixture Recruitment", 2026, null));
             Notification notice = notifications.save(new Notification(recruitment, "REQUIREMENT-READ",
-                    "Fixture notification", 2026, "1", null, null, null, null));
+                    "Fixture notification", 2026, "1", NotificationService.officialDateToday(),
+                    null, null, "https://fixture.gov.in/notices/requirement-test"));
             DocumentType type = types.save(new DocumentType("READ_PHOTO", "Fixture photo", null));
             DocumentRequirement requirement = new DocumentRequirement(notice, type);
             requirement.setMaxSizeBytes(24000L);

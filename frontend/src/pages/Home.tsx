@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { getExaminations, lastCallWasDemo } from '../api/client';
+import { getExaminations } from '../api/client';
 import type { Examination } from '../types';
-import { DemoBadge } from '../components/ui';
 
 // Homepage category shortcuts (UI spec Screen 01-E). These are search
 // shortcuts by common name/abbreviation, not a second category taxonomy:
@@ -53,15 +52,17 @@ export default function Home() {
   const [query, setQuery] = useState('');
   const navigate = useNavigate();
   const [popular, setPopular] = useState<Examination[]>([]);
-  const [popularDemo, setPopularDemo] = useState(false);
+  const [catalogError, setCatalogError] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     void (async () => {
-      const exams = await getExaminations();
-      if (cancelled) return;
-      setPopular(exams);
-      setPopularDemo(lastCallWasDemo());
+      try {
+        const exams = await getExaminations();
+        if (!cancelled) setPopular(exams);
+      } catch {
+        if (!cancelled) setCatalogError(true);
+      }
     })();
     return () => {
       cancelled = true;
@@ -137,22 +138,15 @@ export default function Home() {
 
       <section aria-labelledby="home-popular">
         <h2 id="home-popular" className="type-h3">Popular examinations</h2>
-        {popular.length === 0 ? (
+        {catalogError ? (
+          <p className="mt-3 text-sm text-secondary">The examination catalogue could not be loaded.</p>
+        ) : popular.length === 0 ? (
           <p className="mt-3 text-sm text-secondary">
             No verified examinations are published yet. Verified entries appear here as their
             official notifications are checked and published — nothing is listed before that.
           </p>
         ) : (
           <>
-            {popularDemo && (
-              <p className="mt-3">
-                <DemoBadge />{' '}
-                <span className="text-sm text-secondary">
-                  The specification server is not reachable; the entries below are demonstration
-                  entries for exploring the interface, not verified examinations.
-                </span>
-              </p>
-            )}
             <ul className="mt-3 grid gap-3 sm:grid-cols-2">
               {popular.map((exam) => (
                 <li key={exam.id}>
@@ -162,7 +156,6 @@ export default function Home() {
                   >
                     <span className="flex flex-wrap items-center justify-between gap-2">
                       <span className="type-h4">{exam.name}</span>
-                      {exam.demo && <DemoBadge />}
                     </span>
                     <span className="mt-1 block text-sm text-secondary">
                       {exam.authorityName} · {exam.category}
