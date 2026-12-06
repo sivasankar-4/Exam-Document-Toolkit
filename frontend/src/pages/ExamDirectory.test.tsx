@@ -31,6 +31,15 @@ describe('public category navigation without notification fallback', () => {
     expect(html).not.toContain('/notifications/');
   });
 
+  it('opens the JEE category with a direct card link to the combined page and no unavailable message', () => {
+    const html = renderToStaticMarkup(<StaticRouter location="/exams/category/jee">
+      <Routes><Route path="/exams/category/:categorySlug" element={<ExamDirectory />} /></Routes>
+    </StaticRouter>);
+    expect(html).toContain('href="/exams/jee-main"');
+    expect(html).not.toContain('Exam checklists are currently unavailable');
+    expect(html).not.toContain('View JEE Main document requirements');
+  });
+
   it('does not present an unknown category as a supported checklist', () => {
     const html = renderToStaticMarkup(<StaticRouter location="/exams/category/unknown">
       <Routes><Route path="/exams/category/:categorySlug" element={<ExamDirectory />} /></Routes>

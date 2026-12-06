@@ -5,6 +5,7 @@ import Home from './pages/Home';
 import { ApplicantSessionProvider, applicantJourneyEnabled } from './pages/ApplicantSession';
 import ExamDirectory from './pages/ExamDirectory';
 import { About, Contact, HowItWorks, Privacy, Terms } from './pages/StaticPages';
+import { EXAM_PROFILE_ENTRIES } from './modelB/profiles';
 
 // Route-level code splitting: the heavy pages — the dashboard (jszip), the
 // PDF toolkit and the validation path (pdf-lib) and the admin platform —
@@ -13,8 +14,7 @@ import { About, Contact, HowItWorks, Privacy, Terms } from './pages/StaticPages'
 const ApplicantCategories = lazy(() => import('./pages/ApplicantJourney').then((m) => ({ default: m.ApplicantCategories })));
 const ApplicantExams = lazy(() => import('./pages/ApplicantJourney').then((m) => ({ default: m.ApplicantExams })));
 const ApplicantRequirements = lazy(() => import('./pages/ApplicantJourney').then((m) => ({ default: m.ApplicantRequirements })));
-const JeeMainRequirements = lazy(() => import('./pages/JeeMainRequirements'));
-const JeeMainWorkspace = lazy(() => import('./pages/JeeMainWorkspace'));
+const ExamProfilePage = lazy(() => import('./pages/ExamProfilePage'));
 const ImageToolPage = lazy(() => import('./pages/ImageToolPage'));
 const PdfTools = lazy(() => import('./pages/PdfTools'));
 const IndependentTools = lazy(() => import('./pages/IndependentTools'));
@@ -133,12 +133,22 @@ function AppRoutes() {
         <Route path="/" element={<Home />} />
         <Route path="/exams" element={applicantJourneyEnabled() ? <ApplicantCategories /> : <ExamDirectory />} />
         <Route path="/exams/category/:categorySlug" element={applicantJourneyEnabled() ? <ApplicantExams /> : <ExamDirectory />} />
-        {/* JEE Main 2027 Session 1 has static, research-backed requirements and
-            workspace pages (see modelB/jeeMainProfile.ts). These exact routes
-            win over the gated dynamic route below for this one exam; remove
-            them when a Model B profile for this scope is activated. */}
-        <Route path="/exams/jee-main/requirements" element={<JeeMainRequirements />} />
-        <Route path="/exams/jee-main/prepare" element={<JeeMainWorkspace />} />
+        {/* Combined one-page flow for every exam with a researched
+            requirement profile (modelB/profiles.ts): clicking the exam lands
+            directly on the page — requirements and preparation together, no
+            intermediate step. The canonical URL is /exams/<slug>; the
+            historic /requirements and /prepare URLs render the same page.
+            These exact routes win over the gated dynamic route below; remove
+            an entry when a Model B profile for its scope is activated. */}
+        {EXAM_PROFILE_ENTRIES.map((entry) => (
+          <Route key={entry.slug} path={`/exams/${entry.slug}`} element={<ExamProfilePage entry={entry} />} />
+        ))}
+        {EXAM_PROFILE_ENTRIES.map((entry) => (
+          <Route key={`${entry.slug}-requirements`} path={`/exams/${entry.slug}/requirements`} element={<ExamProfilePage entry={entry} />} />
+        ))}
+        {EXAM_PROFILE_ENTRIES.map((entry) => (
+          <Route key={`${entry.slug}-prepare`} path={`/exams/${entry.slug}/prepare`} element={<ExamProfilePage entry={entry} />} />
+        ))}
         {applicantJourneyEnabled() && <Route path="/exams/:examSlug/requirements" element={<ApplicantRequirements />} />}
         <Route path="/exams/legacy" element={<Navigate to="/exams" replace />} />
         <Route path="/exams/:examinationId/recruitments" element={<Navigate to="/exams" replace />} />
@@ -185,8 +195,11 @@ const PAGE_TITLES: Record<string, string> = {
 
 function titleForPath(pathname: string): string {
   if (pathname.startsWith('/admin')) return 'Admin — Exam Document Toolkit';
-  if (pathname === '/exams/jee-main/requirements') return 'JEE Main 2027 Document Requirements — Exam Document Toolkit';
-  if (pathname === '/exams/jee-main/prepare') return 'Prepare JEE Main 2027 Documents — Exam Document Toolkit';
+  // Combined profile pages (canonical + historic URLs share one title).
+  if (pathname === '/exams/jee-main' || pathname === '/exams/jee-main/requirements'
+    || pathname === '/exams/jee-main/prepare') {
+    return 'JEE Main 2027 Documents — Requirements & Preparation — Exam Document Toolkit';
+  }
   const exact = PAGE_TITLES[pathname];
   if (exact) return exact;
   if (pathname.endsWith('/requirements')) return 'Document Requirements — Exam Document Toolkit';

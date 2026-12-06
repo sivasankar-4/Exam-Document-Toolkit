@@ -4,8 +4,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import draft from '../../../docs/jee-main-2027-session-1.draft.json';
 import { JEE_MAIN_PROFILE, printedFormat, printedSizeRange, sizeBoundaryWarning } from '../modelB/jeeMainProfile';
 import { buildReadyZip, confirmationKey, evaluateChecklist, validateDocument } from '../modelB/policy';
-import JeeMainRequirements from './JeeMainRequirements';
-import JeeMainWorkspace from './JeeMainWorkspace';
+import { EXAM_PROFILE_ENTRIES, profileEntryForSlug } from '../modelB/profiles';
+import JeeMainCombinedPage from './JeeMainRequirements';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -103,12 +103,33 @@ describe('JEE Main 2027 Session 1 requirement data', () => {
   });
 });
 
-describe('JEE Main requirements page', () => {
+describe('profile registry', () => {
+  it('registers JEE Main as the only exam with a requirement profile', () => {
+    expect(EXAM_PROFILE_ENTRIES).toHaveLength(1);
+    expect(EXAM_PROFILE_ENTRIES[0].slug).toBe('jee-main');
+    expect(profileEntryForSlug('jee-main')?.profile).toBe(JEE_MAIN_PROFILE);
+    expect(profileEntryForSlug('neet-ug')).toBeUndefined();
+  });
+});
+
+describe('JEE Main combined page (requirements + preparation, one page)', () => {
+  const html = renderToStaticMarkup(
+    <StaticRouter location="/exams/jee-main"><JeeMainCombinedPage /></StaticRouter>,
+  );
+
+  it('puts the prepare section first and the requirements list below it', () => {
+    const prepareAt = html.indexOf('Prepare these documents');
+    const requirementsAt = html.indexOf('Files to upload with your application');
+    expect(prepareAt).toBeGreaterThan(-1);
+    expect(requirementsAt).toBeGreaterThan(prepareAt);
+    // No intermediate step: nothing on the page navigates to a separate
+    // requirements or prepare page, and the old handoff card is gone.
+    expect(html).not.toContain('href="/exams/jee-main/prepare"');
+    expect(html).not.toContain('href="/exams/jee-main/requirements"');
+    expect(html).not.toContain('Ready to prepare your files?');
+  });
+
   it('shows the exact published requirements with sources and the byte-definition caveat', () => {
-    const html = renderToStaticMarkup(
-      <StaticRouter location="/exams/jee-main/requirements"><JeeMainRequirements /></StaticRouter>,
-    );
-    expect(html).toContain('JEE Main 2027 — documents you need');
     expect(html).toContain('10–200 kB');
     expect(html).toContain('10–100 kB');
     expect(html).toContain('50–300 kB');
@@ -116,15 +137,9 @@ describe('JEE Main requirements page', () => {
     expect(html).toContain('NTA JEE Main 2027 Information Bulletin');
     expect(html).toContain('does not define whether 1 kB means 1,000 or 1,024 bytes');
     expect(html).toContain('Capture your live photograph on the NTA portal');
-    expect(html).toContain('href="/exams/jee-main/prepare"');
   });
-});
 
-describe('JEE Main Prepare &amp; Download workspace', () => {
-  it('renders one card per document, pre-set tool links, and a Download All gated only on readiness', () => {
-    const html = renderToStaticMarkup(
-      <StaticRouter location="/exams/jee-main/prepare"><JeeMainWorkspace /></StaticRouter>,
-    );
+  it('renders one prepare card per document, pre-set tool links, and a Download All gated only on readiness', () => {
     for (const rule of JEE_MAIN_PROFILE.rules) expect(html).toContain(rule.label);
     expect(html).toContain('/tools/photo?preset=jee-main-2027-session-1&amp;minKb=10&amp;maxKb=200');
     expect(html).toContain('/tools/signature?preset=jee-main-2027-session-1&amp;minKb=10&amp;maxKb=100');
