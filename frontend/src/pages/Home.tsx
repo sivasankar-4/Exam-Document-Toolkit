@@ -64,6 +64,20 @@ export default function Home() {
         </div>
       </section>
 
+      <section aria-labelledby="home-featured-exam">
+        <h2 id="home-featured-exam" className="type-h3">Featured examination</h2>
+        <Link
+          to="/exams/jee-main/requirements"
+          className="card mt-3 block transition-colors duration-150 hover:border-primary hover:bg-primary-subtle"
+        >
+          <p className="type-h4">JEE Main 2027 — Session 1</p>
+          <p className="mt-1 text-sm text-secondary">
+            See the exact document requirements from the official NTA bulletin — photo, signature
+            and certificate formats and sizes — then prepare your files.
+          </p>
+        </Link>
+      </section>
+
       <section aria-labelledby="home-how">
         <h2 id="home-how" className="type-h3">How it works</h2>
         <ol className="mt-3 grid gap-3 sm:grid-cols-3">

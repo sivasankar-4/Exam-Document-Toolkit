@@ -35,6 +35,18 @@ export default function ExamDirectory() {
           ))}
         </ul>
       ) : category ? (
+        <div className="space-y-3">
+        {category.slug === 'jee' && (
+          <div className="card space-y-2">
+            <p className="type-h4">JEE Main 2027 — Session 1 (January), online application</p>
+            <p className="text-sm text-secondary">
+              Document requirements researched from the official NTA Information Bulletin.
+            </p>
+            <Link className="btn-primary" to="/exams/jee-main/requirements">
+              View JEE Main document requirements
+            </Link>
+          </div>
+        )}
         <div className="card space-y-2">
           <p role="status">Exam checklists are currently unavailable here. Check your authority's official instructions.</p>
           <ul className="flex flex-wrap gap-3">
@@ -42,6 +54,7 @@ export default function ExamDirectory() {
               <li key={url}><a className="text-primary underline" href={url} target="_blank" rel="noreferrer">{name} official site</a></li>
             ))}
           </ul>
+        </div>
         </div>
       ) : (
         <p role="status">This examination category was not found. Choose one from the directory.</p>

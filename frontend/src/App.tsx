@@ -13,6 +13,8 @@ import { About, Contact, HowItWorks, Privacy, Terms } from './pages/StaticPages'
 const ApplicantCategories = lazy(() => import('./pages/ApplicantJourney').then((m) => ({ default: m.ApplicantCategories })));
 const ApplicantExams = lazy(() => import('./pages/ApplicantJourney').then((m) => ({ default: m.ApplicantExams })));
 const ApplicantRequirements = lazy(() => import('./pages/ApplicantJourney').then((m) => ({ default: m.ApplicantRequirements })));
+const JeeMainRequirements = lazy(() => import('./pages/JeeMainRequirements'));
+const JeeMainWorkspace = lazy(() => import('./pages/JeeMainWorkspace'));
 const ImageToolPage = lazy(() => import('./pages/ImageToolPage'));
 const PdfTools = lazy(() => import('./pages/PdfTools'));
 const IndependentTools = lazy(() => import('./pages/IndependentTools'));
@@ -131,6 +133,12 @@ function AppRoutes() {
         <Route path="/" element={<Home />} />
         <Route path="/exams" element={applicantJourneyEnabled() ? <ApplicantCategories /> : <ExamDirectory />} />
         <Route path="/exams/category/:categorySlug" element={applicantJourneyEnabled() ? <ApplicantExams /> : <ExamDirectory />} />
+        {/* JEE Main 2027 Session 1 has static, research-backed requirements and
+            workspace pages (see modelB/jeeMainProfile.ts). These exact routes
+            win over the gated dynamic route below for this one exam; remove
+            them when a Model B profile for this scope is activated. */}
+        <Route path="/exams/jee-main/requirements" element={<JeeMainRequirements />} />
+        <Route path="/exams/jee-main/prepare" element={<JeeMainWorkspace />} />
         {applicantJourneyEnabled() && <Route path="/exams/:examSlug/requirements" element={<ApplicantRequirements />} />}
         <Route path="/exams/legacy" element={<Navigate to="/exams" replace />} />
         <Route path="/exams/:examinationId/recruitments" element={<Navigate to="/exams" replace />} />
@@ -177,6 +185,8 @@ const PAGE_TITLES: Record<string, string> = {
 
 function titleForPath(pathname: string): string {
   if (pathname.startsWith('/admin')) return 'Admin — Exam Document Toolkit';
+  if (pathname === '/exams/jee-main/requirements') return 'JEE Main 2027 Document Requirements — Exam Document Toolkit';
+  if (pathname === '/exams/jee-main/prepare') return 'Prepare JEE Main 2027 Documents — Exam Document Toolkit';
   const exact = PAGE_TITLES[pathname];
   if (exact) return exact;
   if (pathname.endsWith('/requirements')) return 'Document Requirements — Exam Document Toolkit';
