@@ -42,6 +42,7 @@ export interface ExamNotification {
   effectiveTo: string | null;
   officialUrl: string | null;
   lastReviewedDate: string | null;
+  contentRevision?: number; // Admin responses only.
   verified: boolean;
   demo?: boolean;
 }

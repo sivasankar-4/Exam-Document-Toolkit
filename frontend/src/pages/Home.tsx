@@ -1,24 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { getExaminations } from '../api/client';
-import type { Examination } from '../types';
-
-// Homepage category shortcuts (UI spec Screen 01-E). These are search
-// shortcuts by common name/abbreviation, not a second category taxonomy:
-// each named one runs a catalogue search for that term; the generic
-// "Other …" shortcuts open the full catalogue (a search for that phrase
-// would match nothing and land users on an empty result list).
-const CATEGORY_SHORTCUTS = [
-  'SSC',
-  'UPSC',
-  'Banking',
-  'Railways',
-  'NEET',
-  'JEE',
-  'State PSC',
-  'Other Government Exams',
-  'Other Entrance Exams',
-];
+import { Link } from 'react-router-dom';
+import { EXAM_CATEGORIES, examCategoryPath } from './ExamDirectory';
 
 const TOOLS = [
   { to: '/tools/photo', title: 'Photo Maker', text: 'Crop, resize and compress a photograph to exact pixels and KB.' },
@@ -40,7 +21,7 @@ const FAQS = [
   },
   {
     q: 'Where do the size and dimension rules come from?',
-    a: 'Only from official examination notifications, verified and published by our specification team with the source recorded. Unverified specifications are never shown as official presets.',
+    a: 'From official instructions for the exact exam, with the source recorded and the rules reviewed. Unverified specifications are never shown as official presets.',
   },
   {
     q: 'Does a PASS mean the authority will accept my file?',
@@ -49,26 +30,6 @@ const FAQS = [
 ];
 
 export default function Home() {
-  const [query, setQuery] = useState('');
-  const navigate = useNavigate();
-  const [popular, setPopular] = useState<Examination[]>([]);
-  const [catalogError, setCatalogError] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      try {
-        const exams = await getExaminations();
-        if (!cancelled) setPopular(exams);
-      } catch {
-        if (!cancelled) setCatalogError(true);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
   return (
     <div className="space-y-10">
       <section className="border-b border-line pb-10 pt-4 text-center">
@@ -79,23 +40,6 @@ export default function Home() {
           Find your examination requirements, prepare your photo, signature and documents, and
           validate everything before applying.
         </p>
-        <form
-          className="mx-auto mt-6 flex max-w-xl gap-2"
-          role="search"
-          onSubmit={(e) => {
-            e.preventDefault();
-            navigate(`/exams${query.trim() ? `?q=${encodeURIComponent(query.trim())}` : ''}`);
-          }}
-        >
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by exam name, recruitment, authority or abbreviation — e.g. CGL, PO, NEET"
-            className="input flex-1"
-            aria-label="Search examinations"
-          />
-          <button type="submit" className="btn-primary">Search</button>
-        </form>
         <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
           <Link to="/exams" className="btn-primary">Find My Examination</Link>
           <Link to="/tools" className="btn-secondary">Explore Document Tools</Link>
@@ -108,10 +52,10 @@ export default function Home() {
       <section aria-labelledby="home-categories">
         <h2 id="home-categories" className="type-h3">Examination categories</h2>
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {CATEGORY_SHORTCUTS.map((label) => (
+          {EXAM_CATEGORIES.map(({ slug, label }) => (
             <Link
               key={label}
-              to={label.startsWith('Other ') ? '/exams' : `/exams?q=${encodeURIComponent(label)}`}
+              to={examCategoryPath(slug)}
               className="card text-center text-sm font-semibold text-navy transition-colors duration-150 hover:border-primary hover:bg-primary-subtle"
             >
               {label}
@@ -124,8 +68,8 @@ export default function Home() {
         <h2 id="home-how" className="type-h3">How it works</h2>
         <ol className="mt-3 grid gap-3 sm:grid-cols-3">
           {[
-            ['1. Select your examination', 'Find the examination, recruitment and the exact notification you are applying under.'],
-            ['2. Prepare the required documents', 'Upload each original; the tool crops, resizes and compresses it to the recorded rules.'],
+            ['1. Select your examination', 'Choose an examination category and the exact exam, cycle, session and stage where applicable.'],
+            ['2. Prepare the required documents', 'Read the verified checklist and prepare the files on this device.'],
             ['3. Validate and download', 'Every file is checked and explained. Download individually or all together as a ZIP.'],
           ].map(([title, text]) => (
             <li key={title} className="card">
@@ -134,39 +78,6 @@ export default function Home() {
             </li>
           ))}
         </ol>
-      </section>
-
-      <section aria-labelledby="home-popular">
-        <h2 id="home-popular" className="type-h3">Popular examinations</h2>
-        {catalogError ? (
-          <p className="mt-3 text-sm text-secondary">The examination catalogue could not be loaded.</p>
-        ) : popular.length === 0 ? (
-          <p className="mt-3 text-sm text-secondary">
-            No verified examinations are published yet. Verified entries appear here as their
-            official notifications are checked and published — nothing is listed before that.
-          </p>
-        ) : (
-          <>
-            <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-              {popular.map((exam) => (
-                <li key={exam.id}>
-                  <Link
-                    to={`/exams/${exam.id}/recruitments`}
-                    className="card block h-full transition-colors duration-150 hover:border-primary hover:bg-primary-subtle"
-                  >
-                    <span className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="type-h4">{exam.name}</span>
-                    </span>
-                    <span className="mt-1 block text-sm text-secondary">
-                      {exam.authorityName} · {exam.category}
-                      {exam.code ? ` · ${exam.code}` : ''}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
       </section>
 
       <section aria-labelledby="home-tools">

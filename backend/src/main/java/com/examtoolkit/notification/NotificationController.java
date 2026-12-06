@@ -1,12 +1,14 @@
 package com.examtoolkit.notification;
 
 import com.examtoolkit.admin.AuditService;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.examtoolkit.verification.VerificationOutcome;
 import com.examtoolkit.verification.VerificationRecord;
 import com.examtoolkit.verification.VerificationService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -45,12 +47,17 @@ public class NotificationController {
                                        Integer examYear, String version, String status,
                                        LocalDate publicationDate, LocalDate effectiveFrom,
                                        LocalDate effectiveTo, String officialUrl,
-                                       LocalDate lastReviewedDate, boolean verified) {
+                                       LocalDate lastReviewedDate, boolean verified,
+                                       @JsonInclude(JsonInclude.Include.NON_NULL) Long contentRevision) {
         static NotificationResponse from(Notification n, boolean verified) {
+            return from(n, verified, n.getContentRevision());
+        }
+
+        static NotificationResponse from(Notification n, boolean verified, Long contentRevision) {
             return new NotificationResponse(n.getId(), n.getRecruitment().getId(), n.getIdentifier(),
                     n.getTitle(), n.getExamYear(), n.getVersion(), n.getStatus().name(),
                     n.getPublicationDate(), n.getEffectiveFrom(), n.getEffectiveTo(), n.getOfficialUrl(),
-                    n.getLastReviewedDate(), verified);
+                    n.getLastReviewedDate(), verified, contentRevision);
         }
     }
 
@@ -66,15 +73,16 @@ public class NotificationController {
         }
     }
 
-    public record VerifyRequest(@NotNull VerificationOutcome outcome, String notes) {
+    public record VerifyRequest(@NotNull VerificationOutcome outcome, String notes,
+                                @NotNull @PositiveOrZero Long contentRevision) {
     }
 
     public record VerificationResponse(Long id, Long notificationId, String verifiedBy, String outcome,
-                                       String notes, String verifiedAt) {
+                                       String notes, String verifiedAt, long contentRevision) {
         static VerificationResponse from(VerificationRecord r) {
             return new VerificationResponse(r.getId(), r.getNotification().getId(), r.getVerifiedBy(),
                     r.getOutcome().name(), r.getNotes(),
-                    r.getVerifiedAt() == null ? null : r.getVerifiedAt().toString());
+                    r.getVerifiedAt() == null ? null : r.getVerifiedAt().toString(), r.getContentRevision());
         }
     }
 
@@ -83,12 +91,12 @@ public class NotificationController {
     @GetMapping("/api/public/recruitments/{recruitmentId}/notifications")
     public List<NotificationResponse> publicByRecruitment(@PathVariable Long recruitmentId) {
         return service.publicByRecruitment(recruitmentId).stream()
-                .map(n -> NotificationResponse.from(n, true)).toList();
+                .map(n -> NotificationResponse.from(n, true, null)).toList();
     }
 
     @GetMapping("/api/public/notifications/{id}")
     public NotificationResponse publicGet(@PathVariable Long id) {
-        return NotificationResponse.from(service.getPublic(id), true);
+        return NotificationResponse.from(service.getPublic(id), true, null);
     }
 
     @GetMapping("/api/public/notifications/{id}/sources")
@@ -103,7 +111,7 @@ public class NotificationController {
     @PreAuthorize("hasAnyRole('ADMIN','EDITOR')")
     public List<NotificationResponse> adminList() {
         return service.all().stream()
-                .map(n -> NotificationResponse.from(n, service.hasCurrentVerification(n.getId())))
+                .map(n -> NotificationResponse.from(n, service.hasCurrentVerification(n)))
                 .toList();
     }
 
@@ -111,7 +119,7 @@ public class NotificationController {
     @PreAuthorize("hasAnyRole('ADMIN','EDITOR')")
     public List<NotificationResponse> adminByRecruitment(@PathVariable Long recruitmentId) {
         return service.adminByRecruitment(recruitmentId).stream()
-                .map(n -> NotificationResponse.from(n, service.hasCurrentVerification(n.getId()))).toList();
+                .map(n -> NotificationResponse.from(n, service.hasCurrentVerification(n))).toList();
     }
 
     @PostMapping("/api/admin/notifications")
@@ -132,7 +140,7 @@ public class NotificationController {
                 request.examYear(), request.version(), request.publicationDate(), request.effectiveFrom(),
                 request.effectiveTo(), request.officialUrl());
         auditService.record("UPDATE", "Notification", saved.getId(), saved.getIdentifier());
-        return NotificationResponse.from(saved, false);
+        return NotificationResponse.from(saved, service.hasCurrentVerification(saved));
     }
 
     @PostMapping("/api/admin/notifications/{id}/sources")
@@ -143,6 +151,14 @@ public class NotificationController {
                 request.documentReference(), request.pageReference(), request.notes());
         auditService.record("ADD_SOURCE", "Notification", id, request.sourceType().name());
         return SourceResponse.from(saved);
+    }
+
+    @PutMapping("/api/admin/notifications/{id}/sources/{sourceId}")
+    @PreAuthorize("hasAnyRole('ADMIN','EDITOR')")
+    public SourceResponse updateSource(@PathVariable Long id, @PathVariable Long sourceId,
+                                       @Valid @RequestBody SourceRequest request) {
+        return SourceResponse.from(service.updateSource(id, sourceId, request.sourceType(), request.url(),
+                request.documentReference(), request.pageReference(), request.notes()));
     }
 
     @GetMapping("/api/admin/notifications/{id}/sources")
@@ -157,8 +173,7 @@ public class NotificationController {
     public VerificationResponse verify(@PathVariable Long id, @Valid @RequestBody VerifyRequest request,
                                        Authentication authentication) {
         VerificationRecord record = verificationService.verify(id, authentication.getName(),
-                request.outcome(), request.notes());
-        auditService.record("VERIFY", "Notification", id, request.outcome().name());
+                request.outcome(), request.notes(), request.contentRevision());
         return VerificationResponse.from(record);
     }
 

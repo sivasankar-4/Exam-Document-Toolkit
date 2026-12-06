@@ -3,7 +3,7 @@ package com.examtoolkit.specification;
 import com.examtoolkit.common.ApiException;
 import com.examtoolkit.notification.Notification;
 import com.examtoolkit.notification.NotificationService;
-import com.examtoolkit.notification.NotificationStatus;
+import org.hibernate.Hibernate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -65,35 +65,54 @@ public class SpecificationService {
     @Transactional
     public DocumentRequirement createRequirement(Long notificationId, Long documentTypeId,
                                                  RequirementFields fields) {
-        Notification notification = notificationService.get(notificationId);
-        requireEditableNotification(notification);
+        Notification notification = notificationService.lockEditable(notificationId);
         DocumentType type = getType(documentTypeId);
         DocumentRequirement requirement = new DocumentRequirement(notification, type);
         apply(requirement, fields);
+        notificationService.recordContentChange(notification, "requirement added");
         return requirementRepository.save(requirement);
     }
 
     @Transactional
     public DocumentRequirement updateRequirement(Long id, Long documentTypeId, RequirementFields fields) {
-        DocumentRequirement requirement = getRequirement(id);
-        requireEditableNotification(requirement.getNotification());
+        Notification notification = lockRequirementOwner(id);
+        DocumentRequirement requirement = lockRequirement(id);
+        if (requirement.getDocumentType().getId().equals(documentTypeId)
+                && fields.equals(fieldsOf(requirement))) {
+            // The response includes document-type metadata after the transaction closes.
+            Hibernate.initialize(requirement.getDocumentType());
+            return requirement;
+        }
         requirement.setDocumentType(getType(documentTypeId));
         apply(requirement, fields);
+        notificationService.recordContentChange(notification, "requirement edited");
         return requirementRepository.save(requirement);
     }
 
     @Transactional
     public void deleteRequirement(Long id) {
-        DocumentRequirement requirement = getRequirement(id);
-        requireEditableNotification(requirement.getNotification());
-        requirementRepository.delete(requirement);
+        Notification notification = lockRequirementOwner(id);
+        requirementRepository.delete(lockRequirement(id));
+        notificationService.recordContentChange(notification, "requirement removed");
     }
 
-    private void requireEditableNotification(Notification notification) {
-        if (notification.getStatus() == NotificationStatus.PUBLISHED
-                || notification.getStatus() == NotificationStatus.SUPERSEDED) {
-            throw ApiException.conflict("Published/superseded requirements are immutable; create a new notification version instead");
-        }
+    private Notification lockRequirementOwner(Long id) {
+        Long ownerId = requirementRepository.findOwnerId(id)
+                .orElseThrow(() -> ApiException.notFound("DocumentRequirement", id));
+        return notificationService.lockEditable(ownerId);
+    }
+
+    private DocumentRequirement lockRequirement(Long id) {
+        return requirementRepository.findForUpdate(id)
+                .orElseThrow(() -> ApiException.notFound("DocumentRequirement", id));
+    }
+
+    private RequirementFields fieldsOf(DocumentRequirement r) {
+        return new RequirementFields(r.isMandatory(), r.getAcceptedInputFormats(), r.getOutputFormat(),
+                r.getMinSizeBytes(), r.getMaxSizeBytes(), r.getWidthPx(), r.getHeightPx(),
+                r.getMinWidthPx(), r.getMaxWidthPx(), r.getMinHeightPx(), r.getMaxHeightPx(),
+                r.getAspectRatio(), r.getBackgroundRule(), r.getAdditionalInstructions(),
+                r.getSourceReference(), r.isNeedsReview(), r.getDisplayOrder());
     }
 
     private void apply(DocumentRequirement r, RequirementFields f) {

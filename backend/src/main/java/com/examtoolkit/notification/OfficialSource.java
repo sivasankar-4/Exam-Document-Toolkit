@@ -14,6 +14,7 @@ import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 
 import java.time.LocalDateTime;
+import java.util.Objects;
 
 @Entity
 @Table(name = "official_source")
@@ -59,11 +60,22 @@ public class OfficialSource {
     public OfficialSource(Notification notification, SourceType sourceType, String url,
                           String documentReference, String pageReference, String notes) {
         this.notification = notification;
+        update(sourceType, url, documentReference, pageReference, notes);
+    }
+
+    boolean update(SourceType sourceType, String url, String documentReference,
+                   String pageReference, String notes) {
+        if (this.sourceType == sourceType && Objects.equals(this.url, url)
+                && Objects.equals(this.documentReference, documentReference)
+                && Objects.equals(this.pageReference, pageReference) && Objects.equals(this.notes, notes)) {
+            return false;
+        }
         this.sourceType = sourceType;
         this.url = url;
         this.documentReference = documentReference;
         this.pageReference = pageReference;
         this.notes = notes;
+        return true;
     }
 
     @PrePersist

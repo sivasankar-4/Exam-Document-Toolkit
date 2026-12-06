@@ -18,9 +18,9 @@ spring:
       hibernate:
         format_sql: false
   flyway:
-    enabled: true
+    enabled: false
     locations: classpath:db/migration
-    baseline-on-migrate: true
+    baseline-on-migrate: false
 
 server:
   port: ${SERVER_PORT:8080}
@@ -38,6 +38,13 @@ management:
       show-details: never
 
 app:
+  model-b:
+    enabled: ${MODEL_B_ADMIN_ENABLED:false}
+    public-enabled: ${MODEL_B_PUBLIC_ENABLED:false}
+    public-exams: ${MODEL_B_PUBLIC_EXAMS:}
+    unsupported-exams: ${MODEL_B_UNSUPPORTED_EXAMS:}
+    schema: ${MODEL_B_SCHEMA:}
+    runtime-account: ${MODEL_B_RUNTIME_ACCOUNT:}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
   admin:

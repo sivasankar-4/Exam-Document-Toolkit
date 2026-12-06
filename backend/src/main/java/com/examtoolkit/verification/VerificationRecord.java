@@ -28,6 +28,9 @@ public class VerificationRecord {
     @JoinColumn(name = "notification_id", nullable = false)
     private Notification notification;
 
+    @Column(name = "content_revision", nullable = false, updatable = false)
+    private long contentRevision;
+
     @Column(name = "verified_by", nullable = false, length = 100)
     private String verifiedBy;
 
@@ -47,6 +50,7 @@ public class VerificationRecord {
     public VerificationRecord(Notification notification, String verifiedBy, VerificationOutcome outcome,
                               String notes) {
         this.notification = notification;
+        this.contentRevision = notification.getContentRevision();
         this.verifiedBy = verifiedBy;
         this.outcome = outcome;
         this.notes = notes;
@@ -57,6 +61,7 @@ public class VerificationRecord {
         this.verifiedAt = LocalDateTime.now();
     }
 
+    public long getContentRevision() { return contentRevision; }
     public Long getId() { return id; }
     public Notification getNotification() { return notification; }
     public String getVerifiedBy() { return verifiedBy; }

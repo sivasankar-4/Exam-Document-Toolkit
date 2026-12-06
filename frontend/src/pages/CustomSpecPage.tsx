@@ -21,7 +21,7 @@ export default function CustomSpecPage() {
       <div>
         <h1 className="type-h1">Custom specification</h1>
         <p className="mt-1 max-w-2xl text-sm text-slate-600">
-          For examinations whose notification is not published here yet: choose the document type,
+          If your exam checklist is unavailable here, choose the document type,
           then type the exact dimensions (pixels) and file-size range (KB) printed in your official
           notification.
         </p>

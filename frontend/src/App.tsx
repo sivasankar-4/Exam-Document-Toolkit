@@ -1,17 +1,18 @@
 import { Suspense, lazy, useState } from 'react';
-import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
+import { Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { ToolkitProvider } from './state/ToolkitContext';
 import Home from './pages/Home';
-import Exams from './pages/Exams';
-import Recruitments from './pages/Recruitments';
-import Notifications from './pages/Notifications';
+import { ApplicantSessionProvider, applicantJourneyEnabled } from './pages/ApplicantSession';
+import ExamDirectory from './pages/ExamDirectory';
 import { About, Contact, HowItWorks, Privacy, Terms } from './pages/StaticPages';
 
 // Route-level code splitting: the heavy pages — the dashboard (jszip), the
 // PDF toolkit and the validation path (pdf-lib) and the admin platform —
 // load on demand so the main bundle stays small and the homepage is usable
 // without downloading the processing libraries.
-const Dashboard = lazy(() => import('./pages/Dashboard'));
+const ApplicantCategories = lazy(() => import('./pages/ApplicantJourney').then((m) => ({ default: m.ApplicantCategories })));
+const ApplicantExams = lazy(() => import('./pages/ApplicantJourney').then((m) => ({ default: m.ApplicantExams })));
+const ApplicantRequirements = lazy(() => import('./pages/ApplicantJourney').then((m) => ({ default: m.ApplicantRequirements })));
 const ImageToolPage = lazy(() => import('./pages/ImageToolPage'));
 const PdfTools = lazy(() => import('./pages/PdfTools'));
 const IndependentTools = lazy(() => import('./pages/IndependentTools'));
@@ -128,10 +129,13 @@ function AppRoutes() {
     <Suspense fallback={<RouteFallback />}>
       <Routes>
         <Route path="/" element={<Home />} />
-        <Route path="/exams" element={<Exams />} />
-        <Route path="/exams/:examinationId/recruitments" element={<Recruitments />} />
-        <Route path="/recruitments/:recruitmentId/notifications" element={<Notifications />} />
-        <Route path="/notifications/:notificationId" element={<Dashboard />} />
+        <Route path="/exams" element={applicantJourneyEnabled() ? <ApplicantCategories /> : <ExamDirectory />} />
+        <Route path="/exams/category/:categorySlug" element={applicantJourneyEnabled() ? <ApplicantExams /> : <ExamDirectory />} />
+        {applicantJourneyEnabled() && <Route path="/exams/:examSlug/requirements" element={<ApplicantRequirements />} />}
+        <Route path="/exams/legacy" element={<Navigate to="/exams" replace />} />
+        <Route path="/exams/:examinationId/recruitments" element={<Navigate to="/exams" replace />} />
+        <Route path="/recruitments/:recruitmentId/notifications" element={<Navigate to="/exams" replace />} />
+        <Route path="/notifications/:notificationId" element={<Navigate to="/exams" replace />} />
         <Route path="/tools" element={<IndependentTools />} />
         <Route path="/tools/photo" element={<ImageToolPage variant="photo" />} />
         <Route path="/tools/signature" element={<ImageToolPage variant="signature" />} />
@@ -157,7 +161,7 @@ export default function App() {
   // The admin platform is a separate experience (UI spec §3): it renders
   // without the applicant header/footer and brings its own sidebar layout.
   const isAdmin = location.pathname.startsWith('/admin');
-  return (
+  const shell = (
     <ToolkitProvider>
       {isAdmin ? (
         <div className="min-h-screen bg-subtle text-ink">
@@ -180,4 +184,5 @@ export default function App() {
       )}
     </ToolkitProvider>
   );
+  return applicantJourneyEnabled() ? <ApplicantSessionProvider>{shell}</ApplicantSessionProvider> : shell;
 }

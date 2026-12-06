@@ -58,6 +58,9 @@ public class Notification extends Auditable {
     @Column(name = "official_url", length = 500)
     private String officialUrl;
 
+    @Column(name = "content_revision", nullable = false)
+    private long contentRevision;
+
     @Column(name = "last_reviewed_date")
     private LocalDate lastReviewedDate;
 
@@ -76,6 +79,16 @@ public class Notification extends Auditable {
         this.effectiveFrom = effectiveFrom;
         this.effectiveTo = effectiveTo;
         this.officialUrl = officialUrl;
+    }
+
+    public long getContentRevision() { return contentRevision; }
+
+    void advanceContentRevision() {
+        contentRevision++;
+        lastReviewedDate = null;
+        if (status == NotificationStatus.VERIFIED) {
+            status = NotificationStatus.DRAFT;
+        }
     }
 
     public Long getId() { return id; }

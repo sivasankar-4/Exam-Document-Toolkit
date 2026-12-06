@@ -1,6 +1,8 @@
 package com.examtoolkit.notification;
 
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -12,6 +14,10 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     boolean existsByIdentifierAndVersion(String identifier, String version);
     boolean existsByIdentifierAndVersionAndIdNot(String identifier, String version, Long id);
     List<Notification> findByRecruitmentId(Long recruitmentId);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select n from Notification n where n.id = :id")
+    Optional<Notification> findForUpdate(@Param("id") Long id);
+
     // Shared public read predicate. Every use binds :today using the India release date.
     String PUBLIC_PREDICATE = """
             n.status = com.examtoolkit.notification.NotificationStatus.PUBLISHED
@@ -20,6 +26,7 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
             and exists (
                 select r.id from VerificationRecord r
                 where r.notification = n
+                  and r.contentRevision = n.contentRevision
                   and r.outcome = com.examtoolkit.verification.VerificationOutcome.VERIFIED
                   and not exists (
                     select newer.id from VerificationRecord newer

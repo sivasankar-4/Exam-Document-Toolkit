@@ -78,7 +78,7 @@ export function Contact() {
       <h1 className="type-h1">Contact & support</h1>
       <p className="text-sm text-slate-600">
         Use this page for: a specification that disagrees with an official notification, a document
-        that fails validation unexpectedly, or a request to add a newly published notification.
+        that fails validation unexpectedly, or an exam checklist you would like us to support.
       </p>
       <div className="rounded-lg bg-slate-50 p-4 text-sm text-slate-700">
         <p className="font-semibold">Before you write in, please have ready:</p>
@@ -106,9 +106,8 @@ export function HowItWorks() {
       <h1 className="type-h1">How it works</h1>
       <ol className="list-decimal space-y-2 pl-5 text-sm text-slate-600">
         <li>
-          <strong className="text-ink">Select your examination.</strong> Find the examination, then
-          the exact recruitment and notification you are applying under — document rules differ
-          between notifications of the same exam.
+          <strong className="text-ink">Select your examination.</strong> Choose an exam category,
+          the exam, and the applicable cycle, session and stage.
         </li>
         <li>
           <strong className="text-ink">Check the official requirements.</strong> The checklist shows

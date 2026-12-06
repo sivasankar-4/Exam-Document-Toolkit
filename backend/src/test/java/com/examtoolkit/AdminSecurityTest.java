@@ -65,7 +65,7 @@ class AdminSecurityTest {
                 "Verified notification", 2026, "1.0", NotificationService.officialDateToday(),
                 null, null, "https://fixture.gov.in/notices/security-test"));
         verificationService.verify(verifiedNotification.getId(), "tester",
-                VerificationOutcome.VERIFIED, "fixture");
+                VerificationOutcome.VERIFIED, "fixture", verifiedNotification.getContentRevision());
     }
 
     private void createUser(String username, String roleName) {

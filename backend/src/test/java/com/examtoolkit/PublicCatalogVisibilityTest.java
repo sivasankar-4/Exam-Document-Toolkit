@@ -74,7 +74,7 @@ class PublicCatalogVisibilityTest {
                 "Published notification", 2026, "1.0", NotificationService.officialDateToday(),
                 null, null, "https://fixture.gov.in/notices/published"));
         verificationService.verify(published.getId(), "tester", VerificationOutcome.VERIFIED,
-                "Checked against fixture source");
+                "Checked against fixture source", published.getContentRevision());
         notificationService.publish(published.getId());
     }
 
@@ -112,7 +112,7 @@ class PublicCatalogVisibilityTest {
 
     @Test
     void latestRejectionHidesPublishedNotification() throws Exception {
-        verificationService.verify(published.getId(), "tester", VerificationOutcome.REJECTED, "Source withdrawn");
+        verificationService.verify(published.getId(), "tester", VerificationOutcome.REJECTED, "Source withdrawn", published.getContentRevision());
 
         mockMvc.perform(get("/api/public/notifications/{id}", published.getId()))
                 .andExpect(status().isNotFound());
@@ -120,7 +120,7 @@ class PublicCatalogVisibilityTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));
 
-        verificationService.verify(published.getId(), "tester", VerificationOutcome.VERIFIED, "Source reconfirmed");
+        verificationService.verify(published.getId(), "tester", VerificationOutcome.VERIFIED, "Source reconfirmed", published.getContentRevision());
         mockMvc.perform(get("/api/public/notifications/{id}", published.getId()))
                 .andExpect(status().isOk());
     }
@@ -128,12 +128,12 @@ class PublicCatalogVisibilityTest {
     @Test
     void latestNeedsReviewBlocksPublishing() {
         draft.setPublicationDate(NotificationService.officialDateToday());
-        verificationService.verify(draft.getId(), "tester", VerificationOutcome.VERIFIED, "First review");
-        verificationService.verify(draft.getId(), "tester", VerificationOutcome.NEEDS_REVIEW, "Second review");
+        verificationService.verify(draft.getId(), "tester", VerificationOutcome.VERIFIED, "First review", draft.getContentRevision());
+        verificationService.verify(draft.getId(), "tester", VerificationOutcome.NEEDS_REVIEW, "Second review", draft.getContentRevision());
 
         assertThatThrownBy(() -> notificationService.publish(draft.getId()))
                 .isInstanceOf(ApiException.class)
-                .hasMessageContaining("latest verification");
+                .hasMessageContaining("current: DRAFT");
     }
 
     @Test
@@ -168,7 +168,7 @@ class PublicCatalogVisibilityTest {
     @Test
     void verifiedButUnpublishedNoticeDoesNotAppearEvenOnReleaseDay() throws Exception {
         draft.setPublicationDate(NotificationService.officialDateToday());
-        verificationService.verify(draft.getId(), "tester", VerificationOutcome.VERIFIED, "Fixture");
+        verificationService.verify(draft.getId(), "tester", VerificationOutcome.VERIFIED, "Fixture", draft.getContentRevision());
         mockMvc.perform(get("/api/public/notifications/{id}", draft.getId())).andExpect(status().isNotFound());
         assertThat(draft.getStatus()).isEqualTo(NotificationStatus.VERIFIED);
     }
@@ -178,7 +178,7 @@ class PublicCatalogVisibilityTest {
         draft.setPublicationDate(NotificationService.officialDateToday());
         draft.setOfficialUrl("https://ssc.gov.in.exam-prep.example/notification");
         assertThatThrownBy(() -> verificationService.verify(
-                draft.getId(), "tester", VerificationOutcome.VERIFIED, "Off-domain site"))
+                draft.getId(), "tester", VerificationOutcome.VERIFIED, "Off-domain site", draft.getContentRevision()))
                 .isInstanceOf(ApiException.class).hasMessageContaining("official notice");
         assertThat(draft.getStatus()).isEqualTo(NotificationStatus.DRAFT);
     }
@@ -186,7 +186,7 @@ class PublicCatalogVisibilityTest {
     @Test
     void verificationRequiresAnOfficialPublicationDate() {
         assertThatThrownBy(() -> verificationService.verify(
-                draft.getId(), "tester", VerificationOutcome.VERIFIED, "Missing date"))
+                draft.getId(), "tester", VerificationOutcome.VERIFIED, "Missing date", draft.getContentRevision()))
                 .isInstanceOf(ApiException.class).hasMessageContaining("official publication date");
         assertThat(draft.getStatus()).isEqualTo(NotificationStatus.DRAFT);
     }
@@ -202,7 +202,7 @@ class PublicCatalogVisibilityTest {
                 new Recruitment(futureExam, "Future recruitment", null, null));
         Notification future = notificationRepository.save(new Notification(futureRecruitment,
                 "FUTURE-TEST", "Future notice", null, "1", release, null, null, "https://fixture.gov.in/notices/future"));
-        verificationService.verify(future.getId(), "tester", VerificationOutcome.VERIFIED, "Fixture");
+        verificationService.verify(future.getId(), "tester", VerificationOutcome.VERIFIED, "Fixture", future.getContentRevision());
         notificationService.publish(future.getId());
 
         mockMvc.perform(get("/api/public/examinations").param("authorityId", authority.getId().toString())

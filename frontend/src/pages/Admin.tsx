@@ -4,6 +4,7 @@ import {
   adminFetch,
   adminLogin,
   isNotFound,
+  isConflict,
   clearAdminCredentials,
   hasAdminCredentials,
 } from '../api/client';
@@ -11,6 +12,8 @@ import type { ExamNotification } from '../types';
 import { AdminEditors } from './AdminEditors';
 import NotificationRecruitmentPicker from './NotificationRecruitmentPicker';
 import { ImportEvidence, ImportEvidencePanel, type ImportPreview } from './NotificationImportEvidence';
+import SourceSettings from './SourceSettings';
+import { listSourceSettings, type SourceSetting } from './sourceSettingsApi';
 import { Spinner } from '../components/ui';
 
 // ---------------------------------------------------------------------------
@@ -101,6 +104,7 @@ type Section =
   | 'verification'
   | 'audit'
   | 'users'
+  | 'source-settings'
   | 'settings';
 
 const SECTIONS: Array<{ id: Section; label: string }> = [
@@ -114,6 +118,7 @@ const SECTIONS: Array<{ id: Section; label: string }> = [
   { id: 'verification', label: 'Verification Queue' },
   { id: 'audit', label: 'Audit History' },
   { id: 'users', label: 'Admin Users' },
+  { id: 'source-settings', label: 'Source Settings' },
   { id: 'settings', label: 'Settings' },
 ];
 
@@ -384,6 +389,7 @@ export function AdminDashboard() {
   const navigate = useNavigate();
   const [section, setSection] = useState<Section>('overview');
   const [notifications, setNotifications] = useState<ExamNotification[]>([]);
+  const [sourceSettings, setSourceSettings] = useState<SourceSetting[] | null>(null);
   const [offline, setOffline] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState<NotificationForm>(EMPTY_FORM);
@@ -415,12 +421,36 @@ export function AdminDashboard() {
     void load();
   }, [load, navigate]);
 
+  useEffect(() => {
+    if (!hasAdminCredentials()) return;
+    const controller = new AbortController();
+    void listSourceSettings(controller.signal)
+      .then((settings) => {
+        if (!controller.signal.aborted) setSourceSettings(settings);
+      })
+      .catch(() => {
+        // Fail closed without making a failed or unavailable settings endpoint block the dashboard.
+        if (!controller.signal.aborted) setSourceSettings(null);
+      });
+    return () => controller.abort();
+  }, []);
+
+  function saveSourceInList(updated: SourceSetting) {
+    setSourceSettings((current) => {
+      if (current === null) return null;
+      return current.some((setting) => setting.id === updated.id)
+        ? current.map((setting) => setting.id === updated.id ? updated : setting)
+        : [...current, updated];
+    });
+  }
+
   async function act(path: string, init?: RequestInit) {
     setError(null);
     try {
       await adminFetch(path, init);
       await load();
     } catch (err) {
+      if (isConflict(err)) await load();
       setError(err instanceof Error ? err.message : 'Action failed.');
     }
   }
@@ -560,9 +590,9 @@ export function AdminDashboard() {
         <p className="mt-1 text-sm text-secondary">
           Official publication date: {n.publicationDate ?? 'Not recorded'}
         </p>
-        {n.status === 'DRAFT' && section === 'notifications' && (
+        {(n.status === 'DRAFT' || n.status === 'VERIFIED') && section === 'notifications' && (
           <button type="button" className="btn-secondary mt-2" disabled={savingDraft || previewBusy} onClick={() => startDraftEdit(n)}>
-            Edit draft details
+            {n.status === 'VERIFIED' ? 'Edit verified details' : 'Edit draft details'}
           </button>
         )}
         <button type="button" className="btn-secondary mt-2 ml-2"
@@ -587,20 +617,22 @@ export function AdminDashboard() {
             className="input max-w-xs"
           />
           <button type="button" className="btn-secondary"
+            disabled={n.contentRevision === undefined || n.status === 'SUPERSEDED'}
             onClick={() => void act(`/admin/notifications/${n.id}/verify`, {
               method: 'POST',
-              body: JSON.stringify({ outcome: 'VERIFIED', notes: verifyNotes[n.id] ?? '' }),
+              body: JSON.stringify({ outcome: 'VERIFIED', notes: verifyNotes[n.id] ?? '', contentRevision: n.contentRevision }),
             })}>
             Record VERIFIED
           </button>
           <button type="button" className="btn-secondary"
+            disabled={n.contentRevision === undefined || n.status === 'SUPERSEDED'}
             onClick={() => void act(`/admin/notifications/${n.id}/verify`, {
               method: 'POST',
-              body: JSON.stringify({ outcome: 'NEEDS_REVIEW', notes: verifyNotes[n.id] ?? '' }),
+              body: JSON.stringify({ outcome: 'NEEDS_REVIEW', notes: verifyNotes[n.id] ?? '', contentRevision: n.contentRevision }),
             })}>
             Mark NEEDS REVIEW
           </button>
-          <button type="button" className="btn-primary"
+          <button type="button" className="btn-primary" disabled={n.status !== 'VERIFIED' || !n.verified}
             onClick={() => void act(`/admin/notifications/${n.id}/publish`, { method: 'POST' })}>
             Publish or schedule
           </button>
@@ -635,7 +667,7 @@ export function AdminDashboard() {
             </span>
           </div>
           <nav className="mt-2 flex gap-1 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible" aria-label="Admin">
-            {SECTIONS.map((s) => (
+            {SECTIONS.filter((s) => s.id !== 'source-settings' || sourceSettings !== null).map((s) => (
               <button
                 key={s.id}
                 type="button"
@@ -664,17 +696,27 @@ export function AdminDashboard() {
         {section === 'examinations' && <AdminEditors notifications={notifications} section="examinations" />}
         {section === 'recruitments' && <AdminEditors notifications={notifications} section="recruitments" />}
         {section === 'document-types' && <AdminEditors notifications={notifications} section="document-types" />}
-        {section === 'requirements' && <AdminEditors notifications={notifications} section="requirements" />}
+        {section === 'requirements' && <AdminEditors notifications={notifications} section="requirements" onContentSaved={load} />}
+
+        {section === 'source-settings' && sourceSettings !== null && (
+          <SourceSettings settings={sourceSettings} onSaved={saveSourceInList} onAccessDenied={() => {
+            setSourceSettings(null);
+            setSection('overview');
+          }} />
+        )}
 
         {section === 'notifications' && (
           <>
             <section className="card">
-              <h2 className="type-h3">{editingDraft ? 'Edit draft notification' : 'Create notification (starts as DRAFT)'}</h2>
+              <h2 className="type-h3">{editingDraft ? 'Edit notification' : 'Create notification (starts as DRAFT)'}</h2>
               <p className="mt-1 text-sm text-slate-600">
                 A notification becomes public only after: official source attached (Requirements
                 section) → verification recorded as VERIFIED → published by an administrator.
                 Nothing here invents specification values.
               </p>
+              {editingDraft?.status === 'VERIFIED' && (
+                <p className="mt-2 text-sm text-secondary">Changing verified details returns this notice to DRAFT for a fresh review.</p>
+              )}
               {!editingDraft && (
                 <div className="mt-3 space-y-3 rounded border border-line p-3">
                   <h3 className="type-h4">Import assistant</h3>
@@ -739,7 +781,7 @@ export function AdminDashboard() {
                 </div>
                 <div>
                   <button type="submit" className="btn-primary" disabled={previewBusy || savingDraft}>
-                    {savingDraft ? 'Saving draft.' : editingDraft ? 'Save draft changes' : 'Create draft'}
+                    {savingDraft ? 'Saving draft.' : editingDraft ? 'Save changes' : 'Create draft'}
                   </button>
                   {editingDraft && <button type="button" className="btn-secondary mt-2" disabled={savingDraft}
                     onClick={() => { setEditingDraft(null); setForm(EMPTY_FORM); }}>Cancel editing</button>}

@@ -53,7 +53,7 @@ class PublishedRequirementReadTest {
             Notification notice = notifications.save(new Notification(recruitment, "CATALOG-READ",
                     "Catalog notice", 2026, "1", NotificationService.officialDateToday(),
                     null, null, "https://fixture.gov.in/notices/catalog-test"));
-            verification.verify(notice.getId(), "fixture", VerificationOutcome.VERIFIED, "Synthetic review");
+            verification.verify(notice.getId(), "fixture", VerificationOutcome.VERIFIED, "Synthetic review", notice.getContentRevision());
             publication.publish(notice.getId());
             return examination;
         });
@@ -87,7 +87,7 @@ class PublishedRequirementReadTest {
             DocumentRequirement requirement = new DocumentRequirement(notice, type);
             requirement.setMaxSizeBytes(24000L);
             requirements.save(requirement);
-            verification.verify(notice.getId(), "fixture", VerificationOutcome.VERIFIED, "Synthetic review");
+            verification.verify(notice.getId(), "fixture", VerificationOutcome.VERIFIED, "Synthetic review", notice.getContentRevision());
             publication.publish(notice.getId());
             return notice.getId();
         });

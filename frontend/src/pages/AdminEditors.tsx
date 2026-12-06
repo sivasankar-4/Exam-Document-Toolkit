@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { adminFetch } from '../api/client';
 import { CATEGORIES, formatBytes } from '../types';
 import type {
@@ -504,17 +504,22 @@ interface SourceForm { sourceType: string; url: string; documentReference: strin
 const EMPTY_SOURCE: SourceForm = { sourceType: 'NOTIFICATION_PDF', url: '', documentReference: '', pageReference: '', notes: '' };
 
 function RequirementsAndSourcesEditor({
-  notifications, docTypes,
+  notifications, docTypes, onContentSaved,
 }: {
   notifications: ExamNotification[];
   docTypes: DocumentTypeInfo[];
+  onContentSaved?: () => Promise<void>;
 }) {
   const [notificationId, setNotificationId] = useState('');
+  const selectedNotice = useRef('');
   const [requirements, setRequirements] = useState<RequirementDto[]>([]);
   const [sources, setSources] = useState<OfficialSource[]>([]);
   const [reqForm, setReqForm] = useState<RequirementForm>(EMPTY_REQUIREMENT);
   const [editingReqId, setEditingReqId] = useState<number | null>(null);
   const [sourceForm, setSourceForm] = useState<SourceForm>(EMPTY_SOURCE);
+  const [editingSourceId, setEditingSourceId] = useState<number | null>(null);
+  const selectedStatus = notifications.find((n) => String(n.id) === notificationId)?.status;
+  const editable = selectedStatus === 'DRAFT' || selectedStatus === 'VERIFIED';
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async (id: string) => {
@@ -528,10 +533,11 @@ function RequirementsAndSourcesEditor({
         adminFetch<RequirementDto[]>(`/admin/notifications/${id}/requirements`),
         adminFetch<OfficialSource[]>(`/admin/notifications/${id}/sources`),
       ]);
+      if (selectedNotice.current !== id) return;
       setRequirements(reqs);
       setSources(srcs);
     } catch (err) {
-      setError(errMsg(err));
+      if (selectedNotice.current === id) setError(errMsg(err));
     }
   }, []);
 
@@ -541,7 +547,7 @@ function RequirementsAndSourcesEditor({
 
   async function saveRequirement(e: React.FormEvent) {
     e.preventDefault();
-    if (!notificationId) return;
+    if (!notificationId || !editable) return;
     setError(null);
     const body = {
       documentTypeId: Number(reqForm.documentTypeId),
@@ -577,7 +583,7 @@ function RequirementsAndSourcesEditor({
       }
       setReqForm(EMPTY_REQUIREMENT);
       setEditingReqId(null);
-      await load(notificationId);
+      await Promise.all([load(notificationId), onContentSaved?.()]);
     } catch (err) {
       setError(errMsg(err));
     }
@@ -585,11 +591,12 @@ function RequirementsAndSourcesEditor({
 
   async function saveSource(e: React.FormEvent) {
     e.preventDefault();
-    if (!notificationId) return;
+    if (!notificationId || !editable) return;
     setError(null);
     try {
-      await adminFetch(`/admin/notifications/${notificationId}/sources`, {
-        method: 'POST',
+      const basePath = `/admin/notifications/${notificationId}/sources`;
+      await adminFetch(editingSourceId == null ? basePath : `${basePath}/${editingSourceId}`, {
+        method: editingSourceId == null ? 'POST' : 'PUT',
         body: JSON.stringify({
           sourceType: sourceForm.sourceType,
           url: orNull(sourceForm.url),
@@ -599,7 +606,8 @@ function RequirementsAndSourcesEditor({
         }),
       });
       setSourceForm(EMPTY_SOURCE);
-      await load(notificationId);
+      setEditingSourceId(null);
+      await Promise.all([load(notificationId), onContentSaved?.()]);
     } catch (err) {
       setError(errMsg(err));
     }
@@ -617,7 +625,17 @@ function RequirementsAndSourcesEditor({
       <LocalError error={error} />
       <div className="mt-3 max-w-md">
         <label className="label">Notification</label>
-        <select value={notificationId} onChange={(e) => setNotificationId(e.target.value)} className="input">
+        <select value={notificationId} onChange={(e) => {
+          selectedNotice.current = e.target.value;
+          setNotificationId(e.target.value);
+          setEditingReqId(null);
+          setEditingSourceId(null);
+          setReqForm(EMPTY_REQUIREMENT);
+          setSourceForm(EMPTY_SOURCE);
+          setRequirements([]);
+          setSources([]);
+          setError(null);
+        }} className="input">
           <option value="">Select notification…</option>
           {notifications.map((n) => (
             <option key={n.id} value={n.id}>
@@ -629,6 +647,13 @@ function RequirementsAndSourcesEditor({
 
       {notificationId && (
         <>
+          {selectedStatus === 'VERIFIED' && (
+            <p className="mt-3 text-sm text-secondary">Changing a requirement or citation returns this notice to DRAFT for fresh verification.</p>
+          )}
+          {!editable && (
+            <p className="mt-3 text-sm text-secondary">This version is read-only. Create a new version to make changes.</p>
+          )}
+          {editable && <>
           <h3 className="mt-5 font-semibold text-brand-900">
             {editingReqId == null ? 'Add a requirement' : `Edit requirement #${editingReqId}`}
           </h3>
@@ -695,6 +720,7 @@ function RequirementsAndSourcesEditor({
             </div>
           </form>
 
+          </>}
           <ul className="mt-4 divide-y divide-slate-100 text-sm">
             {requirements.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
@@ -715,19 +741,20 @@ function RequirementsAndSourcesEditor({
                     {r.aspectRatio ? ` · ${r.aspectRatio}` : ''}
                   </span>
                 </span>
-                <button
+                {editable && <button
                   type="button"
                   className="btn-secondary"
                   onClick={() => { setEditingReqId(r.id); setReqForm(requirementToForm(r)); }}
                 >
                   Edit
-                </button>
+                </button>}
               </li>
             ))}
             {requirements.length === 0 && <li className="py-2 text-slate-500">No requirements yet for this notification.</li>}
           </ul>
 
-          <h3 className="mt-6 font-semibold text-brand-900">Attach an official source</h3>
+          {editable && <>
+          <h3 className="mt-6 font-semibold text-brand-900">{editingSourceId == null ? 'Attach an official source' : 'Edit official citation'}</h3>
           <form onSubmit={(e) => void saveSource(e)} className="mt-2 grid gap-3 sm:grid-cols-2">
             <div>
               <label className="label">Source type</label>
@@ -742,9 +769,16 @@ function RequirementsAndSourcesEditor({
               <TextField label="Notes" value={sourceForm.notes} onChange={(v) => setSourceForm({ ...sourceForm, notes: v })} />
             </div>
             <div>
-              <button type="submit" className="btn-primary">Attach source</button>
+              <button type="submit" className="btn-primary">{editingSourceId == null ? 'Attach source' : 'Save citation'}</button>
+              {editingSourceId != null && (
+                <button type="button" className="btn-secondary ml-2" onClick={() => {
+                  setEditingSourceId(null);
+                  setSourceForm(EMPTY_SOURCE);
+                }}>Cancel</button>
+              )}
             </div>
           </form>
+          </>}
           <ul className="mt-3 divide-y divide-slate-100 text-sm">
             {sources.map((s) => (
               <li key={s.id} className="py-2">
@@ -753,6 +787,11 @@ function RequirementsAndSourcesEditor({
                   {[s.documentReference, s.pageReference, s.url].filter(Boolean).join(' · ') || 'No reference recorded'}
                 </span>
                 {s.notes && <span className="block text-xs text-slate-500">{s.notes}</span>}
+                {editable && <button type="button" className="btn-secondary mt-2" onClick={() => {
+                  setEditingSourceId(s.id);
+                  setSourceForm({ sourceType: s.sourceType, url: s.url ?? '', documentReference: s.documentReference ?? '',
+                    pageReference: s.pageReference ?? '', notes: s.notes ?? '' });
+                }}>Edit citation</button>}
               </li>
             ))}
             {sources.length === 0 && <li className="py-2 text-slate-500">No official sources attached yet. A notification cannot be verified without one.</li>}
@@ -775,10 +814,12 @@ export type AdminEditorSection =
 export function AdminEditors({
   notifications,
   section,
+  onContentSaved,
 }: {
   notifications: ExamNotification[];
   /** When set, render only that editor (admin sidebar sections). */
   section?: AdminEditorSection;
+  onContentSaved?: () => Promise<void>;
 }) {
   const [authorities, setAuthorities] = useState<Authority[]>([]);
   const [examinations, setExaminations] = useState<Examination[]>([]);
@@ -821,7 +862,7 @@ export function AdminEditors({
         <DocumentTypesEditor items={docTypes} onSaved={loadShared} />
       )}
       {(!section || section === 'requirements') && (
-        <RequirementsAndSourcesEditor notifications={notifications} docTypes={docTypes} />
+        <RequirementsAndSourcesEditor notifications={notifications} docTypes={docTypes} onContentSaved={onContentSaved} />
       )}
     </div>
   );
