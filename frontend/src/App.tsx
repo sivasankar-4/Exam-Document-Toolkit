@@ -1,4 +1,4 @@
-import { Suspense, lazy, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { ToolkitProvider } from './state/ToolkitContext';
 import Home from './pages/Home';
@@ -156,8 +156,39 @@ function AppRoutes() {
   );
 }
 
+// Per-page browser titles (SEO + tab clarity). Static routes are matched
+// exactly; the two dynamic examination routes fall back to section titles.
+const PAGE_TITLES: Record<string, string> = {
+  '/': 'Exam Document Toolkit — Prepare Every Exam Document to Official Specifications',
+  '/exams': 'Examinations — Exam Document Toolkit',
+  '/tools': 'Document Tools — Exam Document Toolkit',
+  '/tools/photo': 'Photo Maker — Exam Document Toolkit',
+  '/tools/signature': 'Signature Maker — Exam Document Toolkit',
+  '/tools/thumb': 'Thumb Impression Maker — Exam Document Toolkit',
+  '/tools/declaration': 'Handwritten Declaration Maker — Exam Document Toolkit',
+  '/tools/pdf': 'PDF Tools — Exam Document Toolkit',
+  '/tools/custom': 'Custom Specification Tool — Exam Document Toolkit',
+  '/how-it-works': 'How It Works — Exam Document Toolkit',
+  '/about': 'About — Exam Document Toolkit',
+  '/privacy': 'Privacy — Exam Document Toolkit',
+  '/terms': 'Terms — Exam Document Toolkit',
+  '/contact': 'Help & Contact — Exam Document Toolkit',
+};
+
+function titleForPath(pathname: string): string {
+  if (pathname.startsWith('/admin')) return 'Admin — Exam Document Toolkit';
+  const exact = PAGE_TITLES[pathname];
+  if (exact) return exact;
+  if (pathname.endsWith('/requirements')) return 'Document Requirements — Exam Document Toolkit';
+  if (pathname.startsWith('/exams')) return 'Examinations — Exam Document Toolkit';
+  return 'Exam Document Toolkit';
+}
+
 export default function App() {
   const location = useLocation();
+  useEffect(() => {
+    document.title = titleForPath(location.pathname);
+  }, [location.pathname]);
   // The admin platform is a separate experience (UI spec §3): it renders
   // without the applicant header/footer and brings its own sidebar layout.
   const isAdmin = location.pathname.startsWith('/admin');
