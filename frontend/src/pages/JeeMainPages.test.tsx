@@ -2,15 +2,15 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { StaticRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import draft from '../../../docs/jee-main-2027-session-1.draft.json';
-import { JEE_MAIN_PROFILE, printedFormat, printedSizeRange } from '../modelB/jeeMainProfile';
-import { confirmationKey, evaluateChecklist, validateDocument } from '../modelB/policy';
+import { JEE_MAIN_PROFILE, printedFormat, printedSizeRange, sizeBoundaryWarning } from '../modelB/jeeMainProfile';
+import { buildReadyZip, confirmationKey, evaluateChecklist, validateDocument } from '../modelB/policy';
 import JeeMainRequirements from './JeeMainRequirements';
 import JeeMainWorkspace from './JeeMainWorkspace';
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe('JEE Main 2027 Session 1 requirement data', () => {
-  it('carries exactly the researched draft values — no invented bounds or dimensions', () => {
+  it('carries exactly the researched draft values — bounds only from the printed ranges, no dimensions', () => {
     expect(JEE_MAIN_PROFILE.scope).toEqual(draft.scope);
     expect(JEE_MAIN_PROFILE.rules).toHaveLength(draft.rules.length);
     const uploads = JEE_MAIN_PROFILE.rules.filter((rule) => rule.fulfillment !== 'OFFICIAL_PORTAL');
@@ -22,38 +22,89 @@ describe('JEE Main 2027 Session 1 requirement data', () => {
       .toEqual(draft.rules.slice(0, 6).map((rule) => rule.checks.find((c) => c.field === 'FORMAT')?.sourceValueText));
     expect(uploads.map((rule) => printedSizeRange(rule)))
       .toEqual(['10–200 kB', '10–100 kB', '50–300 kB', '50–300 kB', '50–300 kB', '50–300 kB']);
-    for (const rule of JEE_MAIN_PROFILE.rules) {
-      // Size checks stay UNRESOLVED with no numeric value: exact NTA byte
-      // limits are not established, so nothing may be enforced or invented.
+    // Owner decision 2026-12-06 (Option B): size checks now enforce the
+    // printed bulletin ranges as MACHINE checks, endpoints included, read
+    // literally as kB. The bounds come only from the printed text — the
+    // byte-definition question stays recorded as a caveat, not a bound.
+    const expectedBounds = [
+      { min: 10, max: 200 }, { min: 10, max: 100 }, { min: 50, max: 300 },
+      { min: 50, max: 300 }, { min: 50, max: 300 }, { min: 50, max: 300 },
+    ];
+    uploads.forEach((rule, index) => {
       const size = rule.checks.find((check) => check.field === 'FILE_BYTES');
-      if (size) {
-        expect(size.kind).toBe('UNRESOLVED');
-        expect(size.value).toBeNull();
-        expect(size.enforcement).toBe('MANDATORY');
-      }
+      expect(size?.kind).toBe('MACHINE');
+      expect(size?.enforcement).toBe('MANDATORY');
+      expect(size?.value).toEqual({
+        unit: 'kB', min: expectedBounds[index].min, max: expectedBounds[index].max,
+        minInclusive: true, maxInclusive: true,
+      });
+    });
+    for (const rule of JEE_MAIN_PROFILE.rules) {
       // The research states no pixel dimensions for any JEE document.
       expect(rule.checks.some((check) => check.field === 'WIDTH_PX' || check.field === 'HEIGHT_PX')).toBe(false);
     }
     expect(JEE_MAIN_PROFILE.limitations.map((entry) => entry.issueKey)).toEqual(['jee-size-semantics']);
   });
 
-  it('keeps Download All blocked even with valid files and confirmations (unresolved sizes)', async () => {
+  const photo = JEE_MAIN_PROFILE.rules.find((rule) => rule.documentKey === 'photo')!;
+
+  async function photoReadiness(length: number) {
     vi.stubGlobal('createImageBitmap', async () => ({ width: 100, height: 200, close() {} }));
-    const jpeg = new File([new Uint8Array([255, 216, 255, 224])], 'photo.jpg', { type: 'image/jpeg' });
-    const photo = JEE_MAIN_PROFILE.rules.find((rule) => rule.documentKey === 'photo')!;
-    const validation = await validateDocument(photo, jpeg);
+    const bytes = new Uint8Array(length);
+    bytes.set([255, 216, 255, 224]);
+    const file = new File([bytes], 'photo.jpg', { type: 'image/jpeg' });
+    const validation = await validateDocument(photo, file);
+    const readiness = evaluateChecklist([photo], {}, { photo: file }, { photo: validation },
+      { [confirmationKey('photo', 'document-review')]: true });
+    return { file, validation, readiness };
+  }
+
+  it('marks an in-range photo ready and builds the ZIP (Option B)', async () => {
+    const { validation, readiness } = await photoReadiness(150_000);
     expect(validation.integrity).toBe('PASS');
     expect(validation.checks.format).toBe('PASS');
-    const confirmations = { [confirmationKey('photo', 'document-review')]: true };
-    const readiness = evaluateChecklist([photo], {}, { photo: jpeg }, { photo: validation }, confirmations);
+    expect(validation.checks.size).toBe('PASS');
+    expect(readiness.ready).toBe(true);
+    expect(readiness.eligibleFiles).toHaveLength(1);
+    await expect(buildReadyZip(readiness)).resolves.toBeInstanceOf(Blob);
+    expect(sizeBoundaryWarning(photo, 150_000)).toBeNull();
+  });
+
+  it('passes a photo in the lower ambiguity band with a boundary warning', async () => {
+    const { validation, readiness } = await photoReadiness(10_100);
+    expect(validation.checks.size).toBe('PASS');
+    expect(readiness.ready).toBe(true);
+    const warning = sizeBoundaryWarning(photo, 10_100);
+    expect(warning).toContain('1,024');
+    expect(warning).toContain('below the minimum');
+  });
+
+  it('passes a photo just above the lower band with no warning', async () => {
+    const { validation } = await photoReadiness(10_500);
+    expect(validation.checks.size).toBe('PASS');
+    expect(sizeBoundaryWarning(photo, 10_500)).toBeNull();
+  });
+
+  it('fails a photo in the upper ambiguity band with a boundary warning', async () => {
+    const { validation, readiness } = await photoReadiness(203_000);
+    expect(validation.checks.size).toBe('NEEDS_CHANGES');
     expect(readiness.ready).toBe(false);
-    expect(readiness.rows[0].status).toBe('CHECK_OFFICIAL_INSTRUCTIONS');
-    expect(readiness.eligibleFiles).toHaveLength(0);
+    const warning = sizeBoundaryWarning(photo, 203_000);
+    expect(warning).toContain('above the printed');
+    expect(warning).toContain('cannot promise the portal would accept');
+  });
+
+  it('fails a photo well above the printed range with no warning', async () => {
+    const { validation, readiness } = await photoReadiness(250_000);
+    expect(validation.checks.size).toBe('NEEDS_CHANGES');
+    expect(readiness.rows[0].status).toBe('NEEDS_CHANGES');
+    expect(readiness.ready).toBe(false);
+    expect(sizeBoundaryWarning(photo, 250_000)).toBeNull();
   });
 });
 
 describe('JEE Main requirements page', () => {
-  it('shows the exact published requirements with sources and the unresolved-size note', () => {
+  it('shows the exact published requirements with sources and the byte-definition caveat', () => {
     const html = renderToStaticMarkup(
       <StaticRouter location="/exams/jee-main/requirements"><JeeMainRequirements /></StaticRouter>,
     );
@@ -63,14 +114,14 @@ describe('JEE Main requirements page', () => {
     expect(html).toContain('50–300 kB');
     expect(html).toContain('JPG/JPEG');
     expect(html).toContain('NTA JEE Main 2027 Information Bulletin');
-    expect(html).toContain('has not confirmed the exact byte limits');
+    expect(html).toContain('does not define whether 1 kB means 1,000 or 1,024 bytes');
     expect(html).toContain('Capture your live photograph on the NTA portal');
     expect(html).toContain('href="/exams/jee-main/prepare"');
   });
 });
 
 describe('JEE Main Prepare &amp; Download workspace', () => {
-  it('renders one card per document, pre-set tool links, and a disabled Download All with the reason', () => {
+  it('renders one card per document, pre-set tool links, and a Download All gated only on readiness', () => {
     const html = renderToStaticMarkup(
       <StaticRouter location="/exams/jee-main/prepare"><JeeMainWorkspace /></StaticRouter>,
     );
@@ -79,7 +130,8 @@ describe('JEE Main Prepare &amp; Download workspace', () => {
     expect(html).toContain('/tools/signature?preset=jee-main-2027-session-1&amp;minKb=10&amp;maxKb=100');
     expect(html).toContain('Download All (ZIP)');
     expect(html).toContain('disabled=""');
-    expect(html).toContain('Download All is not available for JEE Main yet');
+    expect(html).not.toContain('Download All is not available for JEE Main yet');
+    expect(html).toContain('Download All unlocks when every required document above is Ready');
     expect(html).toContain('Does your NTA application require a disability certificate or UDID card?');
   });
 });

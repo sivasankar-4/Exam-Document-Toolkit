@@ -31,7 +31,9 @@ function RequirementCard({ rule }: { rule: DocumentRule }) {
             <dd>
               {printedSizeRange(rule) ?? 'See the official bulletin'}
               <span className="block text-xs text-secondary">
-                Printed guidance — NTA has not confirmed the exact byte limits.
+                The preparation workspace checks your file against this printed range,
+                counting 1 kB as 1,000 bytes. NTA does not define the byte count, so a file
+                very close to a limit carries a warning there.
               </span>
             </dd>
           </div>
@@ -84,9 +86,10 @@ export default function JeeMainRequirements() {
         </p>
         <p>
           <strong>Please note:</strong> this page is a reviewed draft based on that research — it
-          has not been activated through this site&apos;s verification workflow, and NTA publishes
-          the file-size ranges in kB without confirming the exact byte limits, so the ranges are
-          shown as printed guidance. Always confirm against the{' '}
+          has not been activated through this site&apos;s verification workflow. The file-size
+          ranges are checked in the preparation workspace exactly as NTA prints them; one caveat
+          stays open — NTA does not define whether 1 kB means 1,000 or 1,024 bytes, so a file
+          very close to a limit may be treated differently by the portal. Always confirm against the{' '}
           <a className="text-primary underline" href="https://jeemain.nta.nic.in/" target="_blank" rel="noopener noreferrer">
             official JEE Main website
           </a>{' '}

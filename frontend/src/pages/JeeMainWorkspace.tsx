@@ -2,7 +2,7 @@ import { useState, type ChangeEvent } from 'react';
 import { Link } from 'react-router-dom';
 import type { Answer, DocumentRule } from '../modelB/api';
 import {
-  JEE_MAIN_PROFILE, JEE_MAIN_SCOPE_LABEL, printedFormat, printedSizeRange,
+  JEE_MAIN_PROFILE, JEE_MAIN_SCOPE_LABEL, printedFormat, printedSizeRange, sizeBoundaryWarning,
 } from '../modelB/jeeMainProfile';
 import {
   isJeeSessionOne, jeeConditionPrompts, jeeFormatFeedback, jeePortalProgressKey, JEE_NOT_SURE,
@@ -22,12 +22,13 @@ import { JEE_MAIN_REQUIREMENTS_PATH } from './JeeMainRequirements';
  * Download All (ZIP) button that stays disabled until every required card
  * is Ready.
  *
- * JEE honesty limit (PROJECT_STATUS.md, 2026-12-05): the mandatory file-size
- * checks for this scope are UNRESOLVED — NTA has not confirmed the exact byte
- * limits — so the shared policy engine never marks a JEE card fully Ready
- * and Download All stays disabled with the reason shown. Files can still be
- * prepared, format-checked, confirmed and downloaded one by one. This page
- * reuses that fail-closed behaviour; it does not work around it.
+ * File sizes (owner decision, 2026-12-06 — Option B): the size ranges
+ * printed in the official bulletin are enforced by the shared policy engine
+ * (see modelB/jeeMainProfile.ts), so a card can become fully Ready and
+ * Download All unlocks when every required card is Ready. The one open
+ * caveat — NTA does not define whether 1 kB is 1,000 or 1,024 bytes — is
+ * shown on a card as a boundary warning when a file sits in the narrow band
+ * where the two readings disagree.
  */
 
 type Files = Record<string, File>;
@@ -74,7 +75,7 @@ function statusText(rule: DocumentRule, row: RuleResult | undefined, file: File 
   if (row?.status === 'AWAITING_CONFIRMATION') {
     return 'Format checked. Tick the confirmation below to finish this document.';
   }
-  return 'Format checked. The exact file-size limits for this exam cannot be verified yet (see below).';
+  return 'We could not finish checking this file. Compare it with the official instructions before applying.';
 }
 
 export default function JeeMainWorkspace() {
@@ -213,8 +214,8 @@ export default function JeeMainWorkspace() {
             {!portal && (
               <p className="text-sm">
                 Format: {printedFormat(rule) ?? 'as published'} · Size:{' '}
-                {printedSizeRange(rule) ?? 'as published'} (printed guidance — exact byte limits
-                not confirmed by NTA)
+                {printedSizeRange(rule) ?? 'as published'} (as printed in the official
+                bulletin — your file is checked against this range)
               </p>
             )}
             {rule.instructions && <p className="text-sm">{rule.instructions}</p>}
@@ -260,6 +261,11 @@ export default function JeeMainWorkspace() {
                   <input className="input mt-1 block" type="file" onChange={(event) => chooseFile(rule, event)} />
                 </label>
                 {file && <p className="text-sm">{jeeFormatFeedback(rule, file, validations[rule.documentKey])}</p>}
+                {file && sizeBoundaryWarning(rule, file.size) && (
+                  <p className="rounded border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-text" role="note">
+                    {sizeBoundaryWarning(rule, file.size)}
+                  </p>
+                )}
                 {file && row?.status === 'NEEDS_CHANGES' && (
                   <p className="text-sm">Choose a readable {printedFormat(rule) ?? ''} file, then check again.</p>
                 )}
@@ -302,9 +308,8 @@ export default function JeeMainWorkspace() {
           </button>
           {!readiness.ready && (
             <p className="text-sm" role="status">
-              Download All is not available for JEE Main yet: NTA has not confirmed the exact
-              file-size limits, so no file can be marked fully ready. Download each finished file
-              from its card above.
+              Download All unlocks when every required document above is Ready. Until then,
+              each finished file can be downloaded from its own card.
             </p>
           )}
           {note && <p role="alert" className="text-sm">{note}</p>}
@@ -312,7 +317,7 @@ export default function JeeMainWorkspace() {
       </div>
       <p className="text-xs text-secondary">
         {isJeeSessionOne(profile.scope)
-          ? 'Checks on this page test file format and readability only. A checked file is not a guarantee of acceptance by NTA.'
+          ? 'Checks on this page test file format, readability and size against the ranges printed in the official bulletin, counting 1 kB as 1,000 bytes. NTA does not define the byte count, so a file very close to a limit carries a warning above. A checked file is not a guarantee of acceptance by NTA.'
           : ''}
       </p>
     </section>
