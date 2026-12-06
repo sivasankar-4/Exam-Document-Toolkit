@@ -88,6 +88,8 @@ and the old one is superseded.
 
 **Review only.** Architecture and security decisions approved; no implementation is authorized. This section is the proposed design, not deployed behavior. Read-only baseline: HEAD `e21f4bf`, 19 modified and 10 untracked paths before documentation changes; V1–V3 tracked and V4/V5 present as pending work. V1 uses signed BIGINT IDs for authority, examination, document type and admin user; Compose targets MySQL 8.0, local server binary identifies as 8.0.44, and the test profile uses H2 MySQL mode. The live server, schema and Flyway history were not queried. Use InnoDB and MySQL ≥8.0.16, and rehearse on 8.0.44. See [MySQL foreign keys](https://dev.mysql.com/doc/refman/8.0/en/create-table-foreign-keys.html), [CHECK constraints](https://dev.mysql.com/doc/refman/8.0/en/create-table-check-constraints.html) and [locking reads](https://dev.mysql.com/doc/refman/8.0/en/innodb-locking-reads.html).
 
+Note (2026-12-06): Model B slices have since been implemented under separate authorizations and are documented below; activation remains ADMIN-only and gated, and no profile is active.
+
 ### ER diagram
 
 ```text

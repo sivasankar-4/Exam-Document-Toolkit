@@ -404,6 +404,8 @@ No deployment/release, normal database modification, production migration, persi
 
 **Verdict: BLOCKED. No immutable release candidate exists.** Windows `main` HEAD and cached `origin/main` both resolve to `e21f4bfe9b232727ae07ab7655c92a7d1b7b9d0a` (0 ahead/0 behind against the cached ref, no fetch, no HEAD tag). The parent commits are `ffdbabafc23dbe8c80e99114e208b6a15e33d263` and `46336941da3f3bd3a746a2e8cfa2b58848f06d9d`. The index is empty: 25 modified tracked files, 34 untracked files, no staged changes, deletions or renames. HEAD contains V1–V3 only, not V4–V6 or the Model B source/tests. V4 settings and V5 revision/verification changes are reviewed together with their migrations before V6. Current diagnostics verified the working inputs only.
 
+Reconciliation (2026-12-06): the pushed repository HEAD now contains V4–V6 and the Model B sources; the verdict above stands for attested release artifacts and for the normal local database, which remains at V1–V5 with Model B gates off.
+
 Cross-check against the pre-Slice 2.1 file/hash inventory: 52 paths match byte-for-byte and the remaining seven are the known HTTP handler/public test/two acceptance scripts and three continuing documentation files. No unexplained path surfaced in that comparison; this is not approval of the diff or permission to commit. Ignored local properties, existing build outputs and node_modules were not copied. The developer Dockerfiles are not a pinned production release pipeline (floating tags, frontend npm install and COPY . . without a frontend .dockerignore).
 
 **Exact working-tree path inventory at reconciliation** (Git porcelain; ` M` = unstaged tracked edit, `??` = untracked):
@@ -509,6 +511,8 @@ No staging, commit, branch/tag creation, push, history rewrite, deployment, norm
 ### Model B Slice 3.2 source scope review (2026-12-04)
 
 **Verdict: BLOCKED for an as-is commit scope.** Inventory reconciliation passes. No immutable candidate exists. Local Windows Git 2.45.1 on `main`; HEAD and **cached**, not freshly fetched, `origin/main` are `e21f4bfe9b232727ae07ab7655c92a7d1b7b9d0a` (0 ahead/0 behind); no staged changes, renames or deletions. Tracked modifications: 25. Untracked: 34. Every changed path is classified exactly once below. The path set matches Slice 3.1. HEAD contains V1–V3; V4–V6 and Model B implementation are not in any commit under review. No unrelated changed paths identified.
+
+Reconciliation (2026-12-06): the pushed repository HEAD now contains V4–V6 and the Model B sources; the verdict above stands for attested release artifacts and for the normal local database, which remains at V1–V5 with Model B gates off.
 
 **Proposed scope (conditional, not permission to stage):** 57 paths marked Include when cleared (13 direct Model B, 20 legacy dependencies, 21 tests/acceptance files, 3 documentation). Hold the two UNRESOLVED paths as-is; both are essential and belong in the eventual coherent scope after their shared bug is addressed, not in a partial commit. No changed path is proposed for permanent exclusion. Leave ignored local credentials, local environment/build outputs and the existing unchanged starter-draft resource out of any new change set; the master checklist is maintained in its existing external file, not added to Git. Test fixtures belong in reviewed source, not in a running production deployment. This report does not change any operational acceptance checkbox.
 
