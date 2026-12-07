@@ -73,8 +73,11 @@ const JEE_MAIN_ENTRY: ExamProfileEntry = {
   pageHeading: 'Prepare your JEE Main documents',
   examName: 'JEE Main 2027',
   authorityName: 'NTA',
-  categoryPath: '/exams/category/jee',
-  categoryLabel: 'JEE category',
+  // Owner decision 2026-12-07: JEE has no category step (one exam, one page),
+  // so the back link goes to the full exam index — pointing it at the JEE
+  // category URL would only bounce back here via the redirect.
+  categoryPath: '/exams',
+  categoryLabel: 'All examinations',
   portalUrl: 'https://jeemain.nta.nic.in/',
   officialSiteUrl: 'https://jeemain.nta.nic.in/',
   officialSiteLabel: 'official JEE Main website',

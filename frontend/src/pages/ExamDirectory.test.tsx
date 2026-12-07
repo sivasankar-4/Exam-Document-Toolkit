@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Route, Routes, StaticRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
-import ExamDirectory, { EXAM_CATEGORIES, examCategoryPath } from './ExamDirectory';
+import ExamDirectory, { EXAM_CATEGORIES, examCategoryHref } from './ExamDirectory';
 import Home from './Home';
 
 describe('public category navigation without notification fallback', () => {
@@ -10,9 +10,14 @@ describe('public category navigation without notification fallback', () => {
     const index = renderToStaticMarkup(<StaticRouter location="/exams"><ExamDirectory /></StaticRouter>);
     expect(new Set(EXAM_CATEGORIES.map(({ slug }) => slug)).size).toBe(9);
     for (const { slug } of EXAM_CATEGORIES) {
-      const link = 'href="' + examCategoryPath(slug) + '"';
+      const link = 'href="' + examCategoryHref(slug) + '"';
       expect(home).toContain(link);
       expect(index).toContain(link);
+    }
+    // Owner decision 2026-12-07: the JEE card never links to its category
+    // path — it goes straight to the JEE Main page (see examCategoryHref).
+    for (const markup of [home, index]) {
+      expect(markup).not.toContain('href="/exams/category/jee"');
     }
     for (const markup of [home, index]) {
       expect(markup).not.toMatch(/href="\/(notifications|recruitments|exams\/legacy)/);
@@ -20,24 +25,28 @@ describe('public category navigation without notification fallback', () => {
     }
   });
 
-  it('shows a selected category, official source, and available fallback tools', () => {
+  it('shows a selected category and its official source, with no tools button (it lives on the exam page)', () => {
     const html = renderToStaticMarkup(<StaticRouter location="/exams/category/neet">
       <Routes><Route path="/exams/category/:categorySlug" element={<ExamDirectory />} /></Routes>
     </StaticRouter>);
     expect(html).toContain('>NEET</h1>');
     expect(html).toContain('Exam checklists are currently unavailable');
     expect(html).toContain('https://neet.nta.nic.in/');
-    expect(html).toContain('href="/tools"');
+    // Owner decision 2026-12-07: the "Independent document tools" button
+    // moved from the category page to the top of the exam page.
+    expect(html).not.toContain('href="/tools"');
+    expect(html).not.toContain('Independent document tools');
     expect(html).not.toContain('/notifications/');
   });
 
-  it('opens the JEE category with a direct card link to the combined page and no unavailable message', () => {
-    const html = renderToStaticMarkup(<StaticRouter location="/exams/category/jee">
-      <Routes><Route path="/exams/category/:categorySlug" element={<ExamDirectory />} /></Routes>
-    </StaticRouter>);
-    expect(html).toContain('href="/exams/jee-main"');
-    expect(html).not.toContain('Exam checklists are currently unavailable');
-    expect(html).not.toContain('View JEE Main document requirements');
+  it('links the JEE category card straight to the JEE Main page, with no category step', () => {
+    // Owner decision 2026-12-07: JEE is one exam with one page — the card
+    // links directly to /exams/jee-main, and /exams/category/jee itself
+    // redirects there in App.tsx, so there is no JEE category page to open.
+    const index = renderToStaticMarkup(<StaticRouter location="/exams"><ExamDirectory /></StaticRouter>);
+    expect(index).toContain('href="/exams/jee-main"');
+    expect(index).not.toContain('href="/exams/category/jee"');
+    expect(index).not.toContain('View JEE Main document requirements');
   });
 
   it('does not present an unknown category as a supported checklist', () => {

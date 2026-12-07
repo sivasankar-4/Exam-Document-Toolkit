@@ -19,7 +19,9 @@ import { downloadBlob } from '../processing/image';
  * Layout (simplified 2026-12-07, owner feedback — the page should be easy
  * to scan, not "clumsy"):
  *   - Header: title, one line saying what the page does, and a live
- *     "X of Y documents ready" progress summary. Nothing else.
+ *     "X of Y documents ready" progress summary on the left, with the
+ *     "Independent document tools" button at the top right (owner,
+ *     2026-12-07 — it moved here from the category page).
  *   - "Prepare these documents" — one card per document showing only what
  *     the applicant acts on: name, one spec line, tool button, file picker,
  *     one status line, confirmations, per-file download. Instructions,
@@ -341,29 +343,34 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
 
   return (
     <section className="space-y-4 pb-24">
-      <Link className="text-primary underline" to={entry.categoryPath}>{entry.categoryLabel}</Link>
-      <h1 className="type-h1">{entry.pageHeading}</h1>
-      <p>
-        Prepare every document for your {entry.examName} application here — checked against
-        the official rules.
-      </p>
-      <div>
-        <p className="font-semibold" role="status">
-          {readyCount} of {totalCount} documents ready
-        </p>
-        <div
-          className="mt-1 h-2 w-full overflow-hidden rounded bg-primary-subtle"
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={totalCount}
-          aria-valuenow={readyCount}
-          aria-label="Documents ready"
-        >
-          <div
-            className="h-full bg-primary"
-            style={{ width: totalCount ? `${(readyCount / totalCount) * 100}%` : '0%' }}
-          />
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 space-y-4">
+          <Link className="text-primary underline" to={entry.categoryPath}>{entry.categoryLabel}</Link>
+          <h1 className="type-h1">{entry.pageHeading}</h1>
+          <p>
+            Prepare every document for your {entry.examName} application here — checked against
+            the official rules.
+          </p>
+          <div>
+            <p className="font-semibold" role="status">
+              {readyCount} of {totalCount} documents ready
+            </p>
+            <div
+              className="mt-1 h-2 w-full overflow-hidden rounded bg-primary-subtle"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={totalCount}
+              aria-valuenow={readyCount}
+              aria-label="Documents ready"
+            >
+              <div
+                className="h-full bg-primary"
+                style={{ width: totalCount ? `${(readyCount / totalCount) * 100}%` : '0%' }}
+              />
+            </div>
+          </div>
         </div>
+        <Link className="btn-secondary" to="/tools">Independent document tools</Link>
       </div>
 
       <h2 className="type-h3">Prepare these documents</h2>

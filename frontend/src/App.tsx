@@ -132,6 +132,12 @@ function AppRoutes() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/exams" element={applicantJourneyEnabled() ? <ApplicantCategories /> : <ExamDirectory />} />
+        {/* Owner decision 2026-12-07: JEE is a single exam whose requirements
+            are the same for every session, so it has no category step — the
+            category URL redirects straight to the one JEE Main page. This
+            exact route must stay above the generic category route so it wins
+            in both journey modes. */}
+        <Route path="/exams/category/jee" element={<Navigate to="/exams/jee-main" replace />} />
         <Route path="/exams/category/:categorySlug" element={applicantJourneyEnabled() ? <ApplicantExams /> : <ExamDirectory />} />
         {/* Combined one-page flow for every exam with a researched
             requirement profile (modelB/profiles.ts): clicking the exam lands

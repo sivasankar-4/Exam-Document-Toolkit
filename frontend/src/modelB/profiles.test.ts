@@ -50,10 +50,19 @@ describe('profile registry wiring (2026-12-07)', () => {
     expect(profileEntryForSlug('rrb-cen-09-2026')).toBeUndefined();
   });
 
-  it('points every entry at a real directory category', () => {
+  it('points every entry at a real directory category (JEE Main excepted)', () => {
     const categoryPaths = new Set(EXAM_CATEGORIES.map(({ slug }) => examCategoryPath(slug)));
     for (const entry of EXAM_PROFILE_ENTRIES) {
-      expect(categoryPaths.has(entry.categoryPath)).toBe(true);
+      // Owner decision 2026-12-07: JEE Main is the one exception — JEE has a
+      // single exam page and no category step (its requirements are the same
+      // for every session), so its back link points at the full exam index
+      // instead of a category path.
+      if (entry.slug === 'jee-main') {
+        expect(entry.categoryPath).toBe('/exams');
+        expect(entry.categoryLabel).toBe('All examinations');
+      } else {
+        expect(categoryPaths.has(entry.categoryPath)).toBe(true);
+      }
     }
     for (const { slug, categorySlug } of WIRED) {
       expect(entryFor(slug).categoryPath).toBe(examCategoryPath(categorySlug));

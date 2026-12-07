@@ -23,3 +23,28 @@ describe('IBPS PO combined page — thumb impression and declaration tool links'
     expect(html).toContain('Open Declaration Maker');
   });
 });
+
+describe('Combined exam page — Independent document tools button at the top', () => {
+  const entry = profileEntryForSlug('jee-main');
+  if (!entry) throw new Error('Missing registry entry: jee-main');
+  const html = renderToStaticMarkup(
+    <StaticRouter location="/exams/jee-main"><ExamProfilePage entry={entry} /></StaticRouter>,
+  );
+
+  it('renders one "Independent document tools" button linking to /tools', () => {
+    expect(html).toContain('href="/tools"');
+    expect(html.split('Independent document tools')).toHaveLength(2);
+    expect(html).toMatch(/<a[^>]*class="btn-secondary"[^>]*href="\/tools"[^>]*>Independent document tools<\/a>/);
+  });
+
+  it('places the button at the top right of the header, before "Prepare these documents"', () => {
+    const buttonAt = html.indexOf('Independent document tools');
+    // The header is a flex row: title/purpose/progress on the left, the
+    // button right-aligned at the top (owner clarification, 2026-12-07).
+    const headerAt = html.indexOf('flex flex-wrap items-start justify-between');
+    expect(headerAt).toBeGreaterThanOrEqual(0);
+    expect(headerAt).toBeLessThan(buttonAt);
+    expect(html.indexOf('documents ready')).toBeLessThan(buttonAt);
+    expect(buttonAt).toBeLessThan(html.indexOf('Prepare these documents'));
+  });
+});

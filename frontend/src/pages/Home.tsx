@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { EXAM_CATEGORIES, examCategoryPath } from './ExamDirectory';
+import { EXAM_CATEGORIES, examCategoryHref } from './ExamDirectory';
 import {
   CheckDocumentIcon,
   CustomSpecIcon,
@@ -68,10 +68,10 @@ export default function Home() {
           {EXAM_CATEGORIES.map(({ slug, label, icon: Icon }) => (
             <Link
               key={label}
-              to={examCategoryPath(slug)}
-              className="card text-center text-sm font-semibold text-navy transition-colors duration-150 hover:border-primary hover:bg-primary-subtle"
+              to={examCategoryHref(slug)}
+              className="card flex flex-col items-center text-center text-xl font-bold text-navy transition-colors duration-150 hover:border-primary hover:bg-primary-subtle"
             >
-              <Icon />
+              <Icon large />
               {label}
             </Link>
           ))}

@@ -129,6 +129,16 @@
     border-radius: 14px;
   }
 
+  /* Larger tile for the exam-category cards only (owner feedback,
+     2026-12-07: the categories should fill their card, big). The tool
+     and step tiles keep the standard 56px size everywhere else. */
+  .tool-icon-tile-lg {
+    width: 88px;
+    height: 88px;
+    border-radius: 18px;
+    margin-bottom: 1rem;
+  }
+
   .input {
     @apply min-h-[44px] w-full rounded-sm border border-line-strong bg-surface px-3 py-2.5 text-sm text-ink placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-subtle;
   }

@@ -10,9 +10,9 @@
 
 import type { ReactNode } from 'react';
 
-function Tile({ background, children }: { background: string; children: ReactNode }) {
+function Tile({ background, large = false, children }: { background: string; large?: boolean; children: ReactNode }) {
   return (
-    <span className="tool-icon-tile" style={{ background }} aria-hidden="true">
+    <span className={large ? 'tool-icon-tile tool-icon-tile-lg' : 'tool-icon-tile'} style={{ background }} aria-hidden="true">
       {children}
     </span>
   );
@@ -110,12 +110,15 @@ export function CheckDocumentIcon({ size = 34 }: { size?: number }) {
 
 /* Exam-category pictograms — same approved family (owner, 2026-12-07):
  * one original flat pictogram per category on the tinted tile, shown
- * above the category label in the directory and on the home page. */
+ * above the category label in the directory and on the home page.
+ * Category cards pass `large`: an 88px tile with a 52px glyph, so the
+ * pictogram and the big label fill the card (owner feedback, 2026-12-07). */
 
-export function SscIcon({ size = 34 }: { size?: number }) {
+export function SscIcon({ size, large = false }: { size?: number; large?: boolean }) {
+  const glyphSize = size ?? (large ? 52 : 34);
   return (
-    <Tile background="#EAF1FA">
-      <svg width={size} height={size} viewBox="0 0 48 48" fill="none" stroke="#2457A7" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <Tile large={large} background="#EAF1FA">
+      <svg width={glyphSize} height={glyphSize} viewBox="0 0 48 48" fill="none" stroke="#2457A7" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M8 19L24 9l16 10" />
         <path d="M11 23h26" />
         <path d="M14 23v12M24 23v12M34 23v12" />
@@ -126,10 +129,11 @@ export function SscIcon({ size = 34 }: { size?: number }) {
   );
 }
 
-export function UpscIcon({ size = 34 }: { size?: number }) {
+export function UpscIcon({ size, large = false }: { size?: number; large?: boolean }) {
+  const glyphSize = size ?? (large ? 52 : 34);
   return (
-    <Tile background="#E8ECF2">
-      <svg width={size} height={size} viewBox="0 0 48 48" fill="none" stroke="#172B46" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <Tile large={large} background="#E8ECF2">
+      <svg width={glyphSize} height={glyphSize} viewBox="0 0 48 48" fill="none" stroke="#172B46" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M24 12V7" />
         <circle cx={24} cy={5} r={1.6} />
         <path d="M12 24a12 12 0 0 1 24 0" />
@@ -141,10 +145,11 @@ export function UpscIcon({ size = 34 }: { size?: number }) {
   );
 }
 
-export function BankingIcon({ size = 34 }: { size?: number }) {
+export function BankingIcon({ size, large = false }: { size?: number; large?: boolean }) {
+  const glyphSize = size ?? (large ? 52 : 34);
   return (
-    <Tile background="#E9F0FE">
-      <svg width={size} height={size} viewBox="0 0 48 48" fill="none" stroke="#175CD3" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <Tile large={large} background="#E9F0FE">
+      <svg width={glyphSize} height={glyphSize} viewBox="0 0 48 48" fill="none" stroke="#175CD3" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M7 16L21 7l14 9" />
         <path d="M9 20h24" />
         <path d="M13 20v11M21 20v11M29 20v11" />
@@ -156,10 +161,11 @@ export function BankingIcon({ size = 34 }: { size?: number }) {
   );
 }
 
-export function RailwaysIcon({ size = 34 }: { size?: number }) {
+export function RailwaysIcon({ size, large = false }: { size?: number; large?: boolean }) {
+  const glyphSize = size ?? (large ? 52 : 34);
   return (
-    <Tile background="#FDEEEC">
-      <svg width={size} height={size} viewBox="0 0 48 48" fill="none" stroke="#B42318" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <Tile large={large} background="#FDEEEC">
+      <svg width={glyphSize} height={glyphSize} viewBox="0 0 48 48" fill="none" stroke="#B42318" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <rect x={12} y={6} width={24} height={28} rx={5} />
         <path d="M16 18v-6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v6" />
         <circle cx={18} cy={26} r={1.8} fill="#B42318" stroke="none" />
@@ -172,10 +178,11 @@ export function RailwaysIcon({ size = 34 }: { size?: number }) {
   );
 }
 
-export function NeetIcon({ size = 34 }: { size?: number }) {
+export function NeetIcon({ size, large = false }: { size?: number; large?: boolean }) {
+  const glyphSize = size ?? (large ? 52 : 34);
   return (
-    <Tile background="#E7F6EC">
-      <svg width={size} height={size} viewBox="0 0 48 48" fill="none" stroke="#15803D" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <Tile large={large} background="#E7F6EC">
+      <svg width={glyphSize} height={glyphSize} viewBox="0 0 48 48" fill="none" stroke="#15803D" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <circle cx={11} cy={7} r={2.2} />
         <circle cx={27} cy={7} r={2.2} />
         <path d="M11 9.5V16a8 8 0 0 0 16 0V9.5" />
@@ -186,10 +193,11 @@ export function NeetIcon({ size = 34 }: { size?: number }) {
   );
 }
 
-export function JeeIcon({ size = 34 }: { size?: number }) {
+export function JeeIcon({ size, large = false }: { size?: number; large?: boolean }) {
+  const glyphSize = size ?? (large ? 52 : 34);
   return (
-    <Tile background="#F1EBFC">
-      <svg width={size} height={size} viewBox="0 0 48 48" fill="none" stroke="#6941C6" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <Tile large={large} background="#F1EBFC">
+      <svg width={glyphSize} height={glyphSize} viewBox="0 0 48 48" fill="none" stroke="#6941C6" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <ellipse cx={24} cy={24} rx={17} ry={7} />
         <ellipse cx={24} cy={24} rx={17} ry={7} transform="rotate(60 24 24)" />
         <ellipse cx={24} cy={24} rx={17} ry={7} transform="rotate(120 24 24)" />
@@ -199,10 +207,11 @@ export function JeeIcon({ size = 34 }: { size?: number }) {
   );
 }
 
-export function StatePscIcon({ size = 34 }: { size?: number }) {
+export function StatePscIcon({ size, large = false }: { size?: number; large?: boolean }) {
+  const glyphSize = size ?? (large ? 52 : 34);
   return (
-    <Tile background="#E6F4F7">
-      <svg width={size} height={size} viewBox="0 0 48 48" fill="none" stroke="#0E7490" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <Tile large={large} background="#E6F4F7">
+      <svg width={glyphSize} height={glyphSize} viewBox="0 0 48 48" fill="none" stroke="#0E7490" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M8 14l11-4 10 4 11-4v22l-11 4-10-4-11 4z" />
         <path d="M19 10v22M29 14v22" />
         <path d="M24 12c3.6 0 6 2.6 6 5.8 0 4.3-6 10.2-6 10.2s-6-5.9-6-10.2C18 14.6 20.4 12 24 12z" fill="#E6F4F7" />
@@ -212,10 +221,11 @@ export function StatePscIcon({ size = 34 }: { size?: number }) {
   );
 }
 
-export function OtherGovtIcon({ size = 34 }: { size?: number }) {
+export function OtherGovtIcon({ size, large = false }: { size?: number; large?: boolean }) {
+  const glyphSize = size ?? (large ? 52 : 34);
   return (
-    <Tile background="#FBF3E2">
-      <svg width={size} height={size} viewBox="0 0 48 48" fill="none" stroke="#B7791F" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <Tile large={large} background="#FBF3E2">
+      <svg width={glyphSize} height={glyphSize} viewBox="0 0 48 48" fill="none" stroke="#B7791F" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <rect x={7} y={15} width={34} height={22} rx={3} />
         <path d="M18 15v-3a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v3" />
         <path d="M7 24h34" />
@@ -225,10 +235,11 @@ export function OtherGovtIcon({ size = 34 }: { size?: number }) {
   );
 }
 
-export function OtherEntranceIcon({ size = 34 }: { size?: number }) {
+export function OtherEntranceIcon({ size, large = false }: { size?: number; large?: boolean }) {
+  const glyphSize = size ?? (large ? 52 : 34);
   return (
-    <Tile background="#E9F0FE">
-      <svg width={size} height={size} viewBox="0 0 48 48" fill="none" stroke="#175CD3" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <Tile large={large} background="#E9F0FE">
+      <svg width={glyphSize} height={glyphSize} viewBox="0 0 48 48" fill="none" stroke="#175CD3" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M24 12L4 21l20 9 20-9z" />
         <path d="M14 26v7c0 3 4.5 5 10 5s10-2 10-5v-7" />
         <path d="M44 21v9" />

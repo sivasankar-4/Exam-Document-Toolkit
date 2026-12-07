@@ -31,6 +31,12 @@ export const EXAM_CATEGORIES = [
 
 export const examCategoryPath = (slug: string) => '/exams/category/' + encodeURIComponent(slug);
 
+// Owner decision 2026-12-07: the JEE category holds exactly one exam and its
+// requirements are the same for every session, so its card skips the category
+// listing and links straight to the JEE Main page. Every other category keeps
+// its listing page via examCategoryPath.
+export const examCategoryHref = (slug: string) => (slug === 'jee' ? '/exams/jee-main' : examCategoryPath(slug));
+
 // This directory never fetches notification-backed data or claims an exam is supported.
 export default function ExamDirectory() {
   const { categorySlug } = useParams();
@@ -49,8 +55,8 @@ export default function ExamDirectory() {
         <ul className="grid gap-3 sm:grid-cols-3">
           {EXAM_CATEGORIES.map(({ slug, label, icon: Icon }) => (
             <li key={slug}>
-              <Link className="card block font-semibold text-navy hover:border-primary" to={examCategoryPath(slug)}>
-                <Icon />
+              <Link className="card flex flex-col items-center text-center text-xl font-bold text-navy hover:border-primary" to={examCategoryHref(slug)}>
+                <Icon large />
                 {label}
               </Link>
             </li>
@@ -85,9 +91,6 @@ export default function ExamDirectory() {
       ) : (
         <p role="status">This examination category was not found. Choose one from the directory.</p>
       )}
-      <p>
-        <Link className="btn-primary" to="/tools">Independent document tools</Link>
-      </p>
     </section>
   );
 }
