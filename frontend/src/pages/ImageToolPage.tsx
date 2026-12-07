@@ -16,7 +16,7 @@ interface Config {
 const CONFIGS: Record<ImageToolVariant, Config> = {
   photo: {
     title: 'Photo Maker',
-    intro: 'Resize your photo to match your exam requirements. The size below is a common starting size. Change it to match your notification.',
+    intro: 'Resize your photo to match your exam requirements.',
     code: 'PHOTOGRAPH',
     name: 'Photograph',
     width: 350,
@@ -24,7 +24,7 @@ const CONFIGS: Record<ImageToolVariant, Config> = {
   },
   signature: {
     title: 'Signature Maker',
-    intro: 'Resize your scanned signature to the exact size your exam requires. You can give it a white background and adjust the contrast. Your signature is never redrawn or reshaped.',
+    intro: 'Resize your scanned signature to the exact size your exam requires. You can give it a white background and adjust the contrast.',
     code: 'SIGNATURE',
     name: 'Signature',
     width: 280,
@@ -32,7 +32,7 @@ const CONFIGS: Record<ImageToolVariant, Config> = {
   },
   thumb: {
     title: 'Thumb Impression Maker',
-    intro: 'Resize your thumb impression to match your exam requirements. Your impression is never altered or generated.',
+    intro: 'Resize your thumb impression to match your exam requirements.',
     code: 'THUMB_IMPRESSION',
     name: 'Thumb Impression',
     width: 240,
@@ -40,7 +40,7 @@ const CONFIGS: Record<ImageToolVariant, Config> = {
   },
   declaration: {
     title: 'Handwritten Declaration Maker',
-    intro: 'Resize your scanned handwritten declaration to the exact size your exam requires. You can trim the margins and adjust the brightness and contrast. Your writing is never changed.',
+    intro: 'Resize your scanned handwritten declaration to the exact size your exam requires. You can trim the margins and adjust the brightness and contrast.',
     code: 'DECLARATION',
     name: 'Handwritten Declaration',
     width: 800,
@@ -80,8 +80,7 @@ export default function ImageToolPage({ variant, custom = false }: { variant: Im
           <p className="card mt-3 max-w-2xl text-sm" role="status">
             We filled in the size range from the exam requirements page ({presetMinKb}–{presetMaxKb} KB,
             as published). The authority has not confirmed the exact byte limits, so use this as a
-            guide and check your official notification. The width and height below are this
-            tool&apos;s common starting size, not an official exam value.
+            guide and check your official notification.
           </p>
         )}
       </div>

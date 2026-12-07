@@ -91,7 +91,12 @@ export function SpecSummary({ spec }: { spec: DocumentSpec }) {
   }
   if (spec.aspectRatio) rows.push(['Aspect ratio', spec.aspectRatio]);
   if (spec.backgroundRule) rows.push(['Background', spec.backgroundRule]);
-  if (spec.sourceReference) rows.push(['Source', spec.sourceReference]);
+  // A user-entered specification has no source worth showing the applicant —
+  // the visible "Source: Entered by you…" line is noise. Official sources
+  // (from a published notification) are still shown.
+  if (spec.sourceReference && !spec.sourceReference.startsWith('Entered by you')) {
+    rows.push(['Source', spec.sourceReference]);
+  }
   return (
     <div className="rounded bg-subtle p-3">
       <dl className="grid grid-cols-1 gap-x-4 gap-y-1 text-sm sm:grid-cols-2">

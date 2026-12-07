@@ -26,7 +26,7 @@ function RouteFallback() {
   return (
     <div className="card text-sm text-secondary" role="status">
       Loading… if this takes more than a few seconds on a slow connection, check your network and
-      reload — your documents are processed on this device and nothing has been uploaded.
+      reload the page.
     </div>
   );
 }
@@ -53,7 +53,7 @@ function Header() {
           </span>
           <span className="truncate leading-tight">
             <span className="block text-sm font-bold text-navy">Exam Document Toolkit</span>
-            <span className="block text-[11px] text-secondary">Verified specs · Private by design</span>
+            <span className="block text-[11px] text-secondary">Everything you need made simple</span>
           </span>
         </Link>
         <nav className="ml-auto hidden items-center gap-1 lg:flex" aria-label="Main">

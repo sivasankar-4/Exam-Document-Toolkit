@@ -21,22 +21,22 @@ const VARIANT_DEFAULTS: Record<ImageToolVariant, { flattenWhite: boolean; showAd
   photo: {
     flattenWhite: false,
     showAdjust: false,
-    hint: 'Make sure your face is centred and fully visible. The tool never changes your face shape and never replaces your background.',
+    hint: 'Make sure your face is centred and fully visible.',
   },
   signature: {
     flattenWhite: true,
     showAdjust: true,
-    hint: 'Crop closely around your signature. Thin lines stay as they are — the tool never redraws or reshapes your signature.',
+    hint: 'Crop closely around your signature. Thin lines stay as they are.',
   },
   thumb: {
     flattenWhite: true,
     showAdjust: true,
-    hint: 'Crop around the thumb impression. Your impression is never altered or generated.',
+    hint: 'Crop around the thumb impression.',
   },
   declaration: {
     flattenWhite: true,
     showAdjust: true,
-    hint: 'Crop away extra space around the edges. Your writing is never altered or generated.',
+    hint: 'Crop away extra space around the edges.',
   },
 };
 
@@ -45,6 +45,13 @@ const FILE_NOUNS: Record<ImageToolVariant, string> = {
   signature: 'signature',
   thumb: 'thumb impression',
   declaration: 'declaration',
+};
+
+const UPLOAD_LABELS: Record<ImageToolVariant, string> = {
+  photo: 'Upload your photo',
+  signature: 'Upload your signature',
+  thumb: 'Upload your thumb impression',
+  declaration: 'Upload your declaration',
 };
 
 interface Props {
@@ -218,7 +225,7 @@ export default function ImageTool({ spec, variant, registerKey }: Props) {
       <p className="text-sm text-slate-600">{defaults.hint}</p>
 
       <div>
-        <span className="label" id={`file-label-${spec.key}`}>Upload original image</span>
+        <span className="label" id={`file-label-${spec.key}`}>{UPLOAD_LABELS[variant]}</span>
         <div
           className={`rounded-card border-2 border-dashed px-4 py-5 text-center transition-colors duration-150 ${
             dragOver ? 'border-primary bg-primary-subtle' : 'border-line-strong bg-subtle'
@@ -237,7 +244,7 @@ export default function ImageTool({ spec, variant, registerKey }: Props) {
           <p className="text-sm text-secondary">
             {dragOver
               ? 'Drop the image here.'
-              : 'Drop your image here, or choose one from your phone gallery, camera, or computer.'}
+              : `Drop your ${FILE_NOUNS[variant]} here, or pick one from your gallery.`}
           </p>
           <label
             htmlFor={`file-${spec.key}`}
@@ -254,7 +261,7 @@ export default function ImageTool({ spec, variant, registerKey }: Props) {
             onChange={(e) => void onFileChosen(e.target.files?.[0])}
           />
           <p className="mt-2 text-xs text-secondary">
-            Accepted: JPEG or PNG, up to 25 MB. Your {FILE_NOUNS[variant]} stays on your device.
+            JPEG or PNG, up to 25 MB. Your {FILE_NOUNS[variant]} stays on your device.
             It is processed in your browser and never uploaded.
           </p>
           {selectedInfo && !fileError && (

@@ -61,9 +61,8 @@ export default function SpecForm({ initial, onChange, variant = 'custom' }: Prop
       <h2 className="font-bold text-brand-900">{HEADINGS[variant]}</h2>
       <p className="mt-1 text-sm text-slate-600">
         {noun
-          ? `Enter the ${noun} requirements from your exam notification. `
-          : 'Enter the requirements from your exam notification. '}
-        Leave blank if the notification doesn&apos;t mention it.
+          ? `Enter the ${noun} requirements from your exam notification.`
+          : 'Enter the requirements from your exam notification.'}
       </p>
       <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-5">
         <div>
