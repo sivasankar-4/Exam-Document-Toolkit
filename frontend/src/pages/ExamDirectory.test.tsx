@@ -4,6 +4,16 @@ import { describe, expect, it } from 'vitest';
 import ExamDirectory, { EXAM_CATEGORIES, examCategoryHref } from './ExamDirectory';
 import Home from './Home';
 
+describe('homepage hero (owner fixes 2026-12-07)', () => {
+  it('uses the new headline and renders exactly one Find My Examination button', () => {
+    const home = renderToStaticMarkup(<StaticRouter location="/"><Home /></StaticRouter>);
+    expect(home).toContain('Every Exam Document, Ready in Minutes.');
+    expect(home).not.toContain('Without the Hassle');
+    // The header CTA was removed as a duplicate; the hero CTA is the only one.
+    expect(home.split('Find My Examination').length - 1).toBe(1);
+  });
+});
+
 describe('public category navigation without notification fallback', () => {
   it('uses the same nine distinct category destinations from home and the directory', () => {
     const home = renderToStaticMarkup(<StaticRouter location="/"><Home /></StaticRouter>);

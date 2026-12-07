@@ -64,9 +64,6 @@ function Header() {
           ))}
         </nav>
         <div className="flex items-center gap-2">
-          <Link to="/exams" className="btn-primary hidden sm:inline-flex">
-            Find My Examination
-          </Link>
           <button
             type="button"
             className="btn-secondary lg:hidden"
@@ -95,9 +92,6 @@ function Header() {
               {item.label}
             </NavLink>
           ))}
-          <Link to="/exams" onClick={() => setMenuOpen(false)} className="btn-primary mt-2 w-full sm:hidden">
-            Find My Examination
-          </Link>
         </nav>
       )}
     </header>

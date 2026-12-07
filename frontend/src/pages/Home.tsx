@@ -47,7 +47,7 @@ export default function Home() {
     <div className="space-y-10">
       <section className="border-b border-line pb-10 pt-4 text-center">
         <h1 className="type-display mx-auto max-w-3xl">
-          Prepare Every Exam Document. Without the Hassle.
+          Every Exam Document, Ready in Minutes.
         </h1>
         <p className="type-body-lg mx-auto mt-4 max-w-2xl text-secondary">
           Find your examination requirements, prepare your photo, signature and documents, and
