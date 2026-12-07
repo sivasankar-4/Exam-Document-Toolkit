@@ -1,4 +1,5 @@
 import { Link, useParams } from 'react-router-dom';
+import { EXAM_PROFILE_ENTRIES } from '../modelB/profiles';
 
 export const EXAM_CATEGORIES = [
   { slug: 'ssc', label: 'SSC', sources: [['Staff Selection Commission', 'https://ssc.gov.in/']] },
@@ -23,6 +24,11 @@ export const examCategoryPath = (slug: string) => '/exams/category/' + encodeURI
 export default function ExamDirectory() {
   const { categorySlug } = useParams();
   const category = EXAM_CATEGORIES.find(({ slug }) => slug === categorySlug);
+  // Exams with a researched requirement profile in this category, from the
+  // registry (modelB/profiles.ts) — never hardcoded per category.
+  const categoryEntries = category
+    ? EXAM_PROFILE_ENTRIES.filter((entry) => entry.categoryPath === examCategoryPath(category.slug))
+    : [];
 
   return (
     <section className="space-y-4">
@@ -36,19 +42,20 @@ export default function ExamDirectory() {
         </ul>
       ) : category ? (
         <div className="space-y-3">
-        {category.slug === 'jee' && (
-          <Link
-            className="card block space-y-2 transition-colors duration-150 hover:border-primary hover:bg-primary-subtle"
-            to="/exams/jee-main"
-          >
-            <p className="type-h4">JEE Main 2027 — Session 1 (January), online application</p>
-            <p className="text-sm text-secondary">
-              Requirements and preparation on one page — researched from the official NTA
-              Information Bulletin.
-            </p>
-          </Link>
-        )}
-        {category.slug !== 'jee' && (
+        {categoryEntries.length > 0 ? (
+          categoryEntries.map((entry) => (
+            <Link
+              key={entry.slug}
+              className="card block space-y-2 transition-colors duration-150 hover:border-primary hover:bg-primary-subtle"
+              to={'/exams/' + entry.slug}
+            >
+              <p className="type-h4">{entry.scopeLabel}</p>
+              <p className="text-sm text-secondary">
+                Requirements and preparation on one page — researched from {entry.sourceDescription}.
+              </p>
+            </Link>
+          ))
+        ) : (
         <div className="card space-y-2">
           <p role="status">Exam checklists are currently unavailable here. Check your authority's official instructions.</p>
           <ul className="flex flex-wrap gap-3">

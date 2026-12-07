@@ -1,6 +1,11 @@
 import draft from '../../../docs/jee-main-2027-session-1.draft.json';
 import type { ActiveProfile, DocumentRule } from './api';
 
+// The display/warning helpers are generic over any researched draft and
+// live in draftProfile.ts; they are re-exported here so existing imports
+// from this module keep working.
+export { printedFormat, printedSizeRange, sizeBoundaryWarning, sourcesForRule } from './draftProfile';
+
 /**
  * JEE Main 2027 Session 1 requirement data for the public requirements page
  * and the Prepare & Download workspace.
@@ -99,62 +104,3 @@ export const JEE_MAIN_PROFILE = {
 } as unknown as ActiveProfile;
 
 export const JEE_MAIN_SCOPE_LABEL = 'JEE Main 2027 · Session 1 (January) · Online application';
-
-/** The printed size range for a rule, exactly as published (e.g. "10–200 kB"), or null. */
-export function printedSizeRange(rule: DocumentRule): string | null {
-  const size = rule.checks.find((check) => check.field === 'FILE_BYTES');
-  return size?.sourceValueText ?? null;
-}
-
-/** The enforced kB endpoints of a rule's file-size check, or null when it has none. */
-function enforcedKbBounds(rule: DocumentRule): { min: number; max: number } | null {
-  const size = rule.checks.find((check) => check.field === 'FILE_BYTES');
-  if (!size || size.kind !== 'MACHINE' || !size.value || typeof size.value !== 'object'
-    || Array.isArray(size.value)) return null;
-  const value = size.value as Record<string, unknown>;
-  if (value.unit !== 'kB' || typeof value.min !== 'number' || typeof value.max !== 'number') return null;
-  return { min: value.min, max: value.max };
-}
-
-/**
- * The one unresolved technicality of Option B, in plain English: sizes are
- * enforced counting 1 kB as 1,000 bytes, but NTA does not define whether its
- * portal counts 1 kB as 1,000 or 1,024 bytes. Returns a warning when a file
- * falls in the narrow band where the two readings disagree — just above the
- * enforced minimum's 1,000-byte reading but below its 1,024-byte reading, or
- * just above the enforced maximum's 1,000-byte reading but within its
- * 1,024-byte reading — and null everywhere else. The warning never claims
- * the portal will accept or reject the file.
- */
-export function sizeBoundaryWarning(rule: DocumentRule, sizeBytes: number): string | null {
-  const bounds = enforcedKbBounds(rule);
-  if (!bounds || !Number.isFinite(sizeBytes) || sizeBytes < 0) return null;
-  const { min, max } = bounds;
-  const range = printedSizeRange(rule) ?? `${min}–${max} kB`;
-  if (sizeBytes >= min * 1000 && sizeBytes < min * 1024) {
-    return `Your file is inside the printed ${range} range as counted on this page `
-      + '(1 kB = 1,000 bytes), but it is very close to the lower limit. NTA does not say '
-      + 'whether its portal counts 1 kB as 1,000 or 1,024 bytes; on the 1,024-byte '
-      + 'reading this file would fall below the minimum. To be safe, make the file a '
-      + 'little larger so it sits comfortably inside the printed range.';
-  }
-  if (sizeBytes > max * 1000 && sizeBytes <= max * 1024) {
-    return `Your file is above the printed ${range} limit as counted on this page `
-      + '(1 kB = 1,000 bytes). NTA does not say whether its portal counts 1 kB as '
-      + '1,000 or 1,024 bytes, and this page cannot promise the portal would accept '
-      + `it. To be safe, reduce the file to ${(max * 1000).toLocaleString('en-US')} bytes or less.`;
-  }
-  return null;
-}
-
-/** The published format wording for a rule (e.g. "JPG/JPEG", "PDF"), or null. */
-export function printedFormat(rule: DocumentRule): string | null {
-  const format = rule.checks.find((check) => check.field === 'FORMAT');
-  return format?.sourceValueText ?? null;
-}
-
-/** Official sources that support a given rule, resolved through its checks' evidence keys. */
-export function sourcesForRule(profile: ActiveProfile, rule: DocumentRule) {
-  const keys = new Set(rule.checks.flatMap((check) => check.evidenceKeys));
-  return profile.sources.filter((source) => keys.has(source.key));
-}

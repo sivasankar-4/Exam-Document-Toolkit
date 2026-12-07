@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ComponentType } from 'react';
 import {
   bestEffortCompress,
   extractPages,
@@ -13,17 +13,25 @@ import { downloadBlob } from '../processing/image';
 import { formatBytes, type DocumentSpec } from '../types';
 import ValidationResults from '../components/ValidationResults';
 import { Spinner } from '../components/ui';
+import {
+  CompressIcon,
+  ImagesToPdfIcon,
+  InspectIcon,
+  MergeIcon,
+  RotateIcon,
+  SplitIcon,
+} from '../components/ToolIcons';
 import { validateBlob, type ValidationReport } from '../validation/validate';
 
 type Tab = 'inspect' | 'images' | 'merge' | 'split' | 'rotate' | 'compress';
 
-const TABS: Array<{ id: Tab; label: string }> = [
-  { id: 'inspect', label: 'Inspect & validate' },
-  { id: 'images', label: 'Images to PDF' },
-  { id: 'merge', label: 'Merge PDFs' },
-  { id: 'split', label: 'Split / extract' },
-  { id: 'rotate', label: 'Rotate' },
-  { id: 'compress', label: 'Compress' },
+const TABS: Array<{ id: Tab; label: string; icon: ComponentType }> = [
+  { id: 'inspect', label: 'Inspect & validate', icon: InspectIcon },
+  { id: 'images', label: 'Images to PDF', icon: ImagesToPdfIcon },
+  { id: 'merge', label: 'Merge PDFs', icon: MergeIcon },
+  { id: 'split', label: 'Split / extract', icon: SplitIcon },
+  { id: 'rotate', label: 'Rotate', icon: RotateIcon },
+  { id: 'compress', label: 'Compress', icon: CompressIcon },
 ];
 
 function fileList(files: FileList | null): File[] {
@@ -99,8 +107,9 @@ export default function PdfTools() {
             type="button"
             onClick={() => { setTab(t.id); setError(null); setNote(null); }}
             aria-pressed={tab === t.id}
-            className={`chip ${tab === t.id ? 'border-primary bg-primary text-white' : 'border-line-strong bg-surface text-ink'}`}
+            className={`chip gap-1.5 ${tab === t.id ? 'border-primary bg-primary text-white' : 'border-line-strong bg-surface text-ink'}`}
           >
+            <t.icon />
             {t.label}
           </button>
         ))}

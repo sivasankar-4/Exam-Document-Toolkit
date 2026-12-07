@@ -104,8 +104,7 @@ describe('JEE Main 2027 Session 1 requirement data', () => {
 });
 
 describe('profile registry', () => {
-  it('registers JEE Main as the only exam with a requirement profile', () => {
-    expect(EXAM_PROFILE_ENTRIES).toHaveLength(1);
+  it('registers JEE Main first in the requirement profile registry', () => {
     expect(EXAM_PROFILE_ENTRIES[0].slug).toBe('jee-main');
     expect(profileEntryForSlug('jee-main')?.profile).toBe(JEE_MAIN_PROFILE);
     expect(profileEntryForSlug('neet-ug')).toBeUndefined();
@@ -148,5 +147,40 @@ describe('JEE Main combined page (requirements + preparation, one page)', () => 
     expect(html).not.toContain('Download All is not available for JEE Main yet');
     expect(html).toContain('Download All unlocks when every required document above is Ready');
     expect(html).toContain('Does your NTA application require a disability certificate or UDID card?');
+  });
+
+  it('opens with one plain line and a live progress summary, nothing else above Prepare', () => {
+    expect(html).toContain('Prepare every document for your JEE Main 2027 application here');
+    expect(html).toContain('0 of 8 documents ready');
+    expect(html).toContain('role="progressbar"');
+    const progressAt = html.indexOf('documents ready');
+    expect(progressAt).toBeGreaterThan(-1);
+    expect(progressAt).toBeLessThan(html.indexOf('Prepare these documents'));
+    // The old three-paragraph honesty card at the top is gone; the honesty
+    // lines now sit in the footer, one short line each.
+    expect(html).not.toContain('Your files stay in this tab — nothing is uploaded.</p></div>');
+    expect(html.indexOf('Your files stay in this tab')).toBeGreaterThan(html.indexOf('Files to upload with your application'));
+  });
+
+  it('keeps cards scannable: one spec line, details collapsed, portal steps as one-liners', () => {
+    // One spec line per card/row, in the printed wording.
+    expect(html).toContain('JPG/JPEG · 10–200 kB');
+    expect(html).toContain('JPG/JPEG · 10–100 kB');
+    // Secondary detail (instructions, sources, check rows) is collapsed.
+    expect(html).toContain('<details');
+    expect(html).toContain('>Details</summary>');
+    // Short tool buttons, no helper prose next to them.
+    expect(html).toContain('Open Photo Maker');
+    expect(html).not.toContain('Make this document — open');
+    // Portal steps are grouped as one line each, and appear only once:
+    // the old duplicated portal cards under the requirements list are gone.
+    expect(html).toContain('On the official portal');
+    expect(html).not.toContain('Steps you complete on the');
+    expect(html.split('Capture your live photograph on the NTA portal').length - 1).toBe(1);
+    // The requirements list is a compact row list with plain source links,
+    // without the old per-card spec table and duplicated checking note.
+    expect(html).toContain('Official source');
+    expect(html).not.toContain('File size (as published by');
+    expect(html).not.toContain('Checked in the prepare section above');
   });
 });

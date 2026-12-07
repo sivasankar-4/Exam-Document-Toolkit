@@ -1,13 +1,23 @@
 import { Link } from 'react-router-dom';
 import { EXAM_CATEGORIES, examCategoryPath } from './ExamDirectory';
+import {
+  CheckDocumentIcon,
+  CustomSpecIcon,
+  DeclarationIcon,
+  PdfIcon,
+  PhotoIcon,
+  SignatureIcon,
+  ThumbIcon,
+} from '../components/ToolIcons';
 
 const TOOLS = [
-  { to: '/tools/photo', title: 'Photo Maker', text: 'Crop, resize and compress a photograph to exact pixels and KB.' },
-  { to: '/tools/signature', title: 'Signature Maker', text: 'Clean white background, exact size, thin strokes preserved.' },
-  { to: '/tools/thumb', title: 'Thumb Impression Maker', text: 'Prepare a left/right thumb impression to specification.' },
-  { to: '/tools/declaration', title: 'Declaration Maker', text: 'Prepare a handwritten declaration image to specification.' },
-  { to: '/tools/pdf', title: 'PDF Tools', text: 'Image to PDF, merge, split, rotate, inspect and compress.' },
-  { to: '/tools/custom', title: 'Image Compression & Custom Specification', text: 'Enter the exact dimensions and KB from your notification yourself.' },
+  { to: '/tools/photo', title: 'Photo Maker', text: 'Crop, resize and compress a photograph to exact pixels and KB.', icon: PhotoIcon },
+  { to: '/tools/signature', title: 'Signature Maker', text: 'Clean white background, exact size, thin strokes preserved.', icon: SignatureIcon },
+  { to: '/tools/thumb', title: 'Thumb Impression Maker', text: 'Prepare a left/right thumb impression to specification.', icon: ThumbIcon },
+  { to: '/tools/declaration', title: 'Declaration Maker', text: 'Prepare a handwritten declaration image to specification.', icon: DeclarationIcon },
+  { to: '/tools/pdf', title: 'PDF Tools', text: 'Image to PDF, merge, split, rotate, inspect and compress.', icon: PdfIcon },
+  { to: '/tools/custom', title: 'Image Compression & Custom Specification', text: 'Enter the exact dimensions and KB from your notification yourself.', icon: CustomSpecIcon },
+  { to: '/tools/pdf', title: 'Check a Document', text: 'Validate a file against the recorded official rules, with reasons.', icon: CheckDocumentIcon },
 ];
 
 const FAQS = [
@@ -98,7 +108,8 @@ export default function Home() {
         <h2 id="home-tools" className="type-h3">Independent document tools</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {TOOLS.map((tool) => (
-            <Link key={tool.to} to={tool.to} className="card transition-colors duration-150 hover:border-primary hover:bg-primary-subtle">
+            <Link key={tool.title} to={tool.to} className="card transition-colors duration-150 hover:border-primary hover:bg-primary-subtle">
+              <tool.icon />
               <p className="type-h4">{tool.title}</p>
               <p className="mt-1 text-sm text-secondary">{tool.text}</p>
             </Link>
