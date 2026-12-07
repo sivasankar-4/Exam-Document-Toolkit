@@ -16,7 +16,7 @@ interface Config {
 const CONFIGS: Record<ImageToolVariant, Config> = {
   photo: {
     title: 'Photo Maker',
-    intro: 'Prepare a passport-style photograph to the exact pixels and file size your notification requires. The starting size below is a common default — change it to match your notification.',
+    intro: 'Resize your photo to match your exam requirements. The size below is a common starting size. Change it to match your notification.',
     code: 'PHOTOGRAPH',
     name: 'Photograph',
     width: 350,
@@ -24,7 +24,7 @@ const CONFIGS: Record<ImageToolVariant, Config> = {
   },
   signature: {
     title: 'Signature Maker',
-    intro: 'Prepare a scanned signature: white background, contrast control, exact pixels and file size. Your signature is never redrawn or reshaped.',
+    intro: 'Resize your scanned signature to the exact size your exam requires. You can give it a white background and adjust the contrast. Your signature is never redrawn or reshaped.',
     code: 'SIGNATURE',
     name: 'Signature',
     width: 280,
@@ -32,7 +32,7 @@ const CONFIGS: Record<ImageToolVariant, Config> = {
   },
   thumb: {
     title: 'Thumb Impression Maker',
-    intro: 'Prepare a thumb impression image to specification. The impression is never altered or generated.',
+    intro: 'Resize your thumb impression to match your exam requirements. Your impression is never altered or generated.',
     code: 'THUMB_IMPRESSION',
     name: 'Thumb Impression',
     width: 240,
@@ -40,7 +40,7 @@ const CONFIGS: Record<ImageToolVariant, Config> = {
   },
   declaration: {
     title: 'Handwritten Declaration Maker',
-    intro: 'Prepare a scanned handwritten declaration: trim margins, adjust brightness and contrast, exact pixels and file size. The content is never altered.',
+    intro: 'Resize your scanned handwritten declaration to the exact size your exam requires. You can trim the margins and adjust the brightness and contrast. Your writing is never changed.',
     code: 'DECLARATION',
     name: 'Handwritten Declaration',
     width: 800,
@@ -48,7 +48,7 @@ const CONFIGS: Record<ImageToolVariant, Config> = {
   },
 };
 
-export default function ImageToolPage({ variant }: { variant: ImageToolVariant }) {
+export default function ImageToolPage({ variant, custom = false }: { variant: ImageToolVariant; custom?: boolean }) {
   const config = CONFIGS[variant];
   const [searchParams] = useSearchParams();
   // Optional pre-set from an exam requirements/workspace page: the published
@@ -78,14 +78,14 @@ export default function ImageToolPage({ variant }: { variant: ImageToolVariant }
         <p className="mt-1 max-w-2xl text-sm text-slate-600">{config.intro}</p>
         {hasPresetRange && (
           <p className="card mt-3 max-w-2xl text-sm" role="status">
-            Size range pre-filled from the exam requirements page ({presetMinKb}–{presetMaxKb} KB,
-            as published). The authority has not confirmed the exact byte limits — treat this as
-            guidance and check your official notification. Width and height below are this
+            We filled in the size range from the exam requirements page ({presetMinKb}–{presetMaxKb} KB,
+            as published). The authority has not confirmed the exact byte limits, so use this as a
+            guide and check your official notification. The width and height below are this
             tool&apos;s common starting size, not an official exam value.
           </p>
         )}
       </div>
-      <SpecForm initial={spec} onChange={setSpec} />
+      <SpecForm initial={spec} onChange={setSpec} variant={custom ? 'custom' : variant} />
       <div className="card">
         <ImageTool spec={spec} variant={variant} registerKey={`custom-${variant}`} />
       </div>

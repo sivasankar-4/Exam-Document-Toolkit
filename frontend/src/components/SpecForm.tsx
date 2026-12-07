@@ -1,9 +1,29 @@
 import { useState } from 'react';
 import type { DocumentSpec } from '../types';
+import type { ImageToolVariant } from './ImageTool';
+
+export type SpecFormVariant = ImageToolVariant | 'custom';
+
+const HEADINGS: Record<SpecFormVariant, string> = {
+  photo: 'Photo requirements',
+  signature: 'Signature requirements',
+  thumb: 'Thumb impression requirements',
+  declaration: 'Declaration requirements',
+  custom: 'Your requirements',
+};
+
+const NOUNS: Record<SpecFormVariant, string | null> = {
+  photo: 'photo',
+  signature: 'signature',
+  thumb: 'thumb impression',
+  declaration: 'declaration',
+  custom: null,
+};
 
 interface Props {
   initial: DocumentSpec;
   onChange: (spec: DocumentSpec) => void;
+  variant?: SpecFormVariant;
 }
 
 /**
@@ -12,7 +32,8 @@ interface Props {
  * notifications that have not been verified/published yet — the user supplies
  * the specification; nothing is invented by the app.
  */
-export default function SpecForm({ initial, onChange }: Props) {
+export default function SpecForm({ initial, onChange, variant = 'custom' }: Props) {
+  const noun = NOUNS[variant];
   const [width, setWidth] = useState<string>(initial.widthPx ? String(initial.widthPx) : '');
   const [height, setHeight] = useState<string>(initial.heightPx ? String(initial.heightPx) : '');
   const [minKb, setMinKb] = useState<string>(initial.minSizeBytes ? String(Math.round(initial.minSizeBytes / 1024)) : '');
@@ -37,10 +58,12 @@ export default function SpecForm({ initial, onChange }: Props) {
 
   return (
     <div className="card">
-      <h2 className="font-bold text-brand-900">Your specification</h2>
+      <h2 className="font-bold text-brand-900">{HEADINGS[variant]}</h2>
       <p className="mt-1 text-sm text-slate-600">
-        Copy these values exactly from your official notification. Leave a field empty if the
-        notification does not state it.
+        {noun
+          ? `Enter the ${noun} requirements from your exam notification. `
+          : 'Enter the requirements from your exam notification. '}
+        Leave blank if the notification doesn&apos;t mention it.
       </p>
       <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-5">
         <div>

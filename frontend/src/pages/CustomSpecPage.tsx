@@ -21,9 +21,8 @@ export default function CustomSpecPage() {
       <div>
         <h1 className="type-h1">Custom specification</h1>
         <p className="mt-1 max-w-2xl text-sm text-slate-600">
-          If your exam checklist is unavailable here, choose the document type,
-          then type the exact dimensions (pixels) and file-size range (KB) printed in your official
-          notification.
+          If your exam checklist is not available here, choose the document type. Then type the
+          exact dimensions (pixels) and file-size range (KB) printed in your official notification.
         </p>
       </div>
       <div className="flex flex-wrap gap-2">
@@ -38,7 +37,7 @@ export default function CustomSpecPage() {
           </button>
         ))}
       </div>
-      <ImageToolPage key={variant} variant={variant} />
+      <ImageToolPage key={variant} variant={variant} custom />
     </div>
   );
 }

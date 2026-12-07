@@ -65,7 +65,7 @@ export default function PdfTools() {
     try {
       await fn();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'The operation failed. The file may be corrupted or encrypted.');
+      setError(err instanceof Error ? err.message : 'The operation failed. The file may be damaged or encrypted.');
     } finally {
       setBusy(false);
     }
@@ -95,8 +95,9 @@ export default function PdfTools() {
       <div>
         <h1 className="type-h1">PDF Toolkit</h1>
         <p className="mt-1 max-w-2xl text-sm text-slate-600">
-          All operations run in your browser — your PDFs are never uploaded. Certificate readability
-          is never sacrificed silently: if a target size cannot be reached honestly, the tool says so.
+          Everything runs in your browser. Your PDFs are never uploaded. We never make a
+          certificate hard to read just to make it smaller — if a size cannot be reached safely,
+          the tool tells you.
         </p>
       </div>
 
@@ -115,7 +116,7 @@ export default function PdfTools() {
         ))}
       </div>
 
-      {busy && <Spinner label="Working on your PDF — this happens on your device and may take a moment for large files." />}
+      {busy && <Spinner label="Working on your PDF. This happens on your device and may take a moment for large files." />}
       {error && <div className="rounded-lg border border-danger bg-danger-subtle px-3 py-2 text-sm text-danger" role="alert">{error}</div>}
       {note && <div className="rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-sm text-brand-900">{note}</div>}
 
@@ -123,7 +124,7 @@ export default function PdfTools() {
         {tab === 'inspect' && (
           <>
             <div>
-              <label className="label">Maximum size from your notification (KB, optional)</label>
+              <label className="label">Maximum file size from your notification (KB, optional)</label>
               <input type="number" min={1} value={maxKb} onChange={(e) => setMaxKb(e.target.value)} className="input w-48" placeholder="e.g. 300" />
             </div>
             <div>
@@ -146,7 +147,7 @@ export default function PdfTools() {
               <label className="label">Images (in page order)</label>
               <input type="file" aria-label="Choose a file" accept="image/jpeg,image/png" multiple className="input"
                 onChange={(e) => setImages(fileList(e.target.files))} />
-              <p className="mt-1 text-xs text-slate-500">{images.length} image(s) selected. Pages follow the order shown by your file picker; re-select to change order.</p>
+              <p className="mt-1 text-xs text-slate-500">{images.length} image(s) selected. Pages are made in the order shown. Choose the files again to change the order.</p>
             </div>
             <button type="button" className="btn-primary" disabled={busy || images.length === 0}
               onClick={() => void run(async () => {
@@ -233,10 +234,10 @@ export default function PdfTools() {
         {tab === 'compress' && (
           <>
             <div className="rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-text">
-              Honest note: a browser tool cannot truly recompress every PDF. This tool re-saves the
-              file with object streams, which shrinks some PDFs. If your scanned PDF stays too large,
-              re-scan it at 200 DPI in greyscale, or split it — never sacrifice certificate
-              readability just to hit a number.
+              Please note: a browser tool cannot always make a PDF much smaller. This tool re-saves
+              your file in a more compact way, which shrinks some PDFs. If your scanned PDF is
+              still too large, scan it again at 200 DPI in greyscale, or split it into parts.
+              Never make a certificate hard to read just to reach a size.
             </div>
             <div>
               <label className="label">PDF file</label>

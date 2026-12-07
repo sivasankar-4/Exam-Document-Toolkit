@@ -21,23 +21,30 @@ const VARIANT_DEFAULTS: Record<ImageToolVariant, { flattenWhite: boolean; showAd
   photo: {
     flattenWhite: false,
     showAdjust: false,
-    hint: 'Crop so the face is centred and fully visible. The tool never distorts facial proportions and never replaces a background automatically.',
+    hint: 'Make sure your face is centred and fully visible. The tool never changes your face shape and never replaces your background.',
   },
   signature: {
     flattenWhite: true,
     showAdjust: true,
-    hint: 'Crop tightly around the signature. Thin ink strokes are preserved — the tool never redraws or reshapes a signature.',
+    hint: 'Crop closely around your signature. Thin lines stay as they are — the tool never redraws or reshapes your signature.',
   },
   thumb: {
     flattenWhite: true,
     showAdjust: true,
-    hint: 'Crop around the thumb impression. The impression itself is never altered or generated.',
+    hint: 'Crop around the thumb impression. Your impression is never altered or generated.',
   },
   declaration: {
     flattenWhite: true,
     showAdjust: true,
-    hint: 'Crop away excessive margins. The handwritten content is never altered or generated.',
+    hint: 'Crop away extra space around the edges. Your writing is never altered or generated.',
   },
+};
+
+const FILE_NOUNS: Record<ImageToolVariant, string> = {
+  photo: 'photo',
+  signature: 'signature',
+  thumb: 'thumb impression',
+  declaration: 'declaration',
 };
 
 interface Props {
@@ -122,9 +129,9 @@ export default function ImageTool({ spec, variant, registerKey }: Props) {
     // message says what happened, what was expected, and what to do.
     if (file.size > MAX_SOURCE_BYTES) {
       setFileError({
-        what: `The file you chose is ${formatBytes(file.size)} — larger than this tool can open safely on a phone.`,
-        expected: 'A source image smaller than 25 MB.',
-        action: 'Use the original photo from your gallery instead of a forwarded or edited copy, or resize the image first and try again.',
+        what: `The file you chose is ${formatBytes(file.size)}. That is too large for this tool to open safely on a phone.`,
+        expected: 'An image smaller than 25 MB.',
+        action: 'Use the original photo from your gallery, not a forwarded or edited copy. Or make the image smaller and try again.',
       });
       return;
     }
@@ -134,12 +141,12 @@ export default function ImageTool({ spec, variant, registerKey }: Props) {
       if (detected === 'UNKNOWN' || detected === 'PDF') {
         setFileError({
           what: detected === 'PDF'
-            ? 'The file you chose is a PDF, and this tool prepares images.'
-            : 'The file you chose could not be recognised as an image — it may be damaged or in a format this tool cannot open.',
+            ? 'The file you chose is a PDF. This tool works with images.'
+            : 'This tool could not open your file as an image. It may be damaged, or it may be a type this tool cannot open.',
           expected: `A JPEG or PNG image${spec.acceptedInputFormats?.length ? ` (this document accepts: ${spec.acceptedInputFormats.join(', ')})` : ''}.`,
           action: detected === 'PDF'
-            ? 'Use the PDF tools for PDFs, or export the page as a JPEG/PNG image first.'
-            : 'Choose the original photograph or scan in JPEG or PNG format and try again.',
+            ? 'Use the PDF tools for this file. Or save the page as a JPEG or PNG image first.'
+            : 'Choose the original photo or scan (JPEG or PNG) and try again.',
         });
         return;
       }
@@ -157,9 +164,9 @@ export default function ImageTool({ spec, variant, registerKey }: Props) {
       }
     } catch {
       setFileError({
-        what: 'The image could not be opened — it may be damaged.',
+        what: 'The image could not be opened. It may be damaged.',
         expected: 'A JPEG or PNG image that opens normally.',
-        action: 'Choose the original file again, or take the photograph / make the scan once more and try again.',
+        action: 'Choose the original file again. Or take the photo or scan again and try once more.',
       });
     }
   }
@@ -230,7 +237,7 @@ export default function ImageTool({ spec, variant, registerKey }: Props) {
           <p className="text-sm text-secondary">
             {dragOver
               ? 'Drop the image here.'
-              : 'Drag and drop your image here on a computer, or choose it from your phone gallery or camera.'}
+              : 'Drop your image here, or choose one from your phone gallery, camera, or computer.'}
           </p>
           <label
             htmlFor={`file-${spec.key}`}
@@ -247,8 +254,8 @@ export default function ImageTool({ spec, variant, registerKey }: Props) {
             onChange={(e) => void onFileChosen(e.target.files?.[0])}
           />
           <p className="mt-2 text-xs text-secondary">
-            Accepted: JPEG or PNG, up to 25 MB. The file stays on your device — it is processed in
-            your browser and never uploaded.
+            Accepted: JPEG or PNG, up to 25 MB. Your {FILE_NOUNS[variant]} stays on your device.
+            It is processed in your browser and never uploaded.
           </p>
           {selectedInfo && !fileError && (
             <p className="mt-2 text-sm font-medium text-success" role="status">
