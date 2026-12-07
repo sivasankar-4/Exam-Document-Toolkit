@@ -1,102 +1,190 @@
+import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+
+// One shared pattern for the legal and company pages: big bold title, one
+// short subtitle, a single narrow centred column, numbered sections with
+// bold headings, short plain paragraphs. No sidebar, no table of contents.
+function LegalPage({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
+  return (
+    <div className="card mx-auto w-full max-w-[720px] space-y-6 px-5 py-8 sm:px-8">
+      <div>
+        <h1 className="type-h1">{title}</h1>
+        <p className="mt-2 text-sm text-secondary">{subtitle}</p>
+      </div>
+      {children}
+      <p className="text-xs text-secondary">Last updated: 7 December 2026</p>
+    </div>
+  );
+}
+
+function Section({ heading, children }: { heading: string; children: ReactNode }) {
+  return (
+    <section className="space-y-2">
+      <h2 className="type-h4">{heading}</h2>
+      <div className="space-y-2 text-sm leading-relaxed text-secondary">{children}</div>
+    </section>
+  );
+}
+
 export function Privacy() {
   return (
-    <div className="card space-y-3">
-      <h1 className="type-h1">Privacy policy</h1>
-      <p className="text-sm text-slate-600">Last updated: 30 November 2026.</p>
-      <h2 className="font-bold text-brand-900">Your documents stay on your device</h2>
-      <p className="text-sm text-slate-600">
-        Photographs, signatures, thumb impressions, declarations and PDFs are processed entirely in
-        your browser. They are not uploaded to our servers, not stored, and not shared with any third
-        party or AI service. Prepared files exist only in your browser's memory until you download
-        them; closing the tab discards them.
-      </p>
-      <h2 className="font-bold text-brand-900">What the server stores</h2>
-      <p className="text-sm text-slate-600">
-        The server stores only examination metadata: authorities, examinations, recruitments,
-        notifications and their document specifications, together with the official source and
-        verification record for each specification. It contains no applicant documents and no
-        applicant accounts — applicants never register or log in.
-      </p>
-      <h2 className="font-bold text-brand-900">Browser storage</h2>
-      <p className="text-sm text-slate-600">
-        No document images or files are ever written to browser storage. Prepared files exist only
-        in the memory of the open browser tab and are discarded when the tab closes — download
-        anything you need before closing it. The only browser storage the site itself uses is in
-        the separate admin area, where a signed-in administrator's session credentials are kept in
-        session storage until they sign out.
-      </p>
-      <h2 className="font-bold text-brand-900">Administrators</h2>
-      <p className="text-sm text-slate-600">
-        Specification administrators sign in to manage examination data. Their actions are recorded
-        in an audit log (who changed what, and when) that never contains applicant documents.
-      </p>
-      <h2 className="font-bold text-brand-900">Contact</h2>
-      <p className="text-sm text-slate-600">
-        Questions about privacy can be sent through the contact page.
-      </p>
-    </div>
+    <LegalPage title="Privacy Policy" subtitle="How your documents are handled, in plain words.">
+      <Section heading="1. What we process">
+        <p>
+          When you use a tool, you choose a document — a photo, a signature, a certificate or a
+          PDF. The tool works on it in your browser, on your own device.
+        </p>
+      </Section>
+      <Section heading="2. Why we process it">
+        <p>
+          So the document matches the size, format and other rules your exam asks for, and to show
+          you whether it passes those rules.
+        </p>
+      </Section>
+      <Section heading="3. What we never store">
+        <p>
+          Your documents are never uploaded to a server and never kept by us. There is no
+          applicant account and no sign-up.
+        </p>
+      </Section>
+      <Section heading="4. Progress in your browser">
+        <p>
+          The site may remember your progress — for example, which documents you have finished —
+          only in your own browser. It stays on your device.
+        </p>
+      </Section>
+      <Section heading="5. Cookies">
+        <p>We do not use tracking cookies.</p>
+      </Section>
+      <Section heading="6. Third parties">
+        <p>Your documents are not sent to any third party.</p>
+      </Section>
+      <Section heading="7. Your choices">
+        <p>
+          Close the tab and your documents are gone. To remove saved progress, clear your browser
+          data.
+        </p>
+      </Section>
+      <Section heading="8. Changes to this policy">
+        <p>If this policy changes, the new version will appear on this page with a new date.</p>
+      </Section>
+      <Section heading="9. Contact">
+        <p>
+          Questions about privacy? See the{' '}
+          <Link to="/contact" className="font-medium text-primary underline">Contact / Support</Link>{' '}
+          page.
+        </p>
+      </Section>
+    </LegalPage>
   );
 }
 
 export function Terms() {
   return (
-    <div className="card space-y-3">
-      <h1 className="type-h1">Terms of use</h1>
-      <p className="text-sm text-slate-600">Last updated: 30 November 2026.</p>
-      <h2 className="font-bold text-brand-900">What this service does</h2>
-      <p className="text-sm text-slate-600">
-        The Exam Document Toolkit prepares application documents (photographs, signatures, thumb
-        impressions, declarations and PDFs) to the technical specifications published in official
-        examination notifications, and validates the results against those specifications.
-      </p>
-      <h2 className="font-bold text-brand-900">What it does not do</h2>
-      <ul className="list-disc space-y-1 pl-5 text-sm text-slate-600">
-        <li>It does not submit applications to any examination authority or government portal.</li>
-        <li>It does not guarantee that an authority will accept a prepared file. Validation is a technical check, not an acceptance promise.</li>
-        <li>It does not create, generate or alter photographs, signatures, fingerprints or handwriting. It only crops, resizes, compresses and formats your own original documents.</li>
-        <li>It does not verify the authenticity of certificates or identity documents.</li>
-      </ul>
-      <h2 className="font-bold text-brand-900">Your responsibility</h2>
-      <p className="text-sm text-slate-600">
-        Always compare the prepared file and its specification against the official notification for
-        your examination before submitting. If a specification here disagrees with the official
-        notification, the official notification is correct — please report the difference through the
-        contact page.
-      </p>
-      <h2 className="font-bold text-brand-900">Availability</h2>
-      <p className="text-sm text-slate-600">
-        The service is provided as-is, free of charge for applicants. Specifications are added only
-        after verification against an official source.
-      </p>
-    </div>
+    <LegalPage title="Terms & Conditions" subtitle="The simple terms for using this site.">
+      <Section heading="1. What this site does">
+        <p>
+          This site helps you prepare the documents an exam application asks for — photo,
+          signature, thumb impression, handwritten declaration and PDFs — and checks them against
+          the official rules.
+        </p>
+      </Section>
+      <Section heading="2. Where the rules come from">
+        <p>
+          Every specification comes from the official notification for that exam, and we work to
+          keep them exact. If anything here differs from the notification, the notification is
+          correct.
+        </p>
+      </Section>
+      <Section heading="3. A check is not a guarantee">
+        <p>
+          A pass on this site is a technical check only. It is not a guarantee that an authority
+          will accept your file. The official notification and the authority's own portal are
+          final.
+        </p>
+      </Section>
+      <Section heading="4. Acceptable use">
+        <p>
+          Use this site lawfully, and only for your own application documents. Do not misuse the
+          site or try to damage it.
+        </p>
+      </Section>
+      <Section heading="5. No account, no fees">
+        <p>As currently offered, the site is free for applicants and needs no account.</p>
+      </Section>
+      <Section heading="6. Changes to these terms">
+        <p>If these terms change, the new version will appear on this page with a new date.</p>
+      </Section>
+      <Section heading="7. Contact">
+        <p>
+          Questions about these terms? See the{' '}
+          <Link to="/contact" className="font-medium text-primary underline">Contact / Support</Link>{' '}
+          page.
+        </p>
+      </Section>
+    </LegalPage>
+  );
+}
+
+export function About() {
+  return (
+    <LegalPage title="About Us" subtitle="What this site is, in plain words.">
+      <Section heading="1. What it is">
+        <p>
+          Exam Document Toolkit helps applicants for Indian government and entrance exams prepare
+          their application documents. Pick your exam, see exactly what it needs, prepare each
+          document, and check it before you apply.
+        </p>
+      </Section>
+      <Section heading="2. How specifications are verified">
+        <p>
+          Every rule is taken from the official notification for that exact exam, and the source
+          is recorded with the rule. Nothing is guessed.
+        </p>
+      </Section>
+      <Section heading="3. How it is designed">
+        <p>
+          Everything runs in your browser. There is no login, and your documents are never
+          stored.
+        </p>
+      </Section>
+      <Section heading="4. What it is not">
+        <p>
+          This site is not run by any examination authority or government body, and is not
+          affiliated with one. Always confirm the rules in the official notification.
+        </p>
+      </Section>
+    </LegalPage>
   );
 }
 
 export function Contact() {
   return (
-    <div className="card space-y-3">
-      <h1 className="type-h1">Contact & support</h1>
-      <p className="text-sm text-slate-600">
-        Use this page for: a specification that disagrees with an official notification, a document
-        that fails validation unexpectedly, or an exam checklist you would like us to support.
-      </p>
-      <div className="rounded-lg bg-slate-50 p-4 text-sm text-slate-700">
-        <p className="font-semibold">Before you write in, please have ready:</p>
-        <ul className="mt-2 list-disc space-y-1 pl-5">
-          <li>The examination name and notification identifier.</li>
-          <li>The page of the official notification that states the document rule.</li>
-          <li>What the tool produced (file size / dimensions shown in the validation result).</li>
-        </ul>
-        <p className="mt-3">
-          Never send your actual photograph, signature or certificates by email for support — the
-          tool works entirely on your device, and support never needs your documents.
+    <LegalPage title="Contact / Support" subtitle="How to reach us, and what to tell us.">
+      <Section heading="1. How support works">
+        <p>
+          Write to us if a specification looks wrong, a file fails when it should pass, or an exam
+          is missing. We read every message, and wrong specifications are fixed.
         </p>
-      </div>
-      <p className="text-sm text-slate-600">
-        A public support email address will be published here at launch. Until then, specification
-        corrections are handled by the administrators through the admin platform.
-      </p>
-    </div>
+      </Section>
+      <Section heading="2. What to include">
+        <ul className="list-disc space-y-1 pl-5">
+          <li>The exam name.</li>
+          <li>The notification name or number.</li>
+          <li>What went wrong.</li>
+          <li>Your device and browser.</li>
+        </ul>
+        <p>
+          Never send your actual photo, signature or certificates. Support never needs your
+          documents.
+        </p>
+      </Section>
+      <Section heading="3. Contact channel">
+        <p className="rounded border border-line bg-subtle px-4 py-3 font-medium text-ink">
+          Support email: [Support email to be added]
+        </p>
+      </Section>
+    </LegalPage>
   );
 }
 
@@ -135,28 +223,6 @@ export function HowItWorks() {
         that an examination authority will accept a file — appearance rules (for example, how a
         photograph looks) can only be confirmed by you, and the official notification always wins
         if anything disagrees.
-      </p>
-    </div>
-  );
-}
-
-export function About() {
-  return (
-    <div className="card max-w-reading space-y-3">
-      <h1 className="type-h1">About</h1>
-      <p className="text-sm text-slate-600">
-        The Exam Document Toolkit helps applicants for Indian government and entrance examinations
-        prepare the documents an application form asks for — photograph, signature, thumb
-        impression, handwritten declaration and certificates — to the exact technical rules in the
-        official notification for their examination.
-      </p>
-      <p className="text-sm text-slate-600">
-        Specifications are never invented: a notification's rules appear here only after an
-        administrator has recorded them from the official source, with the source and verification
-        recorded alongside. Document processing happens in the applicant's own browser, with no
-        account and no document storage. If a specification here disagrees with an official
-        notification, the notification is correct — please report it through the contact page so it
-        can be corrected.
       </p>
     </div>
   );

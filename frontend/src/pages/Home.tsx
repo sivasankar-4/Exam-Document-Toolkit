@@ -78,20 +78,6 @@ export default function Home() {
         </div>
       </section>
 
-      <section aria-labelledby="home-featured-exam">
-        <h2 id="home-featured-exam" className="type-h3">Featured examination</h2>
-        <Link
-          to="/exams/jee-main"
-          className="card mt-3 block transition-colors duration-150 hover:border-primary hover:bg-primary-subtle"
-        >
-          <p className="type-h4">JEE Main</p>
-          <p className="mt-1 text-sm text-secondary">
-            Exact document requirements from the official NTA bulletin — prepare and check
-            your photo, signature and certificates on one page.
-          </p>
-        </Link>
-      </section>
-
       <section aria-labelledby="home-how">
         <h2 id="home-how" className="type-h3">How it works</h2>
         <ol className="mt-3 grid gap-3 sm:grid-cols-3">
@@ -125,24 +111,16 @@ export default function Home() {
       <section className="card" aria-labelledby="home-privacy">
         <h2 id="home-privacy" className="type-h3">Privacy and trust</h2>
         <div className="mt-2 space-y-2 text-sm text-secondary">
+          <p>Your documents are prepared in your own browser.</p>
+          <p>Nothing is uploaded or stored.</p>
           <p>
-            Your photograph, signature and certificates are sensitive documents. This toolkit
-            processes them <strong className="text-ink">in your browser only</strong> — they are not
-            uploaded, not stored and not sent to any third party or AI service. Prepared files exist
-            only in your browser tab's memory until you download them; closing the tab discards
-            them.
-          </p>
-          <p>
-            Validation checks a file against the technical rules recorded from the official
-            notification — file format and signature, size, and dimensions. A PASS is a technical
-            result, <strong className="text-ink">not a guarantee</strong> that an examination
-            authority will accept the file. Read the{' '}
-            <Link to="/privacy" className="font-medium text-primary underline">privacy policy</Link>.
+            Every specification comes from an official notification.{' '}
+            <Link to="/privacy" className="font-medium text-primary underline">Read the privacy policy</Link>.
           </p>
         </div>
       </section>
 
-      <section aria-labelledby="home-faq">
+      <section id="faq" aria-labelledby="home-faq">
         <h2 id="home-faq" className="type-h3">Frequently asked questions</h2>
         <div className="mt-3 space-y-3">
           {FAQS.map((faq) => (

@@ -36,8 +36,6 @@ const NAV = [
   { to: '/exams', label: 'Examinations' },
   { to: '/tools', label: 'Independent Tools' },
   { to: '/how-it-works', label: 'How It Works' },
-  { to: '/privacy', label: 'Privacy' },
-  { to: '/contact', label: 'Help' },
 ];
 
 function Header() {
@@ -58,7 +56,7 @@ function Header() {
             <span className="block text-[11px] text-secondary">Verified specs · Private by design</span>
           </span>
         </Link>
-        <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">
+        <nav className="ml-auto hidden items-center gap-1 lg:flex" aria-label="Main">
           {NAV.map((item) => (
             <NavLink key={item.to} to={item.to} end={item.to === '/'} className={linkClass}>
               {item.label}
@@ -106,21 +104,59 @@ function Header() {
   );
 }
 
+const FOOTER_COLUMNS: Array<{ heading: string; links: Array<{ label: string; to: string }> }> = [
+  {
+    heading: 'Product',
+    links: [
+      { label: 'Home', to: '/' },
+      { label: 'Examinations', to: '/exams' },
+      { label: 'Independent Tools', to: '/tools' },
+      { label: 'How It Works', to: '/how-it-works' },
+      { label: 'FAQ', to: '/#faq' },
+    ],
+  },
+  {
+    heading: 'Legal',
+    links: [
+      { label: 'Privacy Policy', to: '/privacy' },
+      { label: 'Terms & Conditions', to: '/terms' },
+    ],
+  },
+  {
+    heading: 'Company',
+    links: [
+      { label: 'About Us', to: '/about' },
+      { label: 'Contact / Support', to: '/contact' },
+    ],
+  },
+];
+
 function Footer() {
   return (
     <footer className="border-t border-line bg-surface">
-      <div className="mx-auto flex w-full max-w-content flex-wrap items-center justify-between gap-3 px-4 py-5 text-sm text-secondary sm:px-6 lg:px-8">
-        <p>Exam Document Toolkit — prepare documents to verified official specifications.</p>
-        <nav className="flex flex-wrap gap-4" aria-label="Footer">
-          <Link to="/about" className="hover:text-primary">About</Link>
-          <Link to="/privacy" className="hover:text-primary">Privacy policy</Link>
-          <Link to="/terms" className="hover:text-primary">Terms</Link>
-          <Link to="/contact" className="hover:text-primary">Contact / support</Link>
-        </nav>
+      <div className="mx-auto grid w-full max-w-content gap-8 px-4 py-10 sm:grid-cols-3 sm:px-6 lg:px-8">
+        {FOOTER_COLUMNS.map((column) => (
+          <nav key={column.heading} aria-label={`Footer — ${column.heading}`}>
+            <p className="text-xs font-semibold uppercase tracking-wide text-secondary">
+              {column.heading}
+            </p>
+            <ul className="mt-3 space-y-2">
+              {column.links.map((link) => (
+                <li key={link.label}>
+                  <Link to={link.to} className="text-sm text-secondary hover:text-primary">
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ))}
       </div>
-      <div className="mx-auto w-full max-w-content px-4 pb-5 text-xs text-secondary sm:px-6 lg:px-8">
-        Disclaimer: validation checks technical rules only and never guarantees acceptance by an
-        examination authority. Always re-check the official notification before applying.
+      <div className="border-t border-line">
+        <div className="mx-auto flex w-full max-w-content flex-wrap items-center justify-between gap-2 px-4 py-4 text-xs text-secondary sm:px-6 lg:px-8">
+          <p>© 2026 Exam Document Toolkit</p>
+          <p>Specifications are taken from official notifications.</p>
+        </div>
       </div>
     </footer>
   );
@@ -221,6 +257,9 @@ export default function App() {
   // The admin platform is a separate experience (UI spec §3): it renders
   // without the applicant header/footer and brings its own sidebar layout.
   const isAdmin = location.pathname.startsWith('/admin');
+  // Tool pages are focused work screens: the global footer does not render
+  // on any /tools route (index or individual tool).
+  const isTools = location.pathname === '/tools' || location.pathname.startsWith('/tools/');
   const shell = (
     <ToolkitProvider>
       {isAdmin ? (
@@ -239,7 +278,7 @@ export default function App() {
           <main id="main" className="mx-auto w-full max-w-content flex-1 px-4 py-6 sm:px-6 lg:px-8">
             <AppRoutes />
           </main>
-          <Footer />
+          {!isTools && <Footer />}
         </div>
       )}
     </ToolkitProvider>
