@@ -370,7 +370,7 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
             </div>
           </div>
         </div>
-        <Link className="btn-secondary" to="/tools">Independent document tools</Link>
+        <Link className="btn-primary" to="/tools">Independent document tools</Link>
       </div>
 
       <h2 className="type-h3">Prepare these documents</h2>

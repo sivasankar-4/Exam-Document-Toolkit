@@ -57,3 +57,24 @@ describe('public category navigation without notification fallback', () => {
     expect(html).toContain('href="/exams"');
   });
 });
+
+describe('category cards — small pictogram, big label (owner correction, 2026-12-07)', () => {
+  it('renders the standard small tile (no large tile) with a text-lg bold label on home and directory', () => {
+    const home = renderToStaticMarkup(<StaticRouter location="/"><Home /></StaticRouter>);
+    const index = renderToStaticMarkup(<StaticRouter location="/exams"><ExamDirectory /></StaticRouter>);
+    for (const markup of [home, index]) {
+      expect(markup).toContain('tool-icon-tile');
+      expect(markup).not.toContain('tool-icon-tile-lg');
+      expect(markup).toContain('text-lg font-bold');
+      expect(markup).not.toContain('text-xl font-bold');
+    }
+  });
+
+  it('draws the JEE pictogram as a flask, not the old atom ellipses', () => {
+    const home = renderToStaticMarkup(<StaticRouter location="/"><Home /></StaticRouter>);
+    expect(home).not.toContain('<ellipse');
+    // Flask: rim line + neck/shoulder outline path from the redrawn JeeIcon.
+    expect(home).toContain('M16 5h16');
+    expect(home).toContain('M20 5v10.5L10.8 39');
+  });
+});

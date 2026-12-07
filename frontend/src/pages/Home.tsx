@@ -69,9 +69,9 @@ export default function Home() {
             <Link
               key={label}
               to={examCategoryHref(slug)}
-              className="card flex flex-col items-center text-center text-xl font-bold text-navy transition-colors duration-150 hover:border-primary hover:bg-primary-subtle"
+              className="card flex flex-col items-center text-center text-lg font-bold text-navy transition-colors duration-150 hover:border-primary hover:bg-primary-subtle"
             >
-              <Icon large />
+              <Icon />
               {label}
             </Link>
           ))}

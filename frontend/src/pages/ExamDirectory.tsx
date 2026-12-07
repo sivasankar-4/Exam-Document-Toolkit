@@ -55,8 +55,8 @@ export default function ExamDirectory() {
         <ul className="grid gap-3 sm:grid-cols-3">
           {EXAM_CATEGORIES.map(({ slug, label, icon: Icon }) => (
             <li key={slug}>
-              <Link className="card flex flex-col items-center text-center text-xl font-bold text-navy hover:border-primary" to={examCategoryHref(slug)}>
-                <Icon large />
+              <Link className="card flex flex-col items-center text-center text-lg font-bold text-navy hover:border-primary" to={examCategoryHref(slug)}>
+                <Icon />
                 {label}
               </Link>
             </li>

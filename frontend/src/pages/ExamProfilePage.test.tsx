@@ -34,7 +34,7 @@ describe('Combined exam page — Independent document tools button at the top', 
   it('renders one "Independent document tools" button linking to /tools', () => {
     expect(html).toContain('href="/tools"');
     expect(html.split('Independent document tools')).toHaveLength(2);
-    expect(html).toMatch(/<a[^>]*class="btn-secondary"[^>]*href="\/tools"[^>]*>Independent document tools<\/a>/);
+    expect(html).toMatch(/<a[^>]*class="btn-primary"[^>]*href="\/tools"[^>]*>Independent document tools<\/a>/);
   });
 
   it('places the button at the top right of the header, before "Prepare these documents"', () => {
