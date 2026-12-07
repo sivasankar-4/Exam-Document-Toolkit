@@ -162,6 +162,22 @@ describe('JEE Main combined page (requirements + preparation, one page)', () => 
     expect(html.indexOf('Your files stay in this tab')).toBeGreaterThan(html.indexOf('Files to upload with your application'));
   });
 
+  it('gives every empty card a plain action line instead of "Not started yet"', () => {
+    // Owner feedback, 2026-12-07: the empty state tells the student what
+    // to do, in the document's own printed format and range.
+    expect(html).not.toContain('Not started yet');
+    expect(html).toContain('Resize your photo here to 10–200 kB.');
+    expect(html).toContain('Resize your signature here to 10–100 kB.');
+    expect(html).toContain('Add your class 10 or equivalent certificate OR marksheet here — PDF · 50–300 kB.');
+  });
+
+  it('presents the exam simply as JEE Main — no session wording anywhere on the page', () => {
+    // Owner ruling, 2026-12-07: JEE requirements are the same for every
+    // session, so nothing on the page is session-scoped.
+    expect(html).not.toContain('Session 1');
+    expect(html).not.toContain('session 1');
+  });
+
   it('keeps cards scannable: one spec line, details collapsed, portal steps as one-liners', () => {
     // One spec line per card/row, in the printed wording.
     expect(html).toContain('JPG/JPEG · 10–200 kB');

@@ -1,21 +1,32 @@
 import { Link, useParams } from 'react-router-dom';
 import { EXAM_PROFILE_ENTRIES } from '../modelB/profiles';
+import {
+  BankingIcon,
+  JeeIcon,
+  NeetIcon,
+  OtherEntranceIcon,
+  OtherGovtIcon,
+  RailwaysIcon,
+  SscIcon,
+  StatePscIcon,
+  UpscIcon,
+} from '../components/ToolIcons';
 
 export const EXAM_CATEGORIES = [
-  { slug: 'ssc', label: 'SSC', sources: [['Staff Selection Commission', 'https://ssc.gov.in/']] },
-  { slug: 'upsc', label: 'UPSC', sources: [['Union Public Service Commission', 'https://upsc.gov.in/']] },
-  { slug: 'banking', label: 'Banking', sources: [['Institute of Banking Personnel Selection', 'https://www.ibps.in/']] },
-  { slug: 'railways', label: 'Railways', sources: [['Railway Recruitment Board, Chandigarh', 'https://www.rrbcdg.gov.in/']] },
-  { slug: 'neet', label: 'NEET', sources: [['NTA NEET', 'https://neet.nta.nic.in/']] },
-  { slug: 'jee', label: 'JEE', sources: [['NTA JEE Main', 'https://jeemain.nta.nic.in/']] },
-  { slug: 'state-psc', label: 'State PSC', sources: [
+  { slug: 'ssc', label: 'SSC', icon: SscIcon, sources: [['Staff Selection Commission', 'https://ssc.gov.in/']] },
+  { slug: 'upsc', label: 'UPSC', icon: UpscIcon, sources: [['Union Public Service Commission', 'https://upsc.gov.in/']] },
+  { slug: 'banking', label: 'Banking', icon: BankingIcon, sources: [['Institute of Banking Personnel Selection', 'https://www.ibps.in/']] },
+  { slug: 'railways', label: 'Railways', icon: RailwaysIcon, sources: [['Railway Recruitment Board, Chandigarh', 'https://www.rrbcdg.gov.in/']] },
+  { slug: 'neet', label: 'NEET', icon: NeetIcon, sources: [['NTA NEET', 'https://neet.nta.nic.in/']] },
+  { slug: 'jee', label: 'JEE', icon: JeeIcon, sources: [['NTA JEE Main', 'https://jeemain.nta.nic.in/']] },
+  { slug: 'state-psc', label: 'State PSC', icon: StatePscIcon, sources: [
     ['Tamil Nadu Public Service Commission', 'https://www.tnpsc.gov.in/'],
     ['Telangana Public Service Commission', 'https://www.tgpsc.gov.in/'],
   ] },
-  { slug: 'other-government-exams', label: 'Other Government Exams', sources: [
+  { slug: 'other-government-exams', label: 'Other Government Exams', icon: OtherGovtIcon, sources: [
     ['Delhi Subordinate Services Selection Board', 'https://dsssb.delhi.gov.in/'],
   ] },
-  { slug: 'other-entrance-exams', label: 'Other Entrance Exams', sources: [['National Testing Agency', 'https://nta.ac.in/']] },
+  { slug: 'other-entrance-exams', label: 'Other Entrance Exams', icon: OtherEntranceIcon, sources: [['National Testing Agency', 'https://nta.ac.in/']] },
 ] as const;
 
 export const examCategoryPath = (slug: string) => '/exams/category/' + encodeURIComponent(slug);
@@ -36,8 +47,13 @@ export default function ExamDirectory() {
       <h1 className="type-h1">{category?.label ?? 'Select an examination category'}</h1>
       {!categorySlug ? (
         <ul className="grid gap-3 sm:grid-cols-3">
-          {EXAM_CATEGORIES.map(({ slug, label }) => (
-            <li key={slug}><Link className="card block font-semibold text-navy hover:border-primary" to={examCategoryPath(slug)}>{label}</Link></li>
+          {EXAM_CATEGORIES.map(({ slug, label, icon: Icon }) => (
+            <li key={slug}>
+              <Link className="card block font-semibold text-navy hover:border-primary" to={examCategoryPath(slug)}>
+                <Icon />
+                {label}
+              </Link>
+            </li>
           ))}
         </ul>
       ) : category ? (

@@ -7,6 +7,9 @@ import {
   PdfIcon,
   PhotoIcon,
   SignatureIcon,
+  StepDownloadIcon,
+  StepFindIcon,
+  StepPrepareIcon,
   ThumbIcon,
 } from '../components/ToolIcons';
 
@@ -62,12 +65,13 @@ export default function Home() {
       <section aria-labelledby="home-categories">
         <h2 id="home-categories" className="type-h3">Examination categories</h2>
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {EXAM_CATEGORIES.map(({ slug, label }) => (
+          {EXAM_CATEGORIES.map(({ slug, label, icon: Icon }) => (
             <Link
               key={label}
               to={examCategoryPath(slug)}
               className="card text-center text-sm font-semibold text-navy transition-colors duration-150 hover:border-primary hover:bg-primary-subtle"
             >
+              <Icon />
               {label}
             </Link>
           ))}
@@ -80,7 +84,7 @@ export default function Home() {
           to="/exams/jee-main"
           className="card mt-3 block transition-colors duration-150 hover:border-primary hover:bg-primary-subtle"
         >
-          <p className="type-h4">JEE Main 2027 — Session 1</p>
+          <p className="type-h4">JEE Main</p>
           <p className="mt-1 text-sm text-secondary">
             Exact document requirements from the official NTA bulletin — prepare and check
             your photo, signature and certificates on one page.
@@ -92,13 +96,14 @@ export default function Home() {
         <h2 id="home-how" className="type-h3">How it works</h2>
         <ol className="mt-3 grid gap-3 sm:grid-cols-3">
           {[
-            ['1. Select your examination', 'Choose an examination category and the exact exam, cycle, session and stage where applicable.'],
-            ['2. Prepare the required documents', 'Read the verified checklist and prepare the files on this device.'],
-            ['3. Validate and download', 'Every file is checked and explained. Download individually or all together as a ZIP.'],
-          ].map(([title, text]) => (
-            <li key={title} className="card">
-              <p className="type-h4">{title}</p>
-              <p className="mt-1 text-sm text-secondary">{text}</p>
+            { title: '1. Select your examination', text: 'Pick your exam. One page shows exactly what it needs.', icon: StepFindIcon },
+            { title: '2. Prepare the required documents', text: 'Read the verified checklist and prepare the files on this device.', icon: StepPrepareIcon },
+            { title: '3. Validate and download', text: 'Every file is checked and explained. Download individually or all together as a ZIP.', icon: StepDownloadIcon },
+          ].map((step) => (
+            <li key={step.title} className="card">
+              <step.icon />
+              <p className="type-h4">{step.title}</p>
+              <p className="mt-1 text-sm text-secondary">{step.text}</p>
             </li>
           ))}
         </ol>

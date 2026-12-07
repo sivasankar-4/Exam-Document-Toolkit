@@ -103,4 +103,9 @@ export const JEE_MAIN_PROFILE = {
   })),
 } as unknown as ActiveProfile;
 
-export const JEE_MAIN_SCOPE_LABEL = 'JEE Main 2027 · Session 1 (January) · Online application';
+// Owner ruling, 2026-12-07: JEE requirements are the same for every
+// session, so the site presents the exam simply as "JEE Main" — no
+// session or cycle wording in anything the user sees. The research
+// scope itself (2027, Session 1) stays recorded in the draft JSON and
+// in this module's comments, where it belongs.
+export const JEE_MAIN_SCOPE_LABEL = 'JEE Main';

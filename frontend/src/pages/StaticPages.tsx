@@ -106,8 +106,7 @@ export function HowItWorks() {
       <h1 className="type-h1">How it works</h1>
       <ol className="list-decimal space-y-2 pl-5 text-sm text-slate-600">
         <li>
-          <strong className="text-ink">Select your examination.</strong> Choose an exam category,
-          the exam, and the applicable cycle, session and stage.
+          <strong className="text-ink">Pick your exam.</strong> One page shows exactly what it needs.
         </li>
         <li>
           <strong className="text-ink">Check the official requirements.</strong> The checklist shows

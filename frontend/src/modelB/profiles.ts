@@ -79,7 +79,7 @@ const JEE_MAIN_ENTRY: ExamProfileEntry = {
   officialSiteUrl: 'https://jeemain.nta.nic.in/',
   officialSiteLabel: 'official JEE Main website',
   sourceDescription: 'the official NTA JEE Main 2027 Information Bulletin (Step 2) and the official NTA FAQ',
-  zipFileName: 'jee-main-2027-session-1-documents.zip',
+  zipFileName: 'jee-main-documents.zip',
   toolPreset: 'jee-main-2027-session-1',
   checksNote: 'Checks cover format, readability and size against the ranges printed in the official bulletin (1 kB = 1,000 bytes). A checked file is not a guarantee of acceptance by NTA.',
   conditionPrompts: jeeConditionPrompts,

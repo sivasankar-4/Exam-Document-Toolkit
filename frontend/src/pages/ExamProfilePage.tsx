@@ -81,11 +81,46 @@ function toolHref(entry: ExamProfileEntry, rule: DocumentRule): { href: string; 
   return tool;
 }
 
+const MAKER_SHORT_NAME: Partial<Record<DocumentRule['preparationMethod'], string>> = {
+  PHOTO: 'photo',
+  SIGNATURE: 'signature',
+  THUMB_IMPRESSION: 'thumb impression',
+  DECLARATION: 'declaration',
+};
+
+/** Short everyday name for a document, from its published label. */
+function shortName(rule: DocumentRule): string {
+  const label = rule.label.replace(/^scanned\s+/i, '');
+  // Lower-case the first letter for mid-sentence use, unless the label
+  // starts with an acronym ("SSC/ SSLC/ … certificate" keeps its capitals).
+  return label.length > 1 && /[a-z]/.test(label[1]) ? label[0].toLowerCase() + label.slice(1) : label;
+}
+
+/**
+ * Empty-state status (owner feedback, 2026-12-07): students did not
+ * understand "Not started yet", so the line is a plain action built only
+ * from the document's own published format and size range. A part the
+ * research does not print is simply left out — never invented.
+ */
+function emptyStateText(rule: DocumentRule): string {
+  const printedRange = printedSizeRange(rule);
+  const range = printedRange && parsePrintedKbBounds(printedRange) ? printedRange : null;
+  const printedFmt = printedFormat(rule);
+  const format = printedFmt && !/not stated/i.test(printedFmt) ? printedFmt : null;
+  const maker = MAKER_SHORT_NAME[rule.preparationMethod];
+  if (maker) return range ? `Resize your ${maker} here to ${range}.` : `Resize your ${maker} here.`;
+  const spec = [format, range].filter(Boolean).join(' · ');
+  const tail = spec ? ` — ${spec}.` : '.';
+  return rule.fulfillment === 'TOOLKIT'
+    ? `Make your ${shortName(rule)} here${tail}`
+    : `Add your ${shortName(rule)} here${tail}`;
+}
+
 function statusText(entry: ExamProfileEntry, rule: DocumentRule, row: RuleResult | undefined, file: File | undefined): string {
   if (row?.applicability === 'NOT_APPLICABLE') return 'Doesn’t apply to you — nothing to prepare.';
   if (row?.applicability === 'UNANSWERED') return 'Answer the question first.';
   if (rule.fulfillment === 'OFFICIAL_PORTAL') return `Complete this step on the official ${entry.authorityName} portal.`;
-  if (!file) return 'Not started yet.';
+  if (!file) return emptyStateText(rule);
   if (row?.status === 'NEEDS_CHANGES') return 'Needs changes — open Details to see what to fix.';
   if (row?.status === 'PASS' || row?.status === 'CONFIRMED') return 'Ready.';
   if (row?.status === 'AWAITING_CONFIRMATION') {

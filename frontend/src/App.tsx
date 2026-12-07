@@ -198,7 +198,7 @@ function titleForPath(pathname: string): string {
   // Combined profile pages (canonical + historic URLs share one title).
   if (pathname === '/exams/jee-main' || pathname === '/exams/jee-main/requirements'
     || pathname === '/exams/jee-main/prepare') {
-    return 'JEE Main 2027 Documents — Requirements & Preparation — Exam Document Toolkit';
+    return 'JEE Main Documents — Requirements & Preparation — Exam Document Toolkit';
   }
   const exact = PAGE_TITLES[pathname];
   if (exact) return exact;
