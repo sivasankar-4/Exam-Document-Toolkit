@@ -59,6 +59,18 @@ describe('public category navigation without notification fallback', () => {
     expect(index).not.toContain('View JEE Main document requirements');
   });
 
+  it('links the NEET category card straight to the NEET page, with no category step', () => {
+    // Owner decision 2026-12-07: NEET is one exam with no sub-examinations —
+    // the card links directly to /exams/neet, and /exams/category/neet itself
+    // redirects there in App.tsx, so there is no NEET category page to open.
+    const home = renderToStaticMarkup(<StaticRouter location="/"><Home /></StaticRouter>);
+    const index = renderToStaticMarkup(<StaticRouter location="/exams"><ExamDirectory /></StaticRouter>);
+    for (const markup of [home, index]) {
+      expect(markup).toContain('href="/exams/neet"');
+      expect(markup).not.toContain('href="/exams/category/neet"');
+    }
+  });
+
   it('does not present an unknown category as a supported checklist', () => {
     const html = renderToStaticMarkup(<StaticRouter location="/exams/category/unknown">
       <Routes><Route path="/exams/category/:categorySlug" element={<ExamDirectory />} /></Routes>
@@ -86,5 +98,28 @@ describe('category cards — small pictogram, big label (owner correction, 2026-
     // Flask: rim line + neck/shoulder outline path from the redrawn JeeIcon.
     expect(home).toContain('M16 5h16');
     expect(home).toContain('M20 5v10.5L10.8 39');
+  });
+});
+
+describe('SSC category page — all nine SSC exams (2026-12-07)', () => {
+  const html = renderToStaticMarkup(<StaticRouter location="/exams/category/ssc">
+    <Routes><Route path="/exams/category/:categorySlug" element={<ExamDirectory />} /></Routes>
+  </StaticRouter>);
+
+  it('lists the seven researched SSC exams, each linking to its own page', () => {
+    for (const slug of ['ssc-cgl', 'ssc-chsl', 'ssc-selection-post', 'ssc-stenographer', 'ssc-je', 'ssc-jht', 'ssc-cpo']) {
+      expect(html).toContain('href="/exams/' + slug + '"');
+    }
+  });
+
+  it('names MTS & Havaldar and GD Constable as not yet published — no page, no specs', () => {
+    expect(html).toContain('SSC MTS &amp; Havaldar 2026');
+    expect(html).toContain('SSC GD Constable 2027');
+    expect(html).toContain('The official notification has not been published yet');
+    // The pending cards must not route anywhere or carry invented specs.
+    expect(html).not.toContain('href="/exams/ssc-mts"');
+    expect(html).not.toContain('href="/exams/ssc-gd-constable"');
+    const gdCard = html.slice(html.indexOf('SSC GD Constable 2027'));
+    expect(gdCard.slice(0, gdCard.indexOf('</div>'))).not.toContain('KB');
   });
 });

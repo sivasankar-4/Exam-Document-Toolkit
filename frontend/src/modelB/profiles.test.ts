@@ -3,6 +3,12 @@ import appscDraft from '../../../docs/appsc-group-1-2026-draft.json';
 import dsssbDraft from '../../../docs/dsssb-06-2026-draft.json';
 import ibpsDraft from '../../../docs/ibps-po-crp-po-mt-xvi-draft.json';
 import sscDraft from '../../../docs/ssc-cgl-2026-draft.json';
+import sscChslDraft from '../../../docs/ssc-chsl-2026-draft.json';
+import sscCpoDraft from '../../../docs/ssc-cpo-2026-draft.json';
+import sscJeDraft from '../../../docs/ssc-je-2026-draft.json';
+import sscJhtDraft from '../../../docs/ssc-jht-2026-draft.json';
+import sscSelectionPostDraft from '../../../docs/ssc-selection-post-phase-14-2026-draft.json';
+import sscStenographerDraft from '../../../docs/ssc-stenographer-2026-draft.json';
 import upscDraft from '../../../docs/upsc-cds-1-2027-draft.json';
 import { EXAM_CATEGORIES, examCategoryPath } from '../pages/ExamDirectory';
 import type { DocumentRule } from './api';
@@ -15,6 +21,12 @@ import { EXAM_PROFILE_ENTRIES, profileEntryForSlug, type ExamProfileEntry } from
 
 const WIRED: ReadonlyArray<{ slug: string; categorySlug: string; draft: RequirementDraftInput }> = [
   { slug: 'ssc-cgl', categorySlug: 'ssc', draft: sscDraft as unknown as RequirementDraftInput },
+  { slug: 'ssc-chsl', categorySlug: 'ssc', draft: sscChslDraft as unknown as RequirementDraftInput },
+  { slug: 'ssc-selection-post', categorySlug: 'ssc', draft: sscSelectionPostDraft as unknown as RequirementDraftInput },
+  { slug: 'ssc-stenographer', categorySlug: 'ssc', draft: sscStenographerDraft as unknown as RequirementDraftInput },
+  { slug: 'ssc-je', categorySlug: 'ssc', draft: sscJeDraft as unknown as RequirementDraftInput },
+  { slug: 'ssc-jht', categorySlug: 'ssc', draft: sscJhtDraft as unknown as RequirementDraftInput },
+  { slug: 'ssc-cpo', categorySlug: 'ssc', draft: sscCpoDraft as unknown as RequirementDraftInput },
   { slug: 'upsc-cds', categorySlug: 'upsc', draft: upscDraft as unknown as RequirementDraftInput },
   { slug: 'ibps-po', categorySlug: 'banking', draft: ibpsDraft as unknown as RequirementDraftInput },
   { slug: 'dsssb', categorySlug: 'other-government-exams', draft: dsssbDraft as unknown as RequirementDraftInput },
@@ -38,9 +50,10 @@ function sizeCheck(rule: DocumentRule) {
 }
 
 describe('profile registry wiring (2026-12-07)', () => {
-  it('registers JEE Main plus the five newly researched exams, with unique slugs', () => {
+  it('registers JEE Main plus the eleven researched exams, with unique slugs', () => {
     expect(EXAM_PROFILE_ENTRIES.map((entry) => entry.slug)).toEqual([
-      'jee-main', 'ssc-cgl', 'upsc-cds', 'ibps-po', 'dsssb', 'appsc-group-1',
+      'jee-main', 'ssc-cgl', 'ssc-chsl', 'ssc-selection-post', 'ssc-stenographer',
+      'ssc-je', 'ssc-jht', 'ssc-cpo', 'upsc-cds', 'ibps-po', 'dsssb', 'appsc-group-1',
     ]);
     expect(new Set(EXAM_PROFILE_ENTRIES.map((entry) => entry.slug)).size)
       .toBe(EXAM_PROFILE_ENTRIES.length);
@@ -80,7 +93,7 @@ describe('profile registry wiring (2026-12-07)', () => {
   });
 });
 
-describe('draft fidelity for the five wired exams', () => {
+describe('draft fidelity for the wired exams', () => {
   for (const { slug, draft } of WIRED) {
     it(slug + ': profile carries exactly the researched draft', () => {
       const entry = entryFor(slug);
@@ -105,6 +118,9 @@ describe('draft fidelity for the five wired exams', () => {
     expect(ruleFor(entryFor('ibps-po'), 'class10-certificate').preparationMethod).toBe('EXTERNAL_FILE');
     expect(ruleFor(entryFor('ibps-po'), 'live-photo').preparationMethod).toBe('OFFICIAL_PORTAL');
     expect(ruleFor(entryFor('ssc-cgl'), 'thumb-impression').preparationMethod).toBe('THUMB_IMPRESSION');
+    expect(ruleFor(entryFor('ssc-stenographer'), 'thumb-impression').preparationMethod).toBe('THUMB_IMPRESSION');
+    expect(ruleFor(entryFor('ssc-chsl'), 'live-photo').preparationMethod).toBe('OFFICIAL_PORTAL');
+    expect(ruleFor(entryFor('ssc-cpo'), 'signature').preparationMethod).toBe('SIGNATURE');
   });
 });
 
@@ -132,6 +148,19 @@ describe('Option B size enforcement, generalized', () => {
     expect(sizeCheck(ruleFor(entryFor('dsssb'), 'photo-identity-proof'))?.value).toEqual({
       unit: 'kB', min: 15, max: 60, minInclusive: true, maxInclusive: true,
     });
+  });
+
+  it('converts every newly wired SSC signature range the same way', () => {
+    // All six SSC notices researched on 2026-12-07 print the signature in
+    // JPEG/JPG at "10 to 20 KB" — the adapter must enforce exactly that.
+    for (const slug of ['ssc-chsl', 'ssc-selection-post', 'ssc-stenographer', 'ssc-je', 'ssc-jht', 'ssc-cpo']) {
+      const signature = ruleFor(entryFor(slug), 'signature');
+      expect(printedSizeRange(signature)).toBe('10 to 20 KB');
+      expect(sizeCheck(signature)?.kind).toBe('MACHINE');
+      expect(sizeCheck(signature)?.value).toEqual({
+        unit: 'kB', min: 10, max: 20, minInclusive: true, maxInclusive: true,
+      });
+    }
   });
 
   it('converts a max-only printed limit to a MACHINE cap with min null', () => {

@@ -48,3 +48,24 @@ describe('Combined exam page — Independent document tools button at the top', 
     expect(buttonAt).toBeLessThan(html.indexOf('Prepare these documents'));
   });
 });
+
+describe('SSC CHSL combined page — wired 2026-12-07 from the official notice', () => {
+  const entry = profileEntryForSlug('ssc-chsl');
+  if (!entry) throw new Error('Missing registry entry: ssc-chsl');
+  const html = renderToStaticMarkup(
+    <StaticRouter location="/exams/ssc-chsl"><ExamProfilePage entry={entry} /></StaticRouter>,
+  );
+
+  it('renders the one-page pattern: prepare section on top, files list below', () => {
+    expect(html).toContain('Prepare your SSC CHSL 2026 documents');
+    const prepareAt = html.indexOf('Prepare these documents');
+    const filesAt = html.indexOf('Files to upload with your application');
+    expect(prepareAt).toBeGreaterThanOrEqual(0);
+    expect(filesAt).toBeGreaterThan(prepareAt);
+  });
+
+  it('shows the printed signature spec and the portal-only live photo step', () => {
+    expect(html).toContain('10 to 20 KB');
+    expect(html).toContain('Capture your live photograph on the SSC portal');
+  });
+});

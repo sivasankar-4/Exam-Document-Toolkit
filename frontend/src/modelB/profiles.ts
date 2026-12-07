@@ -2,6 +2,12 @@ import appscGroup1Draft from '../../../docs/appsc-group-1-2026-draft.json';
 import dsssbDraft from '../../../docs/dsssb-06-2026-draft.json';
 import ibpsPoDraft from '../../../docs/ibps-po-crp-po-mt-xvi-draft.json';
 import sscCglDraft from '../../../docs/ssc-cgl-2026-draft.json';
+import sscChslDraft from '../../../docs/ssc-chsl-2026-draft.json';
+import sscCpoDraft from '../../../docs/ssc-cpo-2026-draft.json';
+import sscJeDraft from '../../../docs/ssc-je-2026-draft.json';
+import sscJhtDraft from '../../../docs/ssc-jht-2026-draft.json';
+import sscSelectionPostDraft from '../../../docs/ssc-selection-post-phase-14-2026-draft.json';
+import sscStenographerDraft from '../../../docs/ssc-stenographer-2026-draft.json';
 import upscCdsDraft from '../../../docs/upsc-cds-1-2027-draft.json';
 import type { ActiveProfile, DocumentRule } from './api';
 import type { MachineResults } from './policy';
@@ -116,6 +122,155 @@ const SSC_CGL_ENTRY: ExamProfileEntry = {
   formatFeedback: genericFormatFeedback,
 };
 
+const SSC_CHECKS_NOTE = 'Checks cover format, readability and size against the ranges printed in the official notice (1 kB = 1,000 bytes where a size range is enforced). A checked file is not a guarantee of acceptance by SSC.';
+const SSC_DISABILITY_PROMPT = 'Do you need to upload a Certificate of Disability?';
+const SSC_THUMB_PROMPT = 'Are you uploading a thumb impression instead of a signature?';
+
+const SSC_CHSL_ENTRY: ExamProfileEntry = {
+  slug: 'ssc-chsl',
+  profile: profileFromDraft(sscChslDraft, 'ssc-chsl-2026-draft'),
+  scopeLabel: 'SSC CHSL 2026 · Online application',
+  pageHeading: 'Prepare your SSC CHSL 2026 documents',
+  examName: 'SSC CHSL 2026',
+  authorityName: 'SSC',
+  categoryPath: '/exams/category/ssc',
+  categoryLabel: 'SSC category',
+  portalUrl: 'https://ssc.gov.in/',
+  officialSiteUrl: 'https://ssc.gov.in/',
+  officialSiteLabel: 'official SSC website',
+  sourceDescription: 'the official SSC CHSL 2026 examination notice',
+  zipFileName: 'ssc-chsl-2026-documents.zip',
+  toolPreset: 'ssc-chsl-2026',
+  checksNote: SSC_CHECKS_NOTE,
+  conditionPrompts: {
+    'disability-certificate-applies': SSC_DISABILITY_PROMPT,
+  },
+  notSureValue: NOT_SURE,
+  portalProgressKey: portalProgressKeyFor('ssc-chsl'),
+  formatFeedback: genericFormatFeedback,
+};
+
+const SSC_SELECTION_POST_ENTRY: ExamProfileEntry = {
+  slug: 'ssc-selection-post',
+  profile: profileFromDraft(sscSelectionPostDraft, 'ssc-selection-post-phase-14-2026-draft'),
+  scopeLabel: 'SSC Selection Post Phase 14 · 2026 · Online application',
+  pageHeading: 'Prepare your SSC Selection Post Phase 14 documents',
+  examName: 'SSC Selection Post Phase 14 (2026)',
+  authorityName: 'SSC',
+  categoryPath: '/exams/category/ssc',
+  categoryLabel: 'SSC category',
+  portalUrl: 'https://ssc.gov.in/',
+  officialSiteUrl: 'https://ssc.gov.in/',
+  officialSiteLabel: 'official SSC website',
+  sourceDescription: 'the official SSC Selection Post Phase-XIV 2026 notice',
+  zipFileName: 'ssc-selection-post-phase-14-2026-documents.zip',
+  toolPreset: 'ssc-selection-post-phase-14-2026',
+  checksNote: SSC_CHECKS_NOTE,
+  conditionPrompts: {
+    'disability-certificate-applies': SSC_DISABILITY_PROMPT,
+    'thumb-impression-applies': SSC_THUMB_PROMPT,
+  },
+  notSureValue: NOT_SURE,
+  portalProgressKey: portalProgressKeyFor('ssc-selection-post'),
+  formatFeedback: genericFormatFeedback,
+};
+
+const SSC_STENOGRAPHER_ENTRY: ExamProfileEntry = {
+  slug: 'ssc-stenographer',
+  profile: profileFromDraft(sscStenographerDraft, 'ssc-stenographer-2026-draft'),
+  scopeLabel: 'SSC Stenographer Grade C & D 2026 · Online application',
+  pageHeading: 'Prepare your SSC Stenographer 2026 documents',
+  examName: 'SSC Stenographer Grade C & D 2026',
+  authorityName: 'SSC',
+  categoryPath: '/exams/category/ssc',
+  categoryLabel: 'SSC category',
+  portalUrl: 'https://ssc.gov.in/',
+  officialSiteUrl: 'https://ssc.gov.in/',
+  officialSiteLabel: 'official SSC website',
+  sourceDescription: 'the official SSC Stenographer Grade C & D 2026 examination notice',
+  zipFileName: 'ssc-stenographer-2026-documents.zip',
+  toolPreset: 'ssc-stenographer-2026',
+  checksNote: SSC_CHECKS_NOTE,
+  conditionPrompts: {
+    'disability-certificate-applies': SSC_DISABILITY_PROMPT,
+    'thumb-impression-applies': SSC_THUMB_PROMPT,
+  },
+  notSureValue: NOT_SURE,
+  portalProgressKey: portalProgressKeyFor('ssc-stenographer'),
+  formatFeedback: genericFormatFeedback,
+};
+
+const SSC_JE_ENTRY: ExamProfileEntry = {
+  slug: 'ssc-je',
+  profile: profileFromDraft(sscJeDraft, 'ssc-je-2026-draft'),
+  scopeLabel: 'SSC JE 2026 · Online application',
+  pageHeading: 'Prepare your SSC JE 2026 documents',
+  examName: 'SSC JE 2026',
+  authorityName: 'SSC',
+  categoryPath: '/exams/category/ssc',
+  categoryLabel: 'SSC category',
+  portalUrl: 'https://ssc.gov.in/',
+  officialSiteUrl: 'https://ssc.gov.in/',
+  officialSiteLabel: 'official SSC website',
+  sourceDescription: 'the official SSC Junior Engineer 2026 examination notice',
+  zipFileName: 'ssc-je-2026-documents.zip',
+  toolPreset: 'ssc-je-2026',
+  checksNote: SSC_CHECKS_NOTE,
+  conditionPrompts: {
+    'disability-certificate-applies': SSC_DISABILITY_PROMPT,
+  },
+  notSureValue: NOT_SURE,
+  portalProgressKey: portalProgressKeyFor('ssc-je'),
+  formatFeedback: genericFormatFeedback,
+};
+
+const SSC_JHT_ENTRY: ExamProfileEntry = {
+  slug: 'ssc-jht',
+  profile: profileFromDraft(sscJhtDraft, 'ssc-jht-2026-draft'),
+  scopeLabel: 'SSC Combined Hindi Translators 2026 · Online application',
+  pageHeading: 'Prepare your SSC Combined Hindi Translators 2026 documents',
+  examName: 'SSC Combined Hindi Translators 2026',
+  authorityName: 'SSC',
+  categoryPath: '/exams/category/ssc',
+  categoryLabel: 'SSC category',
+  portalUrl: 'https://ssc.gov.in/',
+  officialSiteUrl: 'https://ssc.gov.in/',
+  officialSiteLabel: 'official SSC website',
+  sourceDescription: 'the official SSC Combined Hindi Translators 2026 examination notice',
+  zipFileName: 'ssc-jht-2026-documents.zip',
+  toolPreset: 'ssc-jht-2026',
+  checksNote: SSC_CHECKS_NOTE,
+  conditionPrompts: {
+    'disability-certificate-applies': SSC_DISABILITY_PROMPT,
+    'thumb-impression-applies': SSC_THUMB_PROMPT,
+  },
+  notSureValue: NOT_SURE,
+  portalProgressKey: portalProgressKeyFor('ssc-jht'),
+  formatFeedback: genericFormatFeedback,
+};
+
+const SSC_CPO_ENTRY: ExamProfileEntry = {
+  slug: 'ssc-cpo',
+  profile: profileFromDraft(sscCpoDraft, 'ssc-cpo-2026-draft'),
+  scopeLabel: 'SSC CPO 2026 · Online application',
+  pageHeading: 'Prepare your SSC CPO 2026 documents',
+  examName: 'SSC CPO 2026',
+  authorityName: 'SSC',
+  categoryPath: '/exams/category/ssc',
+  categoryLabel: 'SSC category',
+  portalUrl: 'https://ssc.gov.in/',
+  officialSiteUrl: 'https://ssc.gov.in/',
+  officialSiteLabel: 'official SSC website',
+  sourceDescription: 'the official SSC CPO 2026 examination notice (Sub-Inspector in Delhi Police and CAPFs)',
+  zipFileName: 'ssc-cpo-2026-documents.zip',
+  toolPreset: 'ssc-cpo-2026',
+  checksNote: SSC_CHECKS_NOTE,
+  conditionPrompts: {},
+  notSureValue: NOT_SURE,
+  portalProgressKey: portalProgressKeyFor('ssc-cpo'),
+  formatFeedback: genericFormatFeedback,
+};
+
 const UPSC_CDS_ENTRY: ExamProfileEntry = {
   slug: 'upsc-cds',
   profile: profileFromDraft(upscCdsDraft, 'upsc-cds-2027-draft'),
@@ -213,6 +368,12 @@ const APPSC_GROUP_1_ENTRY: ExamProfileEntry = {
 export const EXAM_PROFILE_ENTRIES: readonly ExamProfileEntry[] = [
   JEE_MAIN_ENTRY,
   SSC_CGL_ENTRY,
+  SSC_CHSL_ENTRY,
+  SSC_SELECTION_POST_ENTRY,
+  SSC_STENOGRAPHER_ENTRY,
+  SSC_JE_ENTRY,
+  SSC_JHT_ENTRY,
+  SSC_CPO_ENTRY,
   UPSC_CDS_ENTRY,
   IBPS_PO_ENTRY,
   DSSSB_ENTRY,

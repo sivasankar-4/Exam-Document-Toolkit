@@ -1,0 +1,410 @@
+{
+  "evidence": [
+    {
+      "editionOrCorrigendum": "Notice dated 13.04.2026 (F. No. HQ-RHQS015/1/2026/C-4)",
+      "excerpt": "Reviewed source summary: The candidate is not required to have a pre-existing photograph. The application module captures a real-time photograph of the candidate filling up the application form: good light, plain background, camera at eye level, face fully inside the prescribed area, no cap, mask or glasses/spectacles. The captured photograph must be clear, without cap or spectacles, with a full frontal view; capturing a photograph of a pre-existing photograph is rejected.",
+      "key": "live-photo-source",
+      "locator": "Para 11.7-11.9, printed pp. 13-14",
+      "supports": [
+        {
+          "documentKey": "live-photo",
+          "field": "requiredness",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "live-photo",
+          "field": "fulfillment",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "live-photo",
+          "field": "instructions",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "portal-action",
+          "documentKey": "live-photo",
+          "stance": "SUPPORTS"
+        }
+      ],
+      "title": "SSC Notice for Phase-XIV/2026/Selection Posts",
+      "url": "https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_RHQ_2026_phase_xiv.pdf#page=13"
+    },
+    {
+      "editionOrCorrigendum": "Notice dated 13.04.2026 (F. No. HQ-RHQS015/1/2026/C-4)",
+      "excerpt": "Reviewed source summary: Candidates are required to upload their signature duly scanned in JPEG/JPG format (10 to 20 KB). The image dimension of signature should be about 6.0 cm (Width) x 2.0 cm (Height). Applications with inappropriate photographs or blurred/miniature signatures will be rejected summarily.",
+      "key": "signature-source",
+      "locator": "Para 11.10, printed p. 14",
+      "supports": [
+        {
+          "documentKey": "signature",
+          "field": "requiredness",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "signature",
+          "field": "fulfillment",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "signature",
+          "field": "instructions",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "format",
+          "documentKey": "signature",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "size",
+          "documentKey": "signature",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "document-review",
+          "documentKey": "signature",
+          "stance": "SUPPORTS"
+        }
+      ],
+      "title": "SSC Notice for Phase-XIV/2026/Selection Posts",
+      "url": "https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_RHQ_2026_phase_xiv.pdf#page=14"
+    },
+    {
+      "editionOrCorrigendum": "Notice dated 13.04.2026 (F. No. HQ-RHQS015/1/2026/C-4)",
+      "excerpt": "Reviewed source summary: Candidates are required to upload the scanned signature in JPEG format (10 to 20 KB). Image dimension of the signature should be about 6.0 cm (width) x 2.0 cm (height). Applications with blurred/miniature Signature will be rejected summarily.",
+      "key": "important-instructions-signature",
+      "locator": "Para 26, Important Instructions to the Candidates, item (m), sub-item 6, printed p. 30",
+      "supports": [
+        {
+          "checkKey": "size",
+          "documentKey": "signature",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "signature",
+          "field": "instructions",
+          "stance": "SUPPORTS"
+        }
+      ],
+      "title": "SSC Notice for Phase-XIV/2026/Selection Posts",
+      "url": "https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_RHQ_2026_phase_xiv.pdf#page=30"
+    },
+    {
+      "editionOrCorrigendum": "Notice dated 13.04.2026 (F. No. HQ-RHQS015/1/2026/C-4)",
+      "excerpt": "Reviewed source summary: In the online Application Form, candidates capture their live photo through webcam/mobile device and upload it, following the same capture instructions. Item 1(b): The scanned signature in JPEG/JPG format (10 to 20 KB). The image dimension of signature should be about 4.0 cm (Width) x 2.0 cm (Height). The applications with blurred signature will be rejected summarily. For the PwD(VH) candidates, the thumb impression is also allowed.",
+      "key": "annexure-v-part-b-uploads",
+      "locator": "Annexure-V, Part-B (Online Application Form), item 1(a)-1(b), printed p. 51",
+      "supports": [
+        {
+          "documentKey": "live-photo",
+          "field": "instructions",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "signature",
+          "field": "instructions",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "thumb-impression",
+          "field": "requiredness",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "thumb-impression",
+          "field": "fulfillment",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "thumb-impression",
+          "field": "instructions",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "thumb-impression",
+          "field": "condition",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "document-review",
+          "documentKey": "thumb-impression",
+          "stance": "SUPPORTS"
+        }
+      ],
+      "title": "SSC Notice for Phase-XIV/2026/Selection Posts",
+      "url": "https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_RHQ_2026_phase_xiv.pdf#page=51"
+    },
+    {
+      "editionOrCorrigendum": "Notice dated 13.04.2026 (F. No. HQ-RHQS015/1/2026/C-4)",
+      "excerpt": "Reviewed source summary: Item 30: Upload your live Photographs as specified. Item 31: Upload your scanned signature as specified. Applications with blurred signature will be rejected. In case PwD(VH) candidates are uploading thumb impression, it may be ensured that clear thumb impression is uploaded.",
+      "key": "annexure-v-part-b-steps",
+      "locator": "Annexure-V, Part-B (Online Application Form), items 30-31, printed p. 53",
+      "supports": [
+        {
+          "documentKey": "live-photo",
+          "field": "requiredness",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "live-photo",
+          "field": "fulfillment",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "signature",
+          "field": "requiredness",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "signature",
+          "field": "fulfillment",
+          "stance": "SUPPORTS"
+        }
+      ],
+      "title": "SSC Notice for Phase-XIV/2026/Selection Posts",
+      "url": "https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_RHQ_2026_phase_xiv.pdf#page=53"
+    },
+    {
+      "editionOrCorrigendum": "Notice dated 13.04.2026 (F. No. HQ-RHQS015/1/2026/C-4)",
+      "excerpt": "Reviewed source summary: PwBD candidates in the categories of Blindness, Locomotor Disability (Both Arms affected) and Cerebral Palsy who seek the facility of a scribe must upload the requisite certificate (Annexure-VIII of the Notice/Disability Certificate) while filling up the application form. PwBD candidates in the remaining categories seeking a scribe must upload the requisite certificate (Annexure-IA/Disability Certificate) while filling the application form. PwD candidates with disability less than 40% and having difficulty in writing who seek a scribe must upload the requisite certificate (Annexure-IIA and Annexure-IIB/Disability Certificate) while filling the application form. No file format or file-size limit for these uploads is printed in the Notice.",
+      "key": "disability-certificate-source",
+      "locator": "Para 9.1-9.3, printed pp. 10-11",
+      "supports": [
+        {
+          "documentKey": "disability-certificate",
+          "field": "requiredness",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "disability-certificate",
+          "field": "fulfillment",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "disability-certificate",
+          "field": "instructions",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "disability-certificate",
+          "field": "condition",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "document-review",
+          "documentKey": "disability-certificate",
+          "stance": "SUPPORTS"
+        }
+      ],
+      "title": "SSC Notice for Phase-XIV/2026/Selection Posts",
+      "url": "https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_RHQ_2026_phase_xiv.pdf#page=10"
+    },
+    {
+      "editionOrCorrigendum": "Notice dated 13.04.2026 (F. No. HQ-RHQS015/1/2026/C-4)",
+      "excerpt": "Reviewed source summary: The application-form steps for candidates whose PwBD status is recorded in One Time Registration (OTR) direct them to upload the relevant certificate at Sl. No. 22.1 and 22.2 (Annexure-VIII/Disability Certificate) and, for candidates with physical limitation to write who require a scribe, at Sl. No. 22.3 (Annexure-IA/Annexure-IIA & IIB/Disability Certificate).",
+      "key": "annexure-v-disability-uploads",
+      "locator": "Annexure-V, Part-B (Online Application Form), Sl. No. 22.1-22.3 (items 13-15), printed p. 52",
+      "supports": [
+        {
+          "documentKey": "disability-certificate",
+          "field": "requiredness",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "disability-certificate",
+          "field": "instructions",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "disability-certificate",
+          "field": "condition",
+          "stance": "SUPPORTS"
+        }
+      ],
+      "title": "SSC Notice for Phase-XIV/2026/Selection Posts",
+      "url": "https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_RHQ_2026_phase_xiv.pdf#page=52"
+    }
+  ],
+  "issues": [
+    {
+      "affected": [
+        {
+          "documentKey": "signature",
+          "field": "instructions"
+        }
+      ],
+      "category": "AMBIGUOUS_CONSTRAINT",
+      "disposition": "DISCLOSE_UNRESOLVED",
+      "evidenceKeys": [
+        "signature-source",
+        "important-instructions-signature",
+        "annexure-v-part-b-uploads"
+      ],
+      "issueKey": "ssc-selection-post-signature-dimension-conflict",
+      "privateRationale": "Para 11.10 and the Important Instructions at Para 26 item (m) print the signature image dimension as about 6.0 cm (Width) x 2.0 cm (Height), while Annexure-V Part-B item 1(b) prints about 4.0 cm (Width) x 2.0 cm (Height). The Notice itself is internally inconsistent and no resolution was read in the Notice.",
+      "publicExplanation": "The Notice prints two different signature widths (6.0 cm in Para 11.10 and 4.0 cm in Annexure-V Part-B). The Toolkit cannot verify which width applies."
+    },
+    {
+      "affected": [
+        {
+          "checkKey": "size",
+          "documentKey": "signature"
+        }
+      ],
+      "category": "AMBIGUOUS_CONSTRAINT",
+      "disposition": "DISCLOSE_UNRESOLVED",
+      "evidenceKeys": [
+        "signature-source",
+        "important-instructions-signature"
+      ],
+      "issueKey": "ssc-selection-post-size-semantics",
+      "privateRationale": "Published endpoints and printed units do not establish exact accepted bytes, endpoint inclusion or rounding.",
+      "publicExplanation": "SSC's published ranges are guidance. The Toolkit cannot verify the exact file-size limits."
+    },
+    {
+      "affected": [
+        {
+          "documentKey": "disability-certificate",
+          "field": "instructions"
+        }
+      ],
+      "category": "AMBIGUOUS_CONSTRAINT",
+      "disposition": "DISCLOSE_UNRESOLVED",
+      "evidenceKeys": [
+        "disability-certificate-source",
+        "annexure-v-disability-uploads"
+      ],
+      "issueKey": "ssc-selection-post-disability-certificate-specs-unstated",
+      "privateRationale": "Paras 9.1-9.3 and Annexure-V Part-B Sl. No. 22.1-22.3 require PwBD/PwD candidates seeking a scribe to upload the applicable certificate while filling the application form, but neither those paragraphs nor Annexure-V prints a file format or file-size limit for that upload, so no FORMAT or FILE_BYTES check can be recorded.",
+      "publicExplanation": "The Notice requires the Certificate of Disability upload but does not state a file format or size limit for it. The Toolkit cannot verify them."
+    }
+  ],
+  "rules": [
+    {
+      "checks": [
+        {
+          "checkKey": "portal-action",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "live-photo-source",
+            "annexure-v-part-b-uploads",
+            "annexure-v-part-b-steps"
+          ],
+          "field": "INSTRUCTION",
+          "kind": "PORTAL",
+          "sourceValueText": "Complete on the official SSC portal.",
+          "value": "Capture your live photograph on the official SSC application portal. This is separate from any scanned photograph."
+        }
+      ],
+      "condition": null,
+      "documentKey": "live-photo",
+      "fulfillment": "OFFICIAL_PORTAL",
+      "instructions": "Capture your live photograph in the application module using a webcam or mobile device. Do not use a pre-existing photograph: capturing a photograph of an existing photograph is rejected. Use good light and a plain background, keep the camera at eye level, look straight ahead, and keep your face fully inside the area delineated by the camera. Do not wear a cap, mask or glasses/spectacles. The captured photograph must be clear with a full frontal view.",
+      "label": "Capture your live photograph on the SSC portal",
+      "requiredness": "REQUIRED"
+    },
+    {
+      "checks": [
+        {
+          "checkKey": "format",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "signature-source"
+          ],
+          "field": "FORMAT",
+          "kind": "MACHINE",
+          "sourceValueText": "JPEG/JPG",
+          "value": [
+            "image/jpeg"
+          ]
+        },
+        {
+          "checkKey": "size",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "signature-source",
+            "important-instructions-signature"
+          ],
+          "field": "FILE_BYTES",
+          "kind": "UNRESOLVED",
+          "sourceValueText": "10 to 20 KB",
+          "value": null
+        },
+        {
+          "checkKey": "document-review",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "signature-source"
+          ],
+          "field": "TEXT",
+          "kind": "APPLICANT_CONFIRMATION",
+          "sourceValueText": "Correct, legible document",
+          "value": "Confirm this is your legible signature."
+        }
+      ],
+      "condition": null,
+      "documentKey": "signature",
+      "fulfillment": "TOOLKIT",
+      "instructions": "Upload the scanned signature in JPEG/JPG format (10 to 20 KB). Para 11.10 states the image dimension of the signature should be about 6.0 cm (width) x 2.0 cm (height); Annexure-V Part-B states about 4.0 cm (width) x 2.0 cm (height). The Notice is not consistent about the width, so follow the instructions shown on the portal. Applications with blurred/miniature signatures will be rejected summarily.",
+      "label": "Scanned signature",
+      "requiredness": "REQUIRED"
+    },
+    {
+      "checks": [
+        {
+          "checkKey": "document-review",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "disability-certificate-source"
+          ],
+          "field": "TEXT",
+          "kind": "APPLICANT_CONFIRMATION",
+          "sourceValueText": "Correct, legible document",
+          "value": "Confirm this is the applicable Certificate of Disability and is legible."
+        }
+      ],
+      "condition": {
+        "operator": "EQ",
+        "questionKey": "disability-certificate-applies",
+        "value": true
+      },
+      "documentKey": "disability-certificate",
+      "fulfillment": "EXTERNAL_FILE",
+      "instructions": "PwBD and PwD candidates seeking the facility of a scribe are required to upload the applicable certificate while filling the application form: Annexure-VIII/Disability Certificate for Blindness, Locomotor Disability (Both Arms affected) and Cerebral Palsy; Annexure-IA/Disability Certificate for the remaining PwBD categories; and Annexure-IIA and Annexure-IIB/Disability Certificate for PwD candidates with disability less than 40% and difficulty in writing. The Notice does not print a file format or file-size limit for this upload.",
+      "label": "Certificate of Disability",
+      "requiredness": "CONDITIONAL"
+    },
+    {
+      "checks": [
+        {
+          "checkKey": "document-review",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "annexure-v-part-b-uploads"
+          ],
+          "field": "TEXT",
+          "kind": "APPLICANT_CONFIRMATION",
+          "sourceValueText": "Correct, legible document",
+          "value": "Confirm this is your legible thumb impression."
+        }
+      ],
+      "condition": {
+        "operator": "EQ",
+        "questionKey": "thumb-impression-applies",
+        "value": true
+      },
+      "documentKey": "thumb-impression",
+      "fulfillment": "TOOLKIT",
+      "instructions": "For the PwD(VH) candidates, the thumb impression is also allowed in place of the scanned signature. The Notice does not print a separate file format or file-size limit for the thumb impression.",
+      "label": "Thumb impression (for PwD(VH) candidates, instead of signature)",
+      "requiredness": "CONDITIONAL"
+    }
+  ],
+  "scope": {
+    "cycleKey": "2026",
+    "examSlug": "ssc-selection-post",
+    "sessionKey": "primary",
+    "stageKey": "online-application"
+  }
+}

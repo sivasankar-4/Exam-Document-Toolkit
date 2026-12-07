@@ -33,9 +33,34 @@ export const examCategoryPath = (slug: string) => '/exams/category/' + encodeURI
 
 // Owner decision 2026-12-07: the JEE category holds exactly one exam and its
 // requirements are the same for every session, so its card skips the category
-// listing and links straight to the JEE Main page. Every other category keeps
-// its listing page via examCategoryPath.
-export const examCategoryHref = (slug: string) => (slug === 'jee' ? '/exams/jee-main' : examCategoryPath(slug));
+// listing and links straight to the JEE Main page. NEET is the same shape —
+// one exam, no sub-examinations — so its card links straight to the NEET
+// page. Every other category keeps its listing page via examCategoryPath.
+const DIRECT_CATEGORY_PAGES: Readonly<Record<string, string>> = {
+  jee: '/exams/jee-main',
+  neet: '/exams/neet',
+};
+export const examCategoryHref = (slug: string) => DIRECT_CATEGORY_PAGES[slug] ?? examCategoryPath(slug);
+
+// Exams whose official notification has not been published yet (verified
+// 2026-12-07 against the authority's site): they are named on the category
+// page with an honest "not published yet" note — no requirements, no specs
+// and no page of their own — so applicants can see the exam was not
+// forgotten. When the notice is published and its requirements are
+// researched, the exam moves into the registry (modelB/profiles.ts), gets
+// its own page, and its entry here is removed.
+export const PENDING_CATEGORY_EXAMS: Readonly<Record<string, ReadonlyArray<{ label: string; detail: string }>>> = {
+  ssc: [
+    {
+      label: 'SSC MTS & Havaldar 2026',
+      detail: 'The official notification has not been published yet, so there are no verified requirements to show. Requirements will appear here once the official notification is published and verified.',
+    },
+    {
+      label: 'SSC GD Constable 2027',
+      detail: 'The official notification has not been published yet, so there are no verified requirements to show. Requirements will appear here once the official notification is published and verified.',
+    },
+  ],
+};
 
 // This directory never fetches notification-backed data or claims an exam is supported.
 export default function ExamDirectory() {
@@ -46,6 +71,7 @@ export default function ExamDirectory() {
   const categoryEntries = category
     ? EXAM_PROFILE_ENTRIES.filter((entry) => entry.categoryPath === examCategoryPath(category.slug))
     : [];
+  const pendingEntries = category ? PENDING_CATEGORY_EXAMS[category.slug] ?? [] : [];
 
   return (
     <section className="space-y-4">
@@ -87,6 +113,17 @@ export default function ExamDirectory() {
           </ul>
         </div>
         )}
+        {pendingEntries.map((pending) => (
+          <div key={pending.label} className="card space-y-2">
+            <p className="type-h4">{pending.label}</p>
+            <p className="text-sm text-secondary">{pending.detail}</p>
+            <ul className="flex flex-wrap gap-3">
+              {category.sources.map(([name, url]) => (
+                <li key={url}><a className="text-primary underline" href={url} target="_blank" rel="noreferrer">{name} official site</a></li>
+              ))}
+            </ul>
+          </div>
+        ))}
         </div>
       ) : (
         <p role="status">This examination category was not found. Choose one from the directory.</p>
