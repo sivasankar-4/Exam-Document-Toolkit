@@ -1,6 +1,12 @@
 import appscGroup1Draft from '../../../docs/appsc-group-1-2026-draft.json';
 import dsssbDraft from '../../../docs/dsssb-06-2026-draft.json';
+import ibpsClerkDraft from '../../../docs/ibps-clerk-crp-csa-xvi-draft.json';
 import ibpsPoDraft from '../../../docs/ibps-po-crp-po-mt-xvi-draft.json';
+import ibpsRrbClerkDraft from '../../../docs/ibps-rrb-clerk-crp-rrbs-xv-draft.json';
+import ibpsRrbPoDraft from '../../../docs/ibps-rrb-po-crp-rrb-xv-draft.json';
+import rrbAlpDraft from '../../../docs/rrb-alp-cen-01-2026-draft.json';
+import sbiClerkDraft from '../../../docs/sbi-clerk-2026-draft.json';
+import sbiPoDraft from '../../../docs/sbi-po-2026-draft.json';
 import sscCglDraft from '../../../docs/ssc-cgl-2026-draft.json';
 import sscChslDraft from '../../../docs/ssc-chsl-2026-draft.json';
 import sscCpoDraft from '../../../docs/ssc-cpo-2026-draft.json';
@@ -9,6 +15,7 @@ import sscJhtDraft from '../../../docs/ssc-jht-2026-draft.json';
 import sscSelectionPostDraft from '../../../docs/ssc-selection-post-phase-14-2026-draft.json';
 import sscStenographerDraft from '../../../docs/ssc-stenographer-2026-draft.json';
 import upscCdsDraft from '../../../docs/upsc-cds-1-2027-draft.json';
+import upscNdaDraft from '../../../docs/upsc-nda-1-2027-draft.json';
 import type { ActiveProfile, DocumentRule } from './api';
 import type { MachineResults } from './policy';
 import { profileFromDraft } from './draftProfile';
@@ -293,6 +300,28 @@ const UPSC_CDS_ENTRY: ExamProfileEntry = {
   formatFeedback: genericFormatFeedback,
 };
 
+const UPSC_NDA_ENTRY: ExamProfileEntry = {
+  slug: 'upsc-nda',
+  profile: profileFromDraft(upscNdaDraft, 'upsc-nda-1-2027-draft'),
+  scopeLabel: 'UPSC NDA & NA (I) 2027 · Online application',
+  pageHeading: 'Prepare your UPSC NDA & NA (I) 2027 documents',
+  examName: 'UPSC NDA & NA (I) 2027',
+  authorityName: 'UPSC',
+  categoryPath: '/exams/category/upsc',
+  categoryLabel: 'UPSC category',
+  portalUrl: 'https://upsconline.nic.in/',
+  officialSiteUrl: 'https://upsc.gov.in/',
+  officialSiteLabel: 'official UPSC website',
+  sourceDescription: 'the official UPSC NDA & NA (I) 2027 examination notice (No. 3/2027 NDA-I)',
+  zipFileName: 'upsc-nda-1-2027-documents.zip',
+  toolPreset: 'upsc-nda-1-2027',
+  checksNote: 'Checks cover format, readability and size against the ranges printed in the official notice (1 kB = 1,000 bytes where a size range is enforced). A checked file is not a guarantee of acceptance by UPSC.',
+  conditionPrompts: {},
+  notSureValue: NOT_SURE,
+  portalProgressKey: portalProgressKeyFor('upsc-nda'),
+  formatFeedback: genericFormatFeedback,
+};
+
 const IBPS_PO_ENTRY: ExamProfileEntry = {
   slug: 'ibps-po',
   profile: profileFromDraft(ibpsPoDraft, 'ibps-po-crp-po-mt-xvi-draft'),
@@ -314,6 +343,154 @@ const IBPS_PO_ENTRY: ExamProfileEntry = {
   },
   notSureValue: NOT_SURE,
   portalProgressKey: portalProgressKeyFor('ibps-po'),
+  formatFeedback: genericFormatFeedback,
+};
+
+const IBPS_CHECKS_NOTE = 'Checks cover format, readability and size against the ranges printed in the official notification (1 kB = 1,000 bytes where a size range is enforced). A checked file is not a guarantee of acceptance by IBPS.';
+const IBPS_SPECIFIED_DISABILITY_PROMPT = 'Do you need to upload the specified disability certificate?';
+
+const IBPS_CLERK_ENTRY: ExamProfileEntry = {
+  slug: 'ibps-clerk',
+  profile: profileFromDraft(ibpsClerkDraft, 'ibps-clerk-crp-csa-xvi-draft'),
+  scopeLabel: 'IBPS Clerk (CRP CSA-XVI) · Online application',
+  pageHeading: 'Prepare your IBPS Clerk (CRP CSA-XVI) documents',
+  examName: 'IBPS Clerk (CRP CSA-XVI)',
+  authorityName: 'IBPS',
+  categoryPath: '/exams/category/banking',
+  categoryLabel: 'Banking category',
+  portalUrl: 'https://www.ibps.in/',
+  officialSiteUrl: 'https://www.ibps.in/',
+  officialSiteLabel: 'official IBPS website',
+  sourceDescription: 'the official IBPS CRP CSA-XVI detailed notification',
+  zipFileName: 'ibps-clerk-documents.zip',
+  toolPreset: 'ibps-clerk-crp-csa-xvi',
+  checksNote: IBPS_CHECKS_NOTE,
+  conditionPrompts: {
+    'clause-k-ix-certificate-applies': 'Do you need to upload the Clause K(ix) disability certificate?',
+  },
+  notSureValue: NOT_SURE,
+  portalProgressKey: portalProgressKeyFor('ibps-clerk'),
+  formatFeedback: genericFormatFeedback,
+};
+
+const IBPS_RRB_PO_ENTRY: ExamProfileEntry = {
+  slug: 'ibps-rrb-po',
+  profile: profileFromDraft(ibpsRrbPoDraft, 'ibps-rrb-po-crp-rrb-xv-draft'),
+  scopeLabel: 'IBPS RRB Officer (CRP RRBs-XV) · Online application',
+  pageHeading: 'Prepare your IBPS RRB Officer (CRP RRBs-XV) documents',
+  examName: 'IBPS RRB Officer (CRP RRBs-XV)',
+  authorityName: 'IBPS',
+  categoryPath: '/exams/category/banking',
+  categoryLabel: 'Banking category',
+  portalUrl: 'https://www.ibps.in/',
+  officialSiteUrl: 'https://www.ibps.in/',
+  officialSiteLabel: 'official IBPS website',
+  sourceDescription: 'the official IBPS CRP RRBs-XV detailed notification',
+  zipFileName: 'ibps-rrb-po-documents.zip',
+  toolPreset: 'ibps-rrb-po-crp-rrbs-xv',
+  checksNote: IBPS_CHECKS_NOTE,
+  conditionPrompts: {
+    'benchmark-disability-certificate-applies': 'Do you need to upload the benchmark disability certificate / UDID card?',
+    'specified-disability-certificate-applies': IBPS_SPECIFIED_DISABILITY_PROMPT,
+  },
+  notSureValue: NOT_SURE,
+  portalProgressKey: portalProgressKeyFor('ibps-rrb-po'),
+  formatFeedback: genericFormatFeedback,
+};
+
+const IBPS_RRB_CLERK_ENTRY: ExamProfileEntry = {
+  slug: 'ibps-rrb-clerk',
+  profile: profileFromDraft(ibpsRrbClerkDraft, 'ibps-rrb-clerk-crp-rrbs-xv-draft'),
+  scopeLabel: 'IBPS RRB Office Assistant (CRP RRBs-XV) · Online application',
+  pageHeading: 'Prepare your IBPS RRB Office Assistant (CRP RRBs-XV) documents',
+  examName: 'IBPS RRB Office Assistant (CRP RRBs-XV)',
+  authorityName: 'IBPS',
+  categoryPath: '/exams/category/banking',
+  categoryLabel: 'Banking category',
+  portalUrl: 'https://www.ibps.in/',
+  officialSiteUrl: 'https://www.ibps.in/',
+  officialSiteLabel: 'official IBPS website',
+  sourceDescription: 'the official IBPS CRP RRBs-XV detailed notification',
+  zipFileName: 'ibps-rrb-clerk-documents.zip',
+  toolPreset: 'ibps-rrb-clerk-crp-rrbs-xv',
+  checksNote: IBPS_CHECKS_NOTE,
+  conditionPrompts: {
+    'disability-certificate-udid-applies': 'Do you need to upload the disability certificate / UDID card?',
+    'specified-disability-certificate-applies': IBPS_SPECIFIED_DISABILITY_PROMPT,
+  },
+  notSureValue: NOT_SURE,
+  portalProgressKey: portalProgressKeyFor('ibps-rrb-clerk'),
+  formatFeedback: genericFormatFeedback,
+};
+
+const SBI_CHECKS_NOTE = 'Checks cover format, readability and size against the ranges printed in the official advertisement (1 kB = 1,000 bytes where a size range is enforced). A checked file is not a guarantee of acceptance by SBI.';
+
+const SBI_PO_ENTRY: ExamProfileEntry = {
+  slug: 'sbi-po',
+  profile: profileFromDraft(sbiPoDraft, 'sbi-po-2026-draft'),
+  scopeLabel: 'SBI PO 2026 · Online application',
+  pageHeading: 'Prepare your SBI PO 2026 documents',
+  examName: 'SBI PO 2026',
+  authorityName: 'SBI',
+  categoryPath: '/exams/category/banking',
+  categoryLabel: 'Banking category',
+  portalUrl: 'https://sbi.bank.in/web/careers/current-openings',
+  officialSiteUrl: 'https://sbi.bank.in/',
+  officialSiteLabel: 'official SBI website',
+  sourceDescription: 'the official SBI PO advertisement (CRPD/PO/2026-27/09)',
+  zipFileName: 'sbi-po-documents.zip',
+  toolPreset: 'sbi-po-2026',
+  checksNote: SBI_CHECKS_NOTE,
+  conditionPrompts: {},
+  notSureValue: NOT_SURE,
+  portalProgressKey: portalProgressKeyFor('sbi-po'),
+  formatFeedback: genericFormatFeedback,
+};
+
+const SBI_CLERK_ENTRY: ExamProfileEntry = {
+  slug: 'sbi-clerk',
+  profile: profileFromDraft(sbiClerkDraft, 'sbi-clerk-2026-draft'),
+  scopeLabel: 'SBI Clerk (Junior Associates) 2026 · Online application',
+  pageHeading: 'Prepare your SBI Clerk 2026 documents',
+  examName: 'SBI Clerk (Junior Associates) 2026',
+  authorityName: 'SBI',
+  categoryPath: '/exams/category/banking',
+  categoryLabel: 'Banking category',
+  portalUrl: 'https://sbi.bank.in/web/careers/current-openings',
+  officialSiteUrl: 'https://sbi.bank.in/',
+  officialSiteLabel: 'official SBI website',
+  sourceDescription: 'the official SBI Junior Associates advertisement (CRPD/CR/2026-27/17)',
+  zipFileName: 'sbi-clerk-documents.zip',
+  toolPreset: 'sbi-clerk-2026',
+  checksNote: SBI_CHECKS_NOTE,
+  conditionPrompts: {},
+  notSureValue: NOT_SURE,
+  portalProgressKey: portalProgressKeyFor('sbi-clerk'),
+  formatFeedback: genericFormatFeedback,
+};
+
+const RRB_ALP_ENTRY: ExamProfileEntry = {
+  slug: 'rrb-alp',
+  profile: profileFromDraft(rrbAlpDraft, 'rrb-alp-cen-01-2026-draft'),
+  scopeLabel: 'RRB ALP · CEN 01/2026 · Online application',
+  pageHeading: 'Prepare your RRB ALP (CEN 01/2026) documents',
+  examName: 'RRB ALP (CEN 01/2026)',
+  authorityName: 'RRB',
+  categoryPath: '/exams/category/railways',
+  categoryLabel: 'Railways category',
+  portalUrl: 'https://www.rrbapply.gov.in/',
+  officialSiteUrl: 'https://www.rrbcdg.gov.in/',
+  officialSiteLabel: 'official RRB Chandigarh website',
+  sourceDescription: 'the official RRB CEN No. 01/2026 detailed notification (Assistant Loco Pilot)',
+  zipFileName: 'rrb-alp-documents.zip',
+  toolPreset: 'rrb-alp-cen-01-2026',
+  checksNote: 'Checks cover format, readability and size against the ranges printed in the official notification (1 kB = 1,000 bytes where a size range is enforced). A checked file is not a guarantee of acceptance by RRB.',
+  conditionPrompts: {
+    'sc-st-certificate-applies': 'Are you an SC/ST candidate requesting a free train travel pass?',
+    'photo-mismatch-annexure-applies': 'Was your live photograph not matched on the RRB portal?',
+  },
+  notSureValue: NOT_SURE,
+  portalProgressKey: portalProgressKeyFor('rrb-alp'),
   formatFeedback: genericFormatFeedback,
 };
 
@@ -375,7 +552,14 @@ export const EXAM_PROFILE_ENTRIES: readonly ExamProfileEntry[] = [
   SSC_JHT_ENTRY,
   SSC_CPO_ENTRY,
   UPSC_CDS_ENTRY,
+  UPSC_NDA_ENTRY,
   IBPS_PO_ENTRY,
+  IBPS_CLERK_ENTRY,
+  IBPS_RRB_PO_ENTRY,
+  IBPS_RRB_CLERK_ENTRY,
+  SBI_PO_ENTRY,
+  SBI_CLERK_ENTRY,
+  RRB_ALP_ENTRY,
   DSSSB_ENTRY,
   APPSC_GROUP_1_ENTRY,
 ];

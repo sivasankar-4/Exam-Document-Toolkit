@@ -1,0 +1,664 @@
+{
+  "evidence": [
+    {
+      "editionOrCorrigendum": "Advertisement No. CRPD/PO/2026-27/09 dated 18.06.2026 (online registration 18.06.2026 to 08.07.2026). Corrigendum dated 01.07.2026 removed the CIBIL/credit-history clause only, all other terms unchanged; no corrigendum touches the document-upload rules.",
+      "excerpt": "Reviewed source summary: Before applying online, a candidate will be required to have a scanned (digital) image of his/her photograph, signature, left-hand thumb impression and hand-written declaration as per the specifications given in Annexure-II. Online application will not be registered unless candidates upload photo, signature, left-hand thumb impression and hand-written declaration as specified. Candidates will also be required to capture and upload their live photograph through webcam or mobile phone during the registration process. No certificate or ID-proof upload is required in the online application; certificates are produced only at the interview/document-verification stage.",
+      "key": "how-to-apply-upload-list",
+      "locator": "Para 13(b), Guidelines for scanning the photograph, signature, left-hand thumb impression and hand-written declaration, printed p. 9",
+      "supports": [
+        {
+          "documentKey": "photo",
+          "field": "requiredness",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "live-photo",
+          "field": "requiredness",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "live-photo",
+          "field": "fulfillment",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "signature",
+          "field": "requiredness",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "thumb-impression",
+          "field": "requiredness",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "handwritten-declaration",
+          "field": "requiredness",
+          "stance": "SUPPORTS"
+        }
+      ],
+      "title": "SBI Detailed Advertisement — Recruitment of Probationary Officers (CRPD/PO/2026-27/09)",
+      "url": "https://sbi.bank.in/documents/77530/57941/18062026_1_Detailed_Adv.2026.pdf/1f1a9532-8a2f-6e59-08a0-616d62a497b1#page=9"
+    },
+    {
+      "editionOrCorrigendum": "Advertisement No. CRPD/PO/2026-27/09 dated 18.06.2026",
+      "excerpt": "Reviewed source summary: Photograph must be a recent passport style colour picture, in colour, taken against a light-coloured, preferably white, background. Dimensions 200 x 230 pixels (preferred). Size of file should be between 20kb–50 kb. Caps, hats and dark glasses are not acceptable; religious headwear is allowed but must not cover the face. It is advisable that candidate retains 8 copies (approx.) of the same photograph.",
+      "key": "photo-source",
+      "locator": "Annexure II, Photograph (4.5 cm x 3.5 cm), printed p. 14",
+      "supports": [
+        {
+          "documentKey": "photo",
+          "field": "requiredness",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "photo",
+          "field": "fulfillment",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "photo",
+          "field": "instructions",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "size",
+          "documentKey": "photo",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "width",
+          "documentKey": "photo",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "height",
+          "documentKey": "photo",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "document-review",
+          "documentKey": "photo",
+          "stance": "SUPPORTS"
+        }
+      ],
+      "title": "SBI Detailed Advertisement — Recruitment of Probationary Officers (CRPD/PO/2026-27/09)",
+      "url": "https://sbi.bank.in/documents/77530/57941/18062026_1_Detailed_Adv.2026.pdf/1f1a9532-8a2f-6e59-08a0-616d62a497b1#page=14"
+    },
+    {
+      "editionOrCorrigendum": "Advertisement No. CRPD/PO/2026-27/09 dated 18.06.2026",
+      "excerpt": "Reviewed source summary: In addition to the scanned photograph, candidates will also be required to capture and upload their live photograph either by using webcam or mobile phone. On selecting \"Capture Photo\" the webcam is activated and the picture gets auto uploaded in the application form; on selecting \"Click here to Scan\" the candidate scans a QR code with a mobile phone and the taken picture gets auto uploaded. Do's: capture against a light coloured, preferably white background with adequate light, look straight at the webcam/camera, photograph should be of passport size. Don'ts: no small size photograph, coloured glasses/sunglasses/cap, shadow on face, mask, blurred image or dark/improper background. No format, size or dimension is printed for the live photograph.",
+      "key": "live-photo-source",
+      "locator": "Annexure II, Photograph Capture and Do's and Don'ts of Photo Capture, printed p. 14",
+      "supports": [
+        {
+          "documentKey": "live-photo",
+          "field": "requiredness",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "live-photo",
+          "field": "fulfillment",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "live-photo",
+          "field": "instructions",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "portal-action",
+          "documentKey": "live-photo",
+          "stance": "SUPPORTS"
+        }
+      ],
+      "title": "SBI Detailed Advertisement — Recruitment of Probationary Officers (CRPD/PO/2026-27/09)",
+      "url": "https://sbi.bank.in/documents/77530/57941/18062026_1_Detailed_Adv.2026.pdf/1f1a9532-8a2f-6e59-08a0-616d62a497b1#page=14"
+    },
+    {
+      "editionOrCorrigendum": "Advertisement No. CRPD/PO/2026-27/09 dated 18.06.2026",
+      "excerpt": "Reviewed source summary: The applicant has to sign on white paper with Black Ink pen. The signature must be signed only by the applicant and not by any other person. Dimensions 140 x 60 pixels (preferred). Size of file should be between 10kb to 20kb. Signature in CAPITAL LETTERS shall NOT be accepted.",
+      "key": "signature-source",
+      "locator": "Annexure II, Signature, printed p. 14",
+      "supports": [
+        {
+          "documentKey": "signature",
+          "field": "requiredness",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "signature",
+          "field": "fulfillment",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "signature",
+          "field": "instructions",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "size",
+          "documentKey": "signature",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "width",
+          "documentKey": "signature",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "height",
+          "documentKey": "signature",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "document-review",
+          "documentKey": "signature",
+          "stance": "SUPPORTS"
+        }
+      ],
+      "title": "SBI Detailed Advertisement — Recruitment of Probationary Officers (CRPD/PO/2026-27/09)",
+      "url": "https://sbi.bank.in/documents/77530/57941/18062026_1_Detailed_Adv.2026.pdf/1f1a9532-8a2f-6e59-08a0-616d62a497b1#page=14"
+    },
+    {
+      "editionOrCorrigendum": "Advertisement No. CRPD/PO/2026-27/09 dated 18.06.2026",
+      "excerpt": "Reviewed source summary: The applicant has to put his left-hand thumb impression on a white paper with black or blue ink. File Type: jpg/jpeg. Dimension: 240 x 240 pixels in 200 DPI (Preferred for required quality) i.e. 3 cm x 3 cm (Width x Height). File Size: 20 kb- 50 kb. Item (b): If a candidate is not having left-hand thumb, he/she may use his/her right-hand thumb for applying.",
+      "key": "thumb-impression-source",
+      "locator": "Annexure II, Left-Hand Thumb Impression (and item (b)), printed p. 14",
+      "supports": [
+        {
+          "documentKey": "thumb-impression",
+          "field": "requiredness",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "thumb-impression",
+          "field": "fulfillment",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "thumb-impression",
+          "field": "instructions",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "format",
+          "documentKey": "thumb-impression",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "size",
+          "documentKey": "thumb-impression",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "width",
+          "documentKey": "thumb-impression",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "height",
+          "documentKey": "thumb-impression",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "document-review",
+          "documentKey": "thumb-impression",
+          "stance": "SUPPORTS"
+        }
+      ],
+      "title": "SBI Detailed Advertisement — Recruitment of Probationary Officers (CRPD/PO/2026-27/09)",
+      "url": "https://sbi.bank.in/documents/77530/57941/18062026_1_Detailed_Adv.2026.pdf/1f1a9532-8a2f-6e59-08a0-616d62a497b1#page=14"
+    },
+    {
+      "editionOrCorrigendum": "Advertisement No. CRPD/PO/2026-27/09 dated 18.06.2026",
+      "excerpt": "Reviewed source summary: Item (a) prints the declaration text: \"I ____(Name of the candidate), ____(Date of Birth) hereby declare that all the information submitted by me in the application form is correct, true and valid. I will present the supporting documents as and when required. The signature, photograph and left-hand thumb impression is of mine\". The applicant has to write the declaration in English clearly on a white paper with black ink. File Type: jpg/jpeg. Dimension: 800 x 400 pixels in 200 DPI (Preferred for required quality) i.e. 10 cm x 5 cm (Width x Height). File Size: 50 kb- 100 kb. Hand-Written Declaration in CAPITAL LETTERS shall NOT be accepted.",
+      "key": "handwritten-declaration-source",
+      "locator": "Annexure II, item (a) declaration text and Hand-Written Declaration, printed p. 14",
+      "supports": [
+        {
+          "documentKey": "handwritten-declaration",
+          "field": "requiredness",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "handwritten-declaration",
+          "field": "fulfillment",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "handwritten-declaration",
+          "field": "instructions",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "format",
+          "documentKey": "handwritten-declaration",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "size",
+          "documentKey": "handwritten-declaration",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "width",
+          "documentKey": "handwritten-declaration",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "height",
+          "documentKey": "handwritten-declaration",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "document-review",
+          "documentKey": "handwritten-declaration",
+          "stance": "SUPPORTS"
+        }
+      ],
+      "title": "SBI Detailed Advertisement — Recruitment of Probationary Officers (CRPD/PO/2026-27/09)",
+      "url": "https://sbi.bank.in/documents/77530/57941/18062026_1_Detailed_Adv.2026.pdf/1f1a9532-8a2f-6e59-08a0-616d62a497b1#page=14"
+    },
+    {
+      "editionOrCorrigendum": "Advertisement No. CRPD/PO/2026-27/09 dated 18.06.2026",
+      "excerpt": "Reviewed source summary: Set the scanner resolution to a minimum of 200 dpi, set Color to True Color, and the image file should be 'JPG' or 'JPEG' format. This general statement is the only format specification printed for the photograph and signature sections, which do not restate a file type.",
+      "key": "scanning-guidelines",
+      "locator": "Annexure II, Scanning the photograph, signature, Left-Hand Thumb Impression & Hand-Written Declaration, printed p. 14",
+      "supports": [
+        {
+          "checkKey": "format",
+          "documentKey": "photo",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "format",
+          "documentKey": "signature",
+          "stance": "SUPPORTS"
+        }
+      ],
+      "title": "SBI Detailed Advertisement — Recruitment of Probationary Officers (CRPD/PO/2026-27/09)",
+      "url": "https://sbi.bank.in/documents/77530/57941/18062026_1_Detailed_Adv.2026.pdf/1f1a9532-8a2f-6e59-08a0-616d62a497b1#page=14"
+    }
+  ],
+  "issues": [
+    {
+      "affected": [
+        {
+          "checkKey": "size",
+          "documentKey": "photo"
+        },
+        {
+          "checkKey": "size",
+          "documentKey": "signature"
+        },
+        {
+          "checkKey": "size",
+          "documentKey": "thumb-impression"
+        },
+        {
+          "checkKey": "size",
+          "documentKey": "handwritten-declaration"
+        }
+      ],
+      "category": "AMBIGUOUS_CONSTRAINT",
+      "disposition": "DISCLOSE_UNRESOLVED",
+      "evidenceKeys": [
+        "photo-source",
+        "signature-source",
+        "thumb-impression-source",
+        "handwritten-declaration-source"
+      ],
+      "issueKey": "sbi-po-size-semantics",
+      "privateRationale": "Printed ranges use kb/KB without defining the byte multiplier, endpoint inclusion or rounding, so exact accepted bytes cannot be established from the advertisement.",
+      "publicExplanation": "SBI's published ranges are guidance. The Toolkit cannot verify the exact file-size limits."
+    },
+    {
+      "affected": [
+        {
+          "checkKey": "width",
+          "documentKey": "photo"
+        },
+        {
+          "checkKey": "height",
+          "documentKey": "photo"
+        },
+        {
+          "checkKey": "width",
+          "documentKey": "signature"
+        },
+        {
+          "checkKey": "height",
+          "documentKey": "signature"
+        },
+        {
+          "checkKey": "width",
+          "documentKey": "thumb-impression"
+        },
+        {
+          "checkKey": "height",
+          "documentKey": "thumb-impression"
+        },
+        {
+          "checkKey": "width",
+          "documentKey": "handwritten-declaration"
+        },
+        {
+          "checkKey": "height",
+          "documentKey": "handwritten-declaration"
+        }
+      ],
+      "category": "AMBIGUOUS_CONSTRAINT",
+      "disposition": "DISCLOSE_UNRESOLVED",
+      "evidenceKeys": [
+        "photo-source",
+        "signature-source",
+        "thumb-impression-source",
+        "handwritten-declaration-source"
+      ],
+      "issueKey": "sbi-po-dimensions-preferred",
+      "privateRationale": "Every printed pixel dimension is labelled '(preferred)' (thumb impression and declaration: 'Preferred for required quality'); the advertisement does not state whether files with different dimensions are rejected, so the dimensions cannot be treated as exact verified limits.",
+      "publicExplanation": "SBI prints its pixel dimensions as preferred values. The Toolkit cannot verify that other dimensions are rejected."
+    }
+  ],
+  "rules": [
+    {
+      "checks": [
+        {
+          "checkKey": "format",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "photo-source",
+            "scanning-guidelines"
+          ],
+          "field": "FORMAT",
+          "kind": "MACHINE",
+          "sourceValueText": "JPG/JPEG",
+          "value": [
+            "image/jpeg"
+          ]
+        },
+        {
+          "checkKey": "size",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "photo-source"
+          ],
+          "field": "FILE_BYTES",
+          "kind": "UNRESOLVED",
+          "sourceValueText": "20kb–50 kb",
+          "value": null
+        },
+        {
+          "checkKey": "width",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "photo-source"
+          ],
+          "field": "WIDTH_PX",
+          "kind": "UNRESOLVED",
+          "sourceValueText": "200 pixels (preferred)",
+          "value": null
+        },
+        {
+          "checkKey": "height",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "photo-source"
+          ],
+          "field": "HEIGHT_PX",
+          "kind": "UNRESOLVED",
+          "sourceValueText": "230 pixels (preferred)",
+          "value": null
+        },
+        {
+          "checkKey": "document-review",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "photo-source"
+          ],
+          "field": "TEXT",
+          "kind": "APPLICANT_CONFIRMATION",
+          "sourceValueText": "Correct, legible document",
+          "value": "Confirm the photograph is recent, in colour, clearly visible and meets the appearance instructions."
+        }
+      ],
+      "condition": null,
+      "documentKey": "photo",
+      "fulfillment": "TOOLKIT",
+      "instructions": "Use a recent passport style colour photograph (4.5 cm x 3.5 cm), taken against a light-coloured, preferably white, background. Look straight at the camera with a relaxed face. Caps, hats and dark glasses are not acceptable; religious headwear is allowed but must not cover the face. It is advisable to retain 8 copies (approx.) of the same photograph, as they are needed at further stages of the selection process.",
+      "label": "Scanned photograph",
+      "requiredness": "REQUIRED"
+    },
+    {
+      "checks": [
+        {
+          "checkKey": "portal-action",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "live-photo-source",
+            "how-to-apply-upload-list"
+          ],
+          "field": "INSTRUCTION",
+          "kind": "PORTAL",
+          "sourceValueText": "Complete on the official SBI portal.",
+          "value": "Capture and upload your live photograph through webcam or mobile phone during registration on the official SBI application portal. This is separate from the scanned photograph."
+        }
+      ],
+      "condition": null,
+      "documentKey": "live-photo",
+      "fulfillment": "OFFICIAL_PORTAL",
+      "instructions": "In addition to the scanned photograph, capture and upload your live photograph during registration, either by webcam (select \"Capture Photo\"; the picture is auto uploaded in the application form) or by mobile phone (select \"Click here to Scan\", scan the QR code and take the photograph on the linked page; it is auto uploaded). Capture it against a light-coloured, preferably white, background with adequate light, look straight at the webcam/camera, and keep it passport size. Do not wear coloured glasses, sunglasses or a cap; do not upload a small, shadowed, masked, blurred or dark-background image. SBI prints no file format, size or pixel dimensions for the live photograph.",
+      "label": "Capture your live photograph on the SBI application portal",
+      "requiredness": "REQUIRED"
+    },
+    {
+      "checks": [
+        {
+          "checkKey": "format",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "signature-source",
+            "scanning-guidelines"
+          ],
+          "field": "FORMAT",
+          "kind": "MACHINE",
+          "sourceValueText": "JPG/JPEG",
+          "value": [
+            "image/jpeg"
+          ]
+        },
+        {
+          "checkKey": "size",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "signature-source"
+          ],
+          "field": "FILE_BYTES",
+          "kind": "UNRESOLVED",
+          "sourceValueText": "10kb to 20kb",
+          "value": null
+        },
+        {
+          "checkKey": "width",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "signature-source"
+          ],
+          "field": "WIDTH_PX",
+          "kind": "UNRESOLVED",
+          "sourceValueText": "140 pixels (preferred)",
+          "value": null
+        },
+        {
+          "checkKey": "height",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "signature-source"
+          ],
+          "field": "HEIGHT_PX",
+          "kind": "UNRESOLVED",
+          "sourceValueText": "60 pixels (preferred)",
+          "value": null
+        },
+        {
+          "checkKey": "document-review",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "signature-source"
+          ],
+          "field": "TEXT",
+          "kind": "APPLICANT_CONFIRMATION",
+          "sourceValueText": "Correct, legible document",
+          "value": "Confirm this is your own legible signature, not in capital letters."
+        }
+      ],
+      "condition": null,
+      "documentKey": "signature",
+      "fulfillment": "TOOLKIT",
+      "instructions": "Sign on white paper with a Black Ink pen. The signature must be signed only by the applicant and not by any other person. Signature in CAPITAL LETTERS shall NOT be accepted.",
+      "label": "Scanned signature",
+      "requiredness": "REQUIRED"
+    },
+    {
+      "checks": [
+        {
+          "checkKey": "format",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "thumb-impression-source"
+          ],
+          "field": "FORMAT",
+          "kind": "MACHINE",
+          "sourceValueText": "jpg/jpeg",
+          "value": [
+            "image/jpeg"
+          ]
+        },
+        {
+          "checkKey": "size",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "thumb-impression-source"
+          ],
+          "field": "FILE_BYTES",
+          "kind": "UNRESOLVED",
+          "sourceValueText": "20 kb- 50 kb",
+          "value": null
+        },
+        {
+          "checkKey": "width",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "thumb-impression-source"
+          ],
+          "field": "WIDTH_PX",
+          "kind": "UNRESOLVED",
+          "sourceValueText": "240 pixels (preferred)",
+          "value": null
+        },
+        {
+          "checkKey": "height",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "thumb-impression-source"
+          ],
+          "field": "HEIGHT_PX",
+          "kind": "UNRESOLVED",
+          "sourceValueText": "240 pixels (preferred)",
+          "value": null
+        },
+        {
+          "checkKey": "document-review",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "thumb-impression-source"
+          ],
+          "field": "TEXT",
+          "kind": "APPLICANT_CONFIRMATION",
+          "sourceValueText": "Correct, legible document",
+          "value": "Confirm this is your own left-hand thumb impression (or your right-hand thumb if you do not have a left-hand thumb) and is clearly visible."
+        }
+      ],
+      "condition": null,
+      "documentKey": "thumb-impression",
+      "fulfillment": "TOOLKIT",
+      "instructions": "Put your left-hand thumb impression on a white paper with black or blue ink. Printed size guidance: 240 x 240 pixels in 200 DPI (preferred for required quality), i.e. 3 cm x 3 cm (Width x Height). If a candidate is not having a left-hand thumb, he/she may use his/her right-hand thumb for applying.",
+      "label": "Left-hand thumb impression",
+      "requiredness": "REQUIRED"
+    },
+    {
+      "checks": [
+        {
+          "checkKey": "format",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "handwritten-declaration-source"
+          ],
+          "field": "FORMAT",
+          "kind": "MACHINE",
+          "sourceValueText": "jpg/jpeg",
+          "value": [
+            "image/jpeg"
+          ]
+        },
+        {
+          "checkKey": "size",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "handwritten-declaration-source"
+          ],
+          "field": "FILE_BYTES",
+          "kind": "UNRESOLVED",
+          "sourceValueText": "50 kb- 100 kb",
+          "value": null
+        },
+        {
+          "checkKey": "width",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "handwritten-declaration-source"
+          ],
+          "field": "WIDTH_PX",
+          "kind": "UNRESOLVED",
+          "sourceValueText": "800 pixels (preferred)",
+          "value": null
+        },
+        {
+          "checkKey": "height",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "handwritten-declaration-source"
+          ],
+          "field": "HEIGHT_PX",
+          "kind": "UNRESOLVED",
+          "sourceValueText": "400 pixels (preferred)",
+          "value": null
+        },
+        {
+          "checkKey": "document-review",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "handwritten-declaration-source"
+          ],
+          "field": "TEXT",
+          "kind": "APPLICANT_CONFIRMATION",
+          "sourceValueText": "Correct, legible document",
+          "value": "Confirm the declaration is in your own handwriting, in English, uses the prescribed text with your name and date of birth, and is not in capital letters."
+        }
+      ],
+      "condition": null,
+      "documentKey": "handwritten-declaration",
+      "fulfillment": "TOOLKIT",
+      "instructions": "Write the declaration in English clearly on a white paper with black ink, in your own handwriting. Hand-Written Declaration in CAPITAL LETTERS shall NOT be accepted. Printed size guidance: 800 x 400 pixels in 200 DPI (preferred for required quality), i.e. 10 cm x 5 cm (Width x Height). The prescribed text is: \"I ____(Name of the candidate), ____(Date of Birth) hereby declare that all the information submitted by me in the application form is correct, true and valid. I will present the supporting documents as and when required. The signature, photograph and left-hand thumb impression is of mine\".",
+      "label": "Hand-written declaration",
+      "requiredness": "REQUIRED"
+    }
+  ],
+  "scope": {
+    "cycleKey": "2026",
+    "examSlug": "sbi-po",
+    "sessionKey": "2026",
+    "stageKey": "online-application"
+  }
+}

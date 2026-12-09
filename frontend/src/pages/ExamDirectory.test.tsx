@@ -101,6 +101,77 @@ describe('category cards — small pictogram, big label (owner correction, 2026-
   });
 });
 
+describe('UPSC category page — CDS and NDA wired, the rest pending (2026-12-07)', () => {
+  const html = renderToStaticMarkup(<StaticRouter location="/exams/category/upsc">
+    <Routes><Route path="/exams/category/:categorySlug" element={<ExamDirectory />} /></Routes>
+  </StaticRouter>);
+
+  it('lists the two researched UPSC exams, each linking to its own page', () => {
+    for (const slug of ['upsc-cds', 'upsc-nda']) {
+      expect(html).toContain('href="/exams/' + slug + '"');
+    }
+  });
+
+  it('names the unpublished and unverified UPSC exams honestly — no page, no specs', () => {
+    expect(html).toContain('Civil Services Examination 2027');
+    expect(html).toContain('Indian Forest Service 2027');
+    expect(html).toContain('IES / ISS 2027');
+    expect(html).toContain('Combined Medical Services 2027');
+    expect(html).toContain('CDS (II) 2027');
+    expect(html).toContain('The official notification has not been published yet');
+    expect(html).toContain('CISF AC (Exe) LDCE 2027');
+    expect(html).toContain('could not be verified from the official UPSC website yet');
+    expect(html).not.toContain('href="/exams/upsc-cse"');
+    expect(html).not.toContain('href="/exams/cisf-ldce"');
+    const cseCard = html.slice(html.indexOf('Civil Services Examination 2027'));
+    expect(cseCard.slice(0, cseCard.indexOf('</div>'))).not.toContain('KB');
+  });
+});
+
+describe('Railways category page — ALP wired, the rest pending verification (2026-12-07)', () => {
+  const html = renderToStaticMarkup(<StaticRouter location="/exams/category/railways">
+    <Routes><Route path="/exams/category/:categorySlug" element={<ExamDirectory />} /></Routes>
+  </StaticRouter>);
+
+  it('links the one verified railway exam (ALP, CEN 01/2026) to its own page', () => {
+    expect(html).toContain('href="/exams/rrb-alp"');
+  });
+
+  it('names the unverified railway exams as not yet verified — no page, no specs', () => {
+    expect(html).toContain('RRB NTPC');
+    expect(html).toContain('RRB Group D (Level 1)');
+    expect(html).toContain('RRB Junior Engineer');
+    expect(html).toContain('RRB CEN 09/2026 (Isolated Categories)');
+    expect(html).toContain('could not be verified from an official RRB website yet');
+    expect(html).not.toContain('href="/exams/rrb-ntpc"');
+    expect(html).not.toContain('href="/exams/rrb-group-d"');
+    const ntpcCard = html.slice(html.indexOf('RRB NTPC'));
+    expect(ntpcCard.slice(0, ntpcCard.indexOf('</div>'))).not.toContain('KB');
+  });
+});
+
+describe('Banking category page — six wired exams, RBI pending (2026-12-07)', () => {
+  const html = renderToStaticMarkup(<StaticRouter location="/exams/category/banking">
+    <Routes><Route path="/exams/category/:categorySlug" element={<ExamDirectory />} /></Routes>
+  </StaticRouter>);
+
+  it('lists the six researched banking exams, each linking to its own page', () => {
+    for (const slug of ['ibps-po', 'ibps-clerk', 'ibps-rrb-po', 'ibps-rrb-clerk', 'sbi-po', 'sbi-clerk']) {
+      expect(html).toContain('href="/exams/' + slug + '"');
+    }
+  });
+
+  it('names the RBI exams as not yet verified — no page, no specs', () => {
+    expect(html).toContain('RBI Assistant');
+    expect(html).toContain('RBI Grade B');
+    expect(html).toContain('could not be verified from the official RBI website yet');
+    expect(html).not.toContain('href="/exams/rbi-assistant"');
+    expect(html).not.toContain('href="/exams/rbi-grade-b"');
+    const rbiCard = html.slice(html.indexOf('RBI Assistant'));
+    expect(rbiCard.slice(0, rbiCard.indexOf('</div>'))).not.toContain('KB');
+  });
+});
+
 describe('SSC category page — all nine SSC exams (2026-12-07)', () => {
   const html = renderToStaticMarkup(<StaticRouter location="/exams/category/ssc">
     <Routes><Route path="/exams/category/:categorySlug" element={<ExamDirectory />} /></Routes>

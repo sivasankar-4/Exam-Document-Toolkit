@@ -1,0 +1,94 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { StaticRouter } from 'react-router-dom';
+import { describe, expect, it } from 'vitest';
+import { downloadAllZip } from './ExamProfilePage';
+import ThankYouPage, { SHARE_TEXT, shareTargets } from './ThankYouPage';
+
+describe('Thank-you page (owner, 2026-12-08)', () => {
+  const html = renderToStaticMarkup(
+    <StaticRouter location="/thank-you">
+      <ThankYouPage />
+    </StaticRouter>,
+  );
+
+  it('thanks the applicant, with exactly one emoji on the page', () => {
+    expect(html).toContain('Thank you for using Exam Document Toolkit');
+    expect(html).toContain('Your documents are ready');
+    expect(html.split('☺️').length - 1).toBe(1);
+  });
+
+  it('offers sharing: Web Share button, WhatsApp / Telegram / X links and Copy Link', () => {
+    expect(html).toContain('Share with your friends');
+    expect(html).toContain('>Share<');
+    expect(html).toContain('https://wa.me/?text=');
+    expect(html).toContain('https://t.me/share/url?url=');
+    expect(html).toContain('https://x.com/intent/tweet?text=');
+    expect(html).toContain('Copy Link');
+  });
+
+  it('links back to the examinations list', () => {
+    expect(html).toContain('href="/exams"');
+    expect(html).toContain('Prepare documents for another exam');
+  });
+});
+
+describe('share targets', () => {
+  const targets = shareTargets('https://example.test/');
+
+  it('builds every fallback link from the given site URL', () => {
+    const encoded = encodeURIComponent('https://example.test/');
+    expect(targets.whatsapp).toContain(encoded);
+    expect(targets.telegram).toContain(`url=${encoded}`);
+    expect(targets.x).toContain(`url=${encoded}`);
+  });
+
+  it('invites friends to prepare their exam documents', () => {
+    expect(SHARE_TEXT).toContain('exam documents');
+    expect(decodeURIComponent(targets.whatsapp)).toContain(SHARE_TEXT);
+  });
+});
+
+describe('Download All flow — thank-you navigation behaviour', () => {
+  it('saves the ZIP first and only then goes to the thank-you page', async () => {
+    const calls: string[] = [];
+    const ok = await downloadAllZip({
+      buildZip: async () => {
+        calls.push('build');
+        return new Blob(['zip']);
+      },
+      save: () => {
+        calls.push('save');
+      },
+      fileName: 'exam-documents.zip',
+      onSuccess: () => {
+        calls.push('thank-you');
+      },
+      onFailure: () => {
+        calls.push('failure');
+      },
+    });
+    expect(ok).toBe(true);
+    expect(calls).toEqual(['build', 'save', 'thank-you']);
+  });
+
+  it('never shows the thank-you page when the ZIP build fails', async () => {
+    const calls: string[] = [];
+    const ok = await downloadAllZip({
+      buildZip: async () => {
+        throw new Error('Checklist files are not ready');
+      },
+      save: () => {
+        calls.push('save');
+      },
+      fileName: 'exam-documents.zip',
+      onSuccess: () => {
+        calls.push('thank-you');
+      },
+      onFailure: () => {
+        calls.push('failure');
+      },
+    });
+    expect(ok).toBe(false);
+    expect(calls).toEqual(['failure']);
+  });
+});

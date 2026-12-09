@@ -5,6 +5,8 @@ import Home from './pages/Home';
 import { ApplicantSessionProvider, applicantJourneyEnabled } from './pages/ApplicantSession';
 import ExamDirectory from './pages/ExamDirectory';
 import { About, Contact, HowItWorks, Privacy, Terms } from './pages/StaticPages';
+import ThankYouPage from './pages/ThankYouPage';
+import NeetPage from './pages/NeetPage';
 import { EXAM_PROFILE_ENTRIES } from './modelB/profiles';
 
 // Route-level code splitting: the heavy pages — the dashboard (jszip), the
@@ -168,7 +170,16 @@ function AppRoutes() {
             exact route must stay above the generic category route so it wins
             in both journey modes. */}
         <Route path="/exams/category/jee" element={<Navigate to="/exams/jee-main" replace />} />
+        {/* NEET is likewise a single exam with no sub-examinations (owner
+            decision 2026-12-07): its category URL redirects straight to the
+            NEET page, above the generic category route so it wins in both
+            journey modes. */}
+        <Route path="/exams/category/neet" element={<Navigate to="/exams/neet" replace />} />
         <Route path="/exams/category/:categorySlug" element={applicantJourneyEnabled() ? <ApplicantExams /> : <ExamDirectory />} />
+        {/* NEET waiting page: no researched profile exists yet — the NEET UG
+            2027 bulletin is unpublished — so NEET has this standalone page
+            instead of a combined profile page. */}
+        <Route path="/exams/neet" element={<NeetPage />} />
         {/* Combined one-page flow for every exam with a researched
             requirement profile (modelB/profiles.ts): clicking the exam lands
             directly on the page — requirements and preparation together, no
@@ -197,6 +208,7 @@ function AppRoutes() {
         <Route path="/tools/declaration" element={<ImageToolPage variant="declaration" />} />
         <Route path="/tools/pdf" element={<PdfTools />} />
         <Route path="/tools/custom" element={<CustomSpecPage />} />
+        <Route path="/thank-you" element={<ThankYouPage />} />
         <Route path="/how-it-works" element={<HowItWorks />} />
         <Route path="/about" element={<About />} />
         <Route path="/privacy" element={<Privacy />} />
@@ -222,6 +234,8 @@ const PAGE_TITLES: Record<string, string> = {
   '/tools/declaration': 'Handwritten Declaration Maker — Exam Document Toolkit',
   '/tools/pdf': 'PDF Tools — Exam Document Toolkit',
   '/tools/custom': 'Custom Specification Tool — Exam Document Toolkit',
+  '/thank-you': 'Thank You — Exam Document Toolkit',
+  '/exams/neet': 'NEET — Exam Document Toolkit',
   '/how-it-works': 'How It Works — Exam Document Toolkit',
   '/about': 'About — Exam Document Toolkit',
   '/privacy': 'Privacy — Exam Document Toolkit',

@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import type { ActiveProfile, Answer, DocumentCheck, DocumentRule } from '../modelB/api';
 import {
   parsePrintedKbBounds, printedFormat, printedSizeRange, sizeBoundaryWarning, sourcesForRule,
@@ -211,7 +211,35 @@ function CardDetails({
   );
 }
 
+/**
+ * The Download All flow (thank-you page, owner 2026-12-08): the ZIP is
+ * built first and handed to the browser second; only then does the
+ * applicant land on the thank-you page. If the build fails, onFailure
+ * runs instead and the applicant stays on the exam page with the
+ * fallback note — a failed download never shows the thank-you page.
+ * Dependencies are injected so the behaviour is testable without a
+ * browser (same pattern as downloadReadyZip in modelB/policy.ts).
+ */
+export async function downloadAllZip(deps: {
+  buildZip: () => Promise<Blob>;
+  save: (blob: Blob, name: string) => void;
+  fileName: string;
+  onSuccess: () => void;
+  onFailure: () => void;
+}): Promise<boolean> {
+  try {
+    const zip = await deps.buildZip();
+    deps.save(zip, deps.fileName);
+    deps.onSuccess();
+    return true;
+  } catch {
+    deps.onFailure();
+    return false;
+  }
+}
+
 export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) {
+  const navigate = useNavigate();
   const profile = entry.profile;
   const [answers, setAnswers] = useState<Answers>({});
   const [files, setFiles] = useState<Files>({});
@@ -290,12 +318,13 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
 
   async function downloadAll() {
     if (!readiness.ready) return;
-    try {
-      const zip = await buildReadyZip(readiness);
-      downloadBlob(zip, entry.zipFileName);
-    } catch {
-      setNote('The ZIP could not be created. Download each file individually instead.');
-    }
+    await downloadAllZip({
+      buildZip: () => buildReadyZip(readiness),
+      save: downloadBlob,
+      fileName: entry.zipFileName,
+      onSuccess: () => navigate('/thank-you'),
+      onFailure: () => setNote('The ZIP could not be created. Download each file individually instead.'),
+    });
   }
 
   function downloadOne(rule: DocumentRule) {

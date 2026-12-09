@@ -1,0 +1,341 @@
+{
+  "evidence": [
+    {
+      "editionOrCorrigendum": "3/2027 NDA-I",
+      "excerpt": "Reviewed source summary: Applicants are required to upload their photograph while filling up the Common Application Form (CAF), and the uploaded photograph must be clear. Note 4 refers applicants to the Instructions to upload documents on the home page of the online application portal for the photograph upload. No file format, size or dimensions are stated.",
+      "key": "photo-source",
+      "locator": "Section 2 (How to Apply), Note 2 and Note 4",
+      "supports": [
+        {
+          "documentKey": "photo",
+          "field": "requiredness",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "photo",
+          "field": "fulfillment",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "photo",
+          "field": "instructions",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "format",
+          "documentKey": "photo",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "size",
+          "documentKey": "photo",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "document-review",
+          "documentKey": "photo",
+          "stance": "SUPPORTS"
+        }
+      ],
+      "title": "UPSC National Defence Academy and Naval Academy Examination (I), 2027 - Examination Notice No. 3/2027 NDA-I, dated 02.12.2026 (F.No. 7/2/2026-E.1(B))",
+      "url": "https://www.upsc.gov.in/uploads/2026/09/Notif-NDANA-I-27-Engl-02122027.pdf#page=2"
+    },
+    {
+      "editionOrCorrigendum": "3/2027 NDA-I",
+      "excerpt": "Reviewed source summary: Applicants are required to sign three times (one below the other) on a plain white paper using black ink and upload the same while filling up the Common Application Form (CAF). The uploaded signatures should be clear and legible. No file format, size or dimensions are stated.",
+      "key": "signature-source",
+      "locator": "Section 2 (How to Apply), Note 3",
+      "supports": [
+        {
+          "documentKey": "signature",
+          "field": "requiredness",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "signature",
+          "field": "fulfillment",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "signature",
+          "field": "instructions",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "format",
+          "documentKey": "signature",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "size",
+          "documentKey": "signature",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "document-review",
+          "documentKey": "signature",
+          "stance": "SUPPORTS"
+        }
+      ],
+      "title": "UPSC National Defence Academy and Naval Academy Examination (I), 2027 - Examination Notice No. 3/2027 NDA-I, dated 02.12.2026 (F.No. 7/2/2026-E.1(B))",
+      "url": "https://www.upsc.gov.in/uploads/2026/09/Notif-NDANA-I-27-Engl-02122027.pdf#page=2"
+    },
+    {
+      "editionOrCorrigendum": "3/2027 NDA-I",
+      "excerpt": "Reviewed source summary: Applicants are required to upload their photograph and also capture their live photograph while filling up the Common Application Form (CAF). The uploaded photograph and the live photograph captured must be clear.",
+      "key": "live-photo-source",
+      "locator": "Section 2 (How to Apply), Note 2 (Live Photo Capture for filling up of Common Application Form)",
+      "supports": [
+        {
+          "documentKey": "live-photo",
+          "field": "requiredness",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "live-photo",
+          "field": "fulfillment",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "live-photo",
+          "field": "instructions",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "portal-action",
+          "documentKey": "live-photo",
+          "stance": "SUPPORTS"
+        }
+      ],
+      "title": "UPSC National Defence Academy and Naval Academy Examination (I), 2027 - Examination Notice No. 3/2027 NDA-I, dated 02.12.2026 (F.No. 7/2/2026-E.1(B))",
+      "url": "https://www.upsc.gov.in/uploads/2026/09/Notif-NDANA-I-27-Engl-02122027.pdf#page=2"
+    },
+    {
+      "editionOrCorrigendum": "3/2027 NDA-I",
+      "excerpt": "Reviewed source summary: The candidate should have details of one photo ID viz. Aadhaar Card/Voter Card (EPIC)/PAN Card/Passport/Driving License/School Photo ID/any other Photo ID Card issued by the State/Central Government, and the details of this Photo ID Card will have to be provided while filling up the Universal Registration Number (URN) Profile. No upload of an ID card copy is asked for.",
+      "key": "photo-id-source",
+      "locator": "Section 2.2",
+      "supports": [
+        {
+          "documentKey": "photo-id-details",
+          "field": "requiredness",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "photo-id-details",
+          "field": "fulfillment",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "photo-id-details",
+          "field": "instructions",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "portal-action",
+          "documentKey": "photo-id-details",
+          "stance": "SUPPORTS"
+        }
+      ],
+      "title": "UPSC National Defence Academy and Naval Academy Examination (I), 2027 - Examination Notice No. 3/2027 NDA-I, dated 02.12.2026 (F.No. 7/2/2026-E.1(B))",
+      "url": "https://www.upsc.gov.in/uploads/2026/09/Notif-NDANA-I-27-Engl-02122027.pdf#page=3"
+    },
+    {
+      "editionOrCorrigendum": "3/2027 NDA-I",
+      "excerpt": "Reviewed source summary: A candidate shall be required to submit the requisite information and supporting documents towards various claims, such as date of birth, educational qualification, etc. as may be sought by the Commission along with the Universal Registration Number (URN), Common Application Form (CAF) and the Examination Specific Module. No specific certificate, format or size is named.",
+      "key": "supporting-documents-source",
+      "locator": "Section 5(a) (How to Apply)",
+      "supports": [],
+      "title": "UPSC National Defence Academy and Naval Academy Examination (I), 2027 - Examination Notice No. 3/2027 NDA-I, dated 02.12.2026 (F.No. 7/2/2026-E.1(B))",
+      "url": "https://www.upsc.gov.in/uploads/2026/09/Notif-NDANA-I-27-Engl-02122027.pdf#page=12"
+    },
+    {
+      "editionOrCorrigendum": "3/2027 NDA-I",
+      "excerpt": "Reviewed source summary: Candidates are not required to submit along with their applications any certificate in support of their claims regarding age, educational qualifications, Scheduled Castes/Scheduled Tribes/Other Backward Classes and fee remission etc. except the photo ID card.",
+      "key": "no-certificates-note-source",
+      "locator": "Section 5 (How to Apply), Note-9",
+      "supports": [],
+      "title": "UPSC National Defence Academy and Naval Academy Examination (I), 2027 - Examination Notice No. 3/2027 NDA-I, dated 02.12.2026 (F.No. 7/2/2026-E.1(B))",
+      "url": "https://www.upsc.gov.in/uploads/2026/09/Notif-NDANA-I-27-Engl-02122027.pdf#page=13"
+    }
+  ],
+  "issues": [
+    {
+      "affected": [
+        {
+          "checkKey": "format",
+          "documentKey": "photo"
+        },
+        {
+          "checkKey": "size",
+          "documentKey": "photo"
+        },
+        {
+          "checkKey": "format",
+          "documentKey": "signature"
+        },
+        {
+          "checkKey": "size",
+          "documentKey": "signature"
+        }
+      ],
+      "category": "MISSING_EVIDENCE",
+      "disposition": "DISCLOSE_UNRESOLVED",
+      "evidenceKeys": [
+        "photo-source",
+        "signature-source"
+      ],
+      "issueKey": "nda-upload-specs-not-stated",
+      "privateRationale": "The notice requires a photograph upload and a signature-sheet upload in the Common Application Form but prints no file format, file-size range or pixel dimensions for either upload; it refers applicants to separate document-upload instructions on the upsconline.nic.in portal, which are not part of the notice. Specifications from older UPSC portal or registration guides are not bound to this examination cycle and were not reused. No corrigendum was found in the notice PDF (full-text search for 'corrigendum' returned no match), and the UPSC active-examinations listing for this examination showed no separate document/corrigendum entry in search results.",
+      "publicExplanation": "The NDA & NA (I) 2027 notice does not state a file format, size limit or dimensions for the photograph and signature uploads. It refers applicants to the document-upload instructions on the official application portal, so the exact upload specifications cannot be verified from the notice."
+    },
+    {
+      "affected": [],
+      "category": "CONFLICTING_SOURCES",
+      "disposition": "DISCLOSE_UNRESOLVED",
+      "evidenceKeys": [
+        "supporting-documents-source",
+        "no-certificates-note-source"
+      ],
+      "issueKey": "nda-application-certificates-conflict",
+      "privateRationale": "Section 5(a) says applicants submit supporting documents towards claims such as date of birth and educational qualification 'as may be sought by the Commission', while Note-9 under Section 5 says candidates are not required to submit along with their applications any certificate in support of their claims regarding age, educational qualifications, Scheduled Castes/Scheduled Tribes/Other Backward Classes and fee remission etc. except the photo ID card. No certificate upload with a stated specification can be established for the application stage, so no certificate rule was created. Certificates and originals to be carried/produced at the SSB are later-stage requirements outside this online-application scope.",
+      "publicExplanation": "The notice does not require certificates in support of claims such as age or educational qualification to be submitted along with the online application. Do not treat any certificate upload as required for this application stage based on this notice."
+    }
+  ],
+  "rules": [
+    {
+      "checks": [
+        {
+          "checkKey": "format",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "photo-source"
+          ],
+          "field": "FORMAT",
+          "kind": "UNRESOLVED",
+          "sourceValueText": "Not stated in the examination notice",
+          "value": null
+        },
+        {
+          "checkKey": "size",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "photo-source"
+          ],
+          "field": "FILE_BYTES",
+          "kind": "UNRESOLVED",
+          "sourceValueText": "Not stated in the examination notice",
+          "value": null
+        },
+        {
+          "checkKey": "document-review",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "photo-source"
+          ],
+          "field": "TEXT",
+          "kind": "APPLICANT_CONFIRMATION",
+          "sourceValueText": "Correct, legible document",
+          "value": "Confirm the uploaded photograph is clear."
+        }
+      ],
+      "condition": null,
+      "documentKey": "photo",
+      "fulfillment": "TOOLKIT",
+      "instructions": "Upload your photograph while filling up the Common Application Form (CAF). The uploaded photograph must be clear. The notice does not state a file format, size or dimensions for the photograph; follow the Instructions to upload documents on the home page of the online application portal.",
+      "label": "Photograph",
+      "requiredness": "REQUIRED"
+    },
+    {
+      "checks": [
+        {
+          "checkKey": "format",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "signature-source"
+          ],
+          "field": "FORMAT",
+          "kind": "UNRESOLVED",
+          "sourceValueText": "Not stated in the examination notice",
+          "value": null
+        },
+        {
+          "checkKey": "size",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "signature-source"
+          ],
+          "field": "FILE_BYTES",
+          "kind": "UNRESOLVED",
+          "sourceValueText": "Not stated in the examination notice",
+          "value": null
+        },
+        {
+          "checkKey": "document-review",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "signature-source"
+          ],
+          "field": "TEXT",
+          "kind": "APPLICANT_CONFIRMATION",
+          "sourceValueText": "Correct, legible document",
+          "value": "Confirm the uploaded sheet shows your signature three times, one below the other, in black ink on plain white paper, clear and legible."
+        }
+      ],
+      "condition": null,
+      "documentKey": "signature",
+      "fulfillment": "TOOLKIT",
+      "instructions": "Sign three times, one below the other, on a plain white paper using black ink, and upload the sheet while filling up the Common Application Form (CAF). The uploaded signatures should be clear and legible. The notice does not state a file format, size or dimensions for the signature upload; follow the instruction for uploading the signature under 'Instructions and FAQs' on https://upsconline.nic.in.",
+      "label": "Signature sheet (three signatures)",
+      "requiredness": "REQUIRED"
+    },
+    {
+      "checks": [
+        {
+          "checkKey": "portal-action",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "live-photo-source"
+          ],
+          "field": "INSTRUCTION",
+          "kind": "PORTAL",
+          "sourceValueText": "Complete on the official UPSC portal.",
+          "value": "Capture your live photograph while filling up the Common Application Form (CAF) on the official portal. This is separate from the uploaded photograph. The captured live photograph must be clear."
+        }
+      ],
+      "condition": null,
+      "documentKey": "live-photo",
+      "fulfillment": "OFFICIAL_PORTAL",
+      "instructions": "Capture your live photograph while filling up the Common Application Form (CAF) on the official portal. This is separate from the uploaded photograph. The captured live photograph must be clear.",
+      "label": "Capture your live photograph on the UPSC portal",
+      "requiredness": "REQUIRED"
+    },
+    {
+      "checks": [
+        {
+          "checkKey": "portal-action",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "photo-id-source"
+          ],
+          "field": "INSTRUCTION",
+          "kind": "PORTAL",
+          "sourceValueText": "Complete on the official UPSC portal.",
+          "value": "Have the details of one Photo ID Card - Aadhaar Card, Voter Card (EPIC), PAN Card, Passport, Driving License, School Photo ID, or any other Photo ID Card issued by the State/Central Government - and provide those details while filling up the Universal Registration Number (URN) Profile. The notice asks for the details of the card only; it does not ask you to upload a copy of the ID card with the application."
+        }
+      ],
+      "condition": null,
+      "documentKey": "photo-id-details",
+      "fulfillment": "OFFICIAL_PORTAL",
+      "instructions": "Have the details of one Photo ID Card - Aadhaar Card, Voter Card (EPIC), PAN Card, Passport, Driving License, School Photo ID, or any other Photo ID Card issued by the State/Central Government - and provide those details while filling up the Universal Registration Number (URN) Profile. The notice asks for the details of the card only; it does not ask you to upload a copy of the ID card with the application. Carry the same Photo ID Card while appearing for the Examination/SSB.",
+      "label": "Enter details of one photo ID card in the Universal Registration (URN) Profile",
+      "requiredness": "REQUIRED"
+    }
+  ],
+  "scope": {
+    "cycleKey": "2027",
+    "examSlug": "upsc-nda",
+    "sessionKey": "nda-1",
+    "stageKey": "online-application"
+  }
+}

@@ -1,0 +1,979 @@
+{
+  "evidence": [
+    {
+      "editionOrCorrigendum": "CRP RRBs XV, notification dated 01.09.2026 (Revised PDF); corrigenda dated 09.09.2026, 15.09.2026 and 25.09.2026 update vacancies only (all other terms unchanged), corrigendum dated 21.09.2026 extends registration to 27.09.2026 (all other terms unchanged) — no corrigendum touches upload rules",
+      "excerpt": "Reviewed source summary: Candidates have to upload: Photograph, Signature, Left thumb impression, A hand written declaration, SSC/SSLC/10th Standard or Equivalent Certificate, Certificate / UDID card as mentioned in Clause J (ix) for eligible candidates, Certificate as mentioned in Clause J (x) for eligible candidates, and will also be required to capture and upload their photograph through webcam or mobile phone during registration process, as per the specifications given in Annexure III.",
+      "key": "how-to-apply-upload-list",
+      "locator": "Clause M, Procedure for applying online, item (3), printed p. 32",
+      "supports": [
+        {
+          "documentKey": "photo",
+          "field": "requiredness",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "live-photo",
+          "field": "requiredness",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "live-photo",
+          "field": "fulfillment",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "signature",
+          "field": "requiredness",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "thumb-impression",
+          "field": "requiredness",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "handwritten-declaration",
+          "field": "requiredness",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "class10-certificate",
+          "field": "requiredness",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "disability-certificate-udid",
+          "field": "requiredness",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "disability-certificate-udid",
+          "field": "condition",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "specified-disability-certificate",
+          "field": "requiredness",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "specified-disability-certificate",
+          "field": "condition",
+          "stance": "SUPPORTS"
+        }
+      ],
+      "title": "IBPS Detailed Notification CRP RRBs XV",
+      "url": "https://www.ibps.in/wp-content/uploads/CRP-RRBs-XV-notification_Revised.pdf#page=33"
+    },
+    {
+      "editionOrCorrigendum": "CRP RRBs XV, notification dated 01.09.2026 (Revised PDF)",
+      "excerpt": "Reviewed source summary: Photograph Image (4.5cm × 3.5cm). Photograph must be a recent passport style colour picture, in colour, taken against a light-coloured, preferably white, background. Dimensions 200 x 230 pixels (preferred). Size of file should be between 20kb–50 kb.",
+      "key": "photo-source",
+      "locator": "Annexure III, Photograph Image, printed p. 56",
+      "supports": [
+        {
+          "documentKey": "photo",
+          "field": "requiredness",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "photo",
+          "field": "fulfillment",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "photo",
+          "field": "instructions",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "size",
+          "documentKey": "photo",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "width",
+          "documentKey": "photo",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "height",
+          "documentKey": "photo",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "document-review",
+          "documentKey": "photo",
+          "stance": "SUPPORTS"
+        }
+      ],
+      "title": "IBPS Detailed Notification CRP RRBs XV",
+      "url": "https://www.ibps.in/wp-content/uploads/CRP-RRBs-XV-notification_Revised.pdf#page=57"
+    },
+    {
+      "editionOrCorrigendum": "CRP RRBs XV, notification dated 01.09.2026 (Revised PDF)",
+      "excerpt": "Reviewed source summary: In addition to the photograph, candidates will also be required to capture and upload their photograph either by using webcam or their mobile phone; the picture is auto uploaded in the application form. Do's and Don'ts of Photo Capture are printed (light coloured, preferably white background, adequate light, look straight, no coloured glasses/sunglasses/cap). No format, size or dimension is printed for the live photograph.",
+      "key": "live-photo-source",
+      "locator": "Annexure III, Photograph Capture, printed p. 56",
+      "supports": [
+        {
+          "documentKey": "live-photo",
+          "field": "requiredness",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "live-photo",
+          "field": "fulfillment",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "live-photo",
+          "field": "instructions",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "portal-action",
+          "documentKey": "live-photo",
+          "stance": "SUPPORTS"
+        }
+      ],
+      "title": "IBPS Detailed Notification CRP RRBs XV",
+      "url": "https://www.ibps.in/wp-content/uploads/CRP-RRBs-XV-notification_Revised.pdf#page=57"
+    },
+    {
+      "editionOrCorrigendum": "CRP RRBs XV, notification dated 01.09.2026 (Revised PDF)",
+      "excerpt": "Reviewed source summary: The applicant has to sign on white paper with Black Ink pen. Dimensions 140 x 60 pixels (preferred). Size of file should be between 10kb – 20kb. Signature (NOT IN CAPITAL LETTERS) uploaded should be of appropriate size and clearly visible.",
+      "key": "signature-source",
+      "locator": "Annexure III, Signature, printed p. 57",
+      "supports": [
+        {
+          "documentKey": "signature",
+          "field": "requiredness",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "signature",
+          "field": "fulfillment",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "signature",
+          "field": "instructions",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "size",
+          "documentKey": "signature",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "width",
+          "documentKey": "signature",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "height",
+          "documentKey": "signature",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "document-review",
+          "documentKey": "signature",
+          "stance": "SUPPORTS"
+        }
+      ],
+      "title": "IBPS Detailed Notification CRP RRBs XV",
+      "url": "https://www.ibps.in/wp-content/uploads/CRP-RRBs-XV-notification_Revised.pdf#page=58"
+    },
+    {
+      "editionOrCorrigendum": "CRP RRBs XV, notification dated 01.09.2026 (Revised PDF)",
+      "excerpt": "Reviewed source summary: The applicant has to put his left thumb impression on a white paper with black or blue ink. File type: jpg / jpeg. Dimensions: 240 x 240 pixels in 200 DPI (Preferred for required quality) i.e. 3 cm * 3 cm (Width * Height). File Size: 20 KB – 50 KB. Fallback impressions (right thumb, fingers, left toe) are specified where the left thumb is unavailable.",
+      "key": "thumb-impression-source",
+      "locator": "Annexure III, Left Thumb Impression, printed p. 57",
+      "supports": [
+        {
+          "documentKey": "thumb-impression",
+          "field": "requiredness",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "thumb-impression",
+          "field": "fulfillment",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "thumb-impression",
+          "field": "instructions",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "format",
+          "documentKey": "thumb-impression",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "size",
+          "documentKey": "thumb-impression",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "width",
+          "documentKey": "thumb-impression",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "height",
+          "documentKey": "thumb-impression",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "document-review",
+          "documentKey": "thumb-impression",
+          "stance": "SUPPORTS"
+        }
+      ],
+      "title": "IBPS Detailed Notification CRP RRBs XV",
+      "url": "https://www.ibps.in/wp-content/uploads/CRP-RRBs-XV-notification_Revised.pdf#page=58"
+    },
+    {
+      "editionOrCorrigendum": "CRP RRBs XV, notification dated 01.09.2026 (Revised PDF)",
+      "excerpt": "Reviewed source summary: The applicant has to write the declaration in English only clearly on a white paper with black ink. File type: jpg / jpeg. Dimensions: 800 x 400 pixels in 200 DPI (Preferred for required quality) i.e. 10 cm * 5 cm (Width * Height). File Size: 50 KB – 100 KB. The declaration must be in the candidate's own hand writing and in English only, and the text should NOT BE IN CAPITAL LETTERS; the prescribed declaration text follows in the notification, ending 'I will submit the supporting documents as and when required.'",
+      "key": "handwritten-declaration-source",
+      "locator": "Annexure III, Hand-written declaration Image, printed p. 57",
+      "supports": [
+        {
+          "documentKey": "handwritten-declaration",
+          "field": "requiredness",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "handwritten-declaration",
+          "field": "fulfillment",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "handwritten-declaration",
+          "field": "instructions",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "format",
+          "documentKey": "handwritten-declaration",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "size",
+          "documentKey": "handwritten-declaration",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "width",
+          "documentKey": "handwritten-declaration",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "height",
+          "documentKey": "handwritten-declaration",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "document-review",
+          "documentKey": "handwritten-declaration",
+          "stance": "SUPPORTS"
+        }
+      ],
+      "title": "IBPS Detailed Notification CRP RRBs XV",
+      "url": "https://www.ibps.in/wp-content/uploads/CRP-RRBs-XV-notification_Revised.pdf#page=58"
+    },
+    {
+      "editionOrCorrigendum": "CRP RRBs XV, notification dated 01.09.2026 (Revised PDF)",
+      "excerpt": "Reviewed source summary: Document must be in PDF format. Page size of the document to be A4. Size of the file should not be exceeding 500 KB. Documents uploaded should be clear and readable. No minimum file size is printed. This single specification block covers the SSC/SSLC/10th certificate and both Clause J (ix) and Clause J (x) certificates.",
+      "key": "certificate-specs-source",
+      "locator": "Annexure III, SSC/ SSLC/ 10th Standard or Equivalent Certificate, Certificate / UDID card as mentioned in Clause J (ix) and Certificate as mentioned in Clause J (x), printed p. 58",
+      "supports": [
+        {
+          "documentKey": "class10-certificate",
+          "field": "requiredness",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "class10-certificate",
+          "field": "fulfillment",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "class10-certificate",
+          "field": "instructions",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "format",
+          "documentKey": "class10-certificate",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "size",
+          "documentKey": "class10-certificate",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "document-review",
+          "documentKey": "class10-certificate",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "disability-certificate-udid",
+          "field": "fulfillment",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "disability-certificate-udid",
+          "field": "instructions",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "format",
+          "documentKey": "disability-certificate-udid",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "size",
+          "documentKey": "disability-certificate-udid",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "document-review",
+          "documentKey": "disability-certificate-udid",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "specified-disability-certificate",
+          "field": "fulfillment",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "specified-disability-certificate",
+          "field": "instructions",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "format",
+          "documentKey": "specified-disability-certificate",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "size",
+          "documentKey": "specified-disability-certificate",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "document-review",
+          "documentKey": "specified-disability-certificate",
+          "stance": "SUPPORTS"
+        }
+      ],
+      "title": "IBPS Detailed Notification CRP RRBs XV",
+      "url": "https://www.ibps.in/wp-content/uploads/CRP-RRBs-XV-notification_Revised.pdf#page=59"
+    },
+    {
+      "editionOrCorrigendum": "CRP RRBs XV, notification dated 01.09.2026 (Revised PDF)",
+      "excerpt": "Reviewed source summary: (ix) Valid Disability certificate / UDID CARD in prescribed format issued by the District Medical Board in case of Persons with Benchmark Disability category. (x) Certificate in case of persons with disability covered under the definition of Section 2 (s) of the RPwD Act, 2016 and having difficulty in writing, to the effect that person concerned has limitation to write and that scribe is essential to write examination on his/her behalf from competent medical authority of a Government healthcare institution as per proforma attached as Appendix I.",
+      "key": "clause-j-ix-x-source",
+      "locator": "Clause J, List of Documents, items (ix) and (x), printed p. 25",
+      "supports": [
+        {
+          "documentKey": "disability-certificate-udid",
+          "field": "requiredness",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "disability-certificate-udid",
+          "field": "instructions",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "disability-certificate-udid",
+          "field": "condition",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "specified-disability-certificate",
+          "field": "requiredness",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "specified-disability-certificate",
+          "field": "instructions",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "specified-disability-certificate",
+          "field": "condition",
+          "stance": "SUPPORTS"
+        }
+      ],
+      "title": "IBPS Detailed Notification CRP RRBs XV",
+      "url": "https://www.ibps.in/wp-content/uploads/CRP-RRBs-XV-notification_Revised.pdf#page=26"
+    },
+    {
+      "editionOrCorrigendum": "CRP RRBs XV, notification dated 01.09.2026 (Revised PDF)",
+      "excerpt": "Reviewed source summary: Set the scanner resolution to a minimum of 200 dpi and Colour to True Colour. The image file should be JPG or JPEG format. This general statement is the only format specification printed for the photograph and signature sections, which do not restate a file type.",
+      "key": "scanning-guidelines",
+      "locator": "Annexure III, Scanning the documents, printed p. 58",
+      "supports": [
+        {
+          "checkKey": "format",
+          "documentKey": "photo",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "format",
+          "documentKey": "signature",
+          "stance": "SUPPORTS"
+        }
+      ],
+      "title": "IBPS Detailed Notification CRP RRBs XV",
+      "url": "https://www.ibps.in/wp-content/uploads/CRP-RRBs-XV-notification_Revised.pdf#page=59"
+    }
+  ],
+  "issues": [
+    {
+      "affected": [
+        {
+          "checkKey": "size",
+          "documentKey": "photo"
+        },
+        {
+          "checkKey": "size",
+          "documentKey": "signature"
+        },
+        {
+          "checkKey": "size",
+          "documentKey": "thumb-impression"
+        },
+        {
+          "checkKey": "size",
+          "documentKey": "handwritten-declaration"
+        },
+        {
+          "checkKey": "size",
+          "documentKey": "class10-certificate"
+        },
+        {
+          "checkKey": "size",
+          "documentKey": "disability-certificate-udid"
+        },
+        {
+          "checkKey": "size",
+          "documentKey": "specified-disability-certificate"
+        }
+      ],
+      "category": "AMBIGUOUS_CONSTRAINT",
+      "disposition": "DISCLOSE_UNRESOLVED",
+      "evidenceKeys": [
+        "photo-source",
+        "signature-source",
+        "thumb-impression-source",
+        "handwritten-declaration-source",
+        "certificate-specs-source"
+      ],
+      "issueKey": "ibps-size-semantics",
+      "privateRationale": "Printed ranges use kb/KB without defining the byte multiplier, endpoint inclusion or rounding, so exact accepted bytes cannot be established from the notification.",
+      "publicExplanation": "IBPS's published ranges are guidance. The Toolkit cannot verify the exact file-size limits."
+    },
+    {
+      "affected": [
+        {
+          "checkKey": "width",
+          "documentKey": "photo"
+        },
+        {
+          "checkKey": "height",
+          "documentKey": "photo"
+        },
+        {
+          "checkKey": "width",
+          "documentKey": "signature"
+        },
+        {
+          "checkKey": "height",
+          "documentKey": "signature"
+        },
+        {
+          "checkKey": "width",
+          "documentKey": "thumb-impression"
+        },
+        {
+          "checkKey": "height",
+          "documentKey": "thumb-impression"
+        },
+        {
+          "checkKey": "width",
+          "documentKey": "handwritten-declaration"
+        },
+        {
+          "checkKey": "height",
+          "documentKey": "handwritten-declaration"
+        }
+      ],
+      "category": "AMBIGUOUS_CONSTRAINT",
+      "disposition": "DISCLOSE_UNRESOLVED",
+      "evidenceKeys": [
+        "photo-source",
+        "signature-source",
+        "thumb-impression-source",
+        "handwritten-declaration-source"
+      ],
+      "issueKey": "ibps-dimensions-preferred",
+      "privateRationale": "Every printed pixel dimension is labelled '(preferred)'; the notification does not state whether files with different dimensions are rejected, so the dimensions cannot be treated as exact verified limits.",
+      "publicExplanation": "IBPS prints its pixel dimensions as preferred values. The Toolkit cannot verify that other dimensions are rejected."
+    }
+  ],
+  "rules": [
+    {
+      "checks": [
+        {
+          "checkKey": "format",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "photo-source",
+            "scanning-guidelines"
+          ],
+          "field": "FORMAT",
+          "kind": "MACHINE",
+          "sourceValueText": "JPG/JPEG",
+          "value": [
+            "image/jpeg"
+          ]
+        },
+        {
+          "checkKey": "size",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "photo-source"
+          ],
+          "field": "FILE_BYTES",
+          "kind": "UNRESOLVED",
+          "sourceValueText": "20kb–50 kb",
+          "value": null
+        },
+        {
+          "checkKey": "width",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "photo-source"
+          ],
+          "field": "WIDTH_PX",
+          "kind": "UNRESOLVED",
+          "sourceValueText": "200 pixels (preferred)",
+          "value": null
+        },
+        {
+          "checkKey": "height",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "photo-source"
+          ],
+          "field": "HEIGHT_PX",
+          "kind": "UNRESOLVED",
+          "sourceValueText": "230 pixels (preferred)",
+          "value": null
+        },
+        {
+          "checkKey": "document-review",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "photo-source"
+          ],
+          "field": "TEXT",
+          "kind": "APPLICANT_CONFIRMATION",
+          "sourceValueText": "Correct, legible document",
+          "value": "Confirm the photograph is recent, in colour, clearly visible and meets the appearance instructions."
+        }
+      ],
+      "condition": null,
+      "documentKey": "photo",
+      "fulfillment": "TOOLKIT",
+      "instructions": "Use a recent passport style colour photograph (4.5cm × 3.5cm), taken against a light-coloured, preferably white, background. Look straight at the camera with a relaxed face. Caps, hats and dark glasses are not acceptable; religious headwear is allowed but must not cover your face.",
+      "label": "Scanned photograph",
+      "requiredness": "REQUIRED"
+    },
+    {
+      "checks": [
+        {
+          "checkKey": "portal-action",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "live-photo-source",
+            "how-to-apply-upload-list"
+          ],
+          "field": "INSTRUCTION",
+          "kind": "PORTAL",
+          "sourceValueText": "Complete on the official IBPS portal.",
+          "value": "Capture and upload your live photograph through webcam or mobile phone during registration on the official IBPS application portal. This is separate from the scanned photograph."
+        }
+      ],
+      "condition": null,
+      "documentKey": "live-photo",
+      "fulfillment": "OFFICIAL_PORTAL",
+      "instructions": "During registration, capture and upload your photograph through a webcam or mobile phone on the official IBPS application portal, using the Capture Photo option or the QR-code scan option. Ensure the photo is captured against a light coloured, preferably white background with adequate light, look straight at the webcam/camera, and do not wear coloured glasses, sunglasses or a cap. This is separate from the scanned photograph. IBPS prints no file format, size or pixel dimensions for the live photograph.",
+      "label": "Capture your live photograph on the IBPS application portal",
+      "requiredness": "REQUIRED"
+    },
+    {
+      "checks": [
+        {
+          "checkKey": "format",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "signature-source",
+            "scanning-guidelines"
+          ],
+          "field": "FORMAT",
+          "kind": "MACHINE",
+          "sourceValueText": "JPG/JPEG",
+          "value": [
+            "image/jpeg"
+          ]
+        },
+        {
+          "checkKey": "size",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "signature-source"
+          ],
+          "field": "FILE_BYTES",
+          "kind": "UNRESOLVED",
+          "sourceValueText": "10kb – 20kb",
+          "value": null
+        },
+        {
+          "checkKey": "width",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "signature-source"
+          ],
+          "field": "WIDTH_PX",
+          "kind": "UNRESOLVED",
+          "sourceValueText": "140 pixels (preferred)",
+          "value": null
+        },
+        {
+          "checkKey": "height",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "signature-source"
+          ],
+          "field": "HEIGHT_PX",
+          "kind": "UNRESOLVED",
+          "sourceValueText": "60 pixels (preferred)",
+          "value": null
+        },
+        {
+          "checkKey": "document-review",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "signature-source"
+          ],
+          "field": "TEXT",
+          "kind": "APPLICANT_CONFIRMATION",
+          "sourceValueText": "Correct, legible document",
+          "value": "Confirm this is your own legible signature, not in capital letters."
+        }
+      ],
+      "condition": null,
+      "documentKey": "signature",
+      "fulfillment": "TOOLKIT",
+      "instructions": "Sign on white paper with a black ink pen. A signature in CAPITAL LETTERS will not be accepted. The signature must be yours and clearly visible.",
+      "label": "Scanned signature",
+      "requiredness": "REQUIRED"
+    },
+    {
+      "checks": [
+        {
+          "checkKey": "format",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "thumb-impression-source"
+          ],
+          "field": "FORMAT",
+          "kind": "MACHINE",
+          "sourceValueText": "jpg / jpeg",
+          "value": [
+            "image/jpeg"
+          ]
+        },
+        {
+          "checkKey": "size",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "thumb-impression-source"
+          ],
+          "field": "FILE_BYTES",
+          "kind": "UNRESOLVED",
+          "sourceValueText": "20 KB – 50 KB",
+          "value": null
+        },
+        {
+          "checkKey": "width",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "thumb-impression-source"
+          ],
+          "field": "WIDTH_PX",
+          "kind": "UNRESOLVED",
+          "sourceValueText": "240 pixels (preferred)",
+          "value": null
+        },
+        {
+          "checkKey": "height",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "thumb-impression-source"
+          ],
+          "field": "HEIGHT_PX",
+          "kind": "UNRESOLVED",
+          "sourceValueText": "240 pixels (preferred)",
+          "value": null
+        },
+        {
+          "checkKey": "document-review",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "thumb-impression-source"
+          ],
+          "field": "TEXT",
+          "kind": "APPLICANT_CONFIRMATION",
+          "sourceValueText": "Correct, legible document",
+          "value": "Confirm this is your own left thumb impression (or the permitted alternative) and is clearly visible."
+        }
+      ],
+      "condition": null,
+      "documentKey": "thumb-impression",
+      "fulfillment": "TOOLKIT",
+      "instructions": "Put your left thumb impression on white paper with black or blue ink. Printed size guidance: 240 x 240 pixels in 200 DPI (preferred), i.e. 3 cm x 3 cm (width x height). If you do not have a left thumb, use your right thumb; if both thumbs are missing, use a finger of the left hand starting from the forefinger, then a finger of the right hand, then the left toe. Where the left thumb impression is not uploaded, specify the name of the finger and the left/right hand or toe in the uploaded document.",
+      "label": "Left thumb impression",
+      "requiredness": "REQUIRED"
+    },
+    {
+      "checks": [
+        {
+          "checkKey": "format",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "handwritten-declaration-source"
+          ],
+          "field": "FORMAT",
+          "kind": "MACHINE",
+          "sourceValueText": "jpg / jpeg",
+          "value": [
+            "image/jpeg"
+          ]
+        },
+        {
+          "checkKey": "size",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "handwritten-declaration-source"
+          ],
+          "field": "FILE_BYTES",
+          "kind": "UNRESOLVED",
+          "sourceValueText": "50 KB – 100 KB",
+          "value": null
+        },
+        {
+          "checkKey": "width",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "handwritten-declaration-source"
+          ],
+          "field": "WIDTH_PX",
+          "kind": "UNRESOLVED",
+          "sourceValueText": "800 pixels (preferred)",
+          "value": null
+        },
+        {
+          "checkKey": "height",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "handwritten-declaration-source"
+          ],
+          "field": "HEIGHT_PX",
+          "kind": "UNRESOLVED",
+          "sourceValueText": "400 pixels (preferred)",
+          "value": null
+        },
+        {
+          "checkKey": "document-review",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "handwritten-declaration-source"
+          ],
+          "field": "TEXT",
+          "kind": "APPLICANT_CONFIRMATION",
+          "sourceValueText": "Correct, legible document",
+          "value": "Confirm the declaration is in your own handwriting, in English, and not in capital letters."
+        }
+      ],
+      "condition": null,
+      "documentKey": "handwritten-declaration",
+      "fulfillment": "TOOLKIT",
+      "instructions": "Write the declaration in English, in your own handwriting, clearly on white paper with black ink. The text must NOT be in capital letters; a declaration written by anybody else, or in any other language, makes the application invalid. Printed size guidance: 800 x 400 pixels in 200 DPI (preferred), i.e. 10 cm x 5 cm (width x height). The prescribed text is: I, (name of the candidate), hereby declare that all the information submitted by me in the application form is correct, true and valid. I will submit the supporting documents as and when required. Candidates who cannot write may get the text typed and put their left hand thumb impression (if not able to sign also) below the typed declaration.",
+      "label": "Hand-written declaration",
+      "requiredness": "REQUIRED"
+    },
+    {
+      "checks": [
+        {
+          "checkKey": "format",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "certificate-specs-source"
+          ],
+          "field": "FORMAT",
+          "kind": "MACHINE",
+          "sourceValueText": "PDF",
+          "value": [
+            "application/pdf"
+          ]
+        },
+        {
+          "checkKey": "size",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "certificate-specs-source"
+          ],
+          "field": "FILE_BYTES",
+          "kind": "UNRESOLVED",
+          "sourceValueText": "not exceeding 500 KB",
+          "value": null
+        },
+        {
+          "checkKey": "document-review",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "certificate-specs-source"
+          ],
+          "field": "TEXT",
+          "kind": "APPLICANT_CONFIRMATION",
+          "sourceValueText": "Correct, legible document",
+          "value": "Confirm this PDF is your SSC/ SSLC/ 10th standard or equivalent certificate and is clear and readable."
+        }
+      ],
+      "condition": null,
+      "documentKey": "class10-certificate",
+      "fulfillment": "EXTERNAL_FILE",
+      "instructions": "Upload your SSC/ SSLC/ 10th standard or equivalent certificate as a PDF on A4 page size. The file size should not exceed 500 KB. IBPS prints no minimum file size for this document. Ensure the uploaded document is clear and readable.",
+      "label": "SSC/ SSLC/ 10th standard or equivalent certificate",
+      "requiredness": "REQUIRED"
+    },
+    {
+      "checks": [
+        {
+          "checkKey": "format",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "certificate-specs-source",
+            "clause-j-ix-x-source"
+          ],
+          "field": "FORMAT",
+          "kind": "MACHINE",
+          "sourceValueText": "PDF",
+          "value": [
+            "application/pdf"
+          ]
+        },
+        {
+          "checkKey": "size",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "certificate-specs-source"
+          ],
+          "field": "FILE_BYTES",
+          "kind": "UNRESOLVED",
+          "sourceValueText": "not exceeding 500 KB",
+          "value": null
+        },
+        {
+          "checkKey": "document-review",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "certificate-specs-source",
+            "clause-j-ix-x-source"
+          ],
+          "field": "TEXT",
+          "kind": "APPLICANT_CONFIRMATION",
+          "sourceValueText": "Correct, legible document",
+          "value": "Confirm this PDF is the Clause J (ix) disability certificate / UDID card applicable to you and is clear and readable."
+        }
+      ],
+      "condition": {
+        "operator": "EQ",
+        "questionKey": "disability-certificate-udid-applies",
+        "value": true
+      },
+      "documentKey": "disability-certificate-udid",
+      "fulfillment": "EXTERNAL_FILE",
+      "instructions": "Upload only if eligible/applicable: the Certificate / UDID card as mentioned in Clause J (ix) — a valid Disability certificate / UDID CARD in prescribed format issued by the District Medical Board in case of Persons with Benchmark Disability category. Annexure III gives this document the same upload specifications as the SSC/ SSLC/ 10th certificate: PDF format, A4 page size, file size not exceeding 500 KB.",
+      "label": "Certificate / UDID card as mentioned in Clause J (ix) — Persons with Benchmark Disability",
+      "requiredness": "CONDITIONAL"
+    },
+    {
+      "checks": [
+        {
+          "checkKey": "format",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "certificate-specs-source",
+            "clause-j-ix-x-source"
+          ],
+          "field": "FORMAT",
+          "kind": "MACHINE",
+          "sourceValueText": "PDF",
+          "value": [
+            "application/pdf"
+          ]
+        },
+        {
+          "checkKey": "size",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "certificate-specs-source"
+          ],
+          "field": "FILE_BYTES",
+          "kind": "UNRESOLVED",
+          "sourceValueText": "not exceeding 500 KB",
+          "value": null
+        },
+        {
+          "checkKey": "document-review",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "certificate-specs-source",
+            "clause-j-ix-x-source"
+          ],
+          "field": "TEXT",
+          "kind": "APPLICANT_CONFIRMATION",
+          "sourceValueText": "Correct, legible document",
+          "value": "Confirm this PDF is the Clause J (x) certificate applicable to you and is clear and readable."
+        }
+      ],
+      "condition": {
+        "operator": "EQ",
+        "questionKey": "specified-disability-certificate-applies",
+        "value": true
+      },
+      "documentKey": "specified-disability-certificate",
+      "fulfillment": "EXTERNAL_FILE",
+      "instructions": "Upload only if eligible/applicable: the Certificate as mentioned in Clause J (x) — certificate in case of persons with disability covered under the definition of Section 2 (s) of the RPwD Act, 2016 and having difficulty in writing, to the effect that the person concerned has limitation to write and that scribe is essential to write examination on his/her behalf, from competent medical authority of a Government healthcare institution as per proforma attached as Appendix I. Annexure III gives this certificate the same upload specifications as the SSC/ SSLC/ 10th certificate: PDF format, A4 page size, file size not exceeding 500 KB.",
+      "label": "Certificate as mentioned in Clause J (x) — specified disability (difficulty in writing)",
+      "requiredness": "CONDITIONAL"
+    }
+  ],
+  "scope": {
+    "cycleKey": "crp-rrbs-xv",
+    "examSlug": "ibps-rrb-clerk",
+    "sessionKey": "2026",
+    "stageKey": "online-application"
+  }
+}

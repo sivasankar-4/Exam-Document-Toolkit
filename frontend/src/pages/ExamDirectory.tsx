@@ -60,6 +60,60 @@ export const PENDING_CATEGORY_EXAMS: Readonly<Record<string, ReadonlyArray<{ lab
       detail: 'The official notification has not been published yet, so there are no verified requirements to show. Requirements will appear here once the official notification is published and verified.',
     },
   ],
+  upsc: [
+    {
+      label: 'CISF AC (Exe) LDCE 2027',
+      detail: 'The official notification could not be verified from the official UPSC website yet, so there are no verified requirements to show. Requirements will appear here once the official notification is verified.',
+    },
+    {
+      label: 'Civil Services Examination 2027',
+      detail: 'The official notification has not been published yet, so there are no verified requirements to show. The UPSC calendar schedules the notification for 12 January 2027. Requirements will appear here once the official notification is published and verified.',
+    },
+    {
+      label: 'Indian Forest Service 2027',
+      detail: 'The official notification has not been published yet, so there are no verified requirements to show. It is published with the Civil Services Examination notification, scheduled for 12 January 2027. Requirements will appear here once the official notification is published and verified.',
+    },
+    {
+      label: 'IES / ISS 2027',
+      detail: 'The official notification has not been published yet, so there are no verified requirements to show. The UPSC calendar schedules the notification for 10 February 2027. Requirements will appear here once the official notification is published and verified.',
+    },
+    {
+      label: 'Combined Medical Services 2027',
+      detail: 'The official notification has not been published yet, so there are no verified requirements to show. The UPSC calendar schedules the notification for 3 March 2027. Requirements will appear here once the official notification is published and verified.',
+    },
+    {
+      label: 'CDS (II) 2027',
+      detail: 'The official notification has not been published yet, so there are no verified requirements to show. The UPSC calendar schedules the notification for 12 May 2027. Requirements will appear here once the official notification is published and verified.',
+    },
+  ],
+  railways: [
+    {
+      label: 'RRB NTPC',
+      detail: 'The official notification could not be verified from an official RRB website yet, so there are no verified requirements to show. Requirements will appear here once the official notification is verified.',
+    },
+    {
+      label: 'RRB Group D (Level 1)',
+      detail: 'The official notification could not be verified from an official RRB website yet, so there are no verified requirements to show. Requirements will appear here once the official notification is verified.',
+    },
+    {
+      label: 'RRB Junior Engineer',
+      detail: 'The official notification could not be verified from an official RRB website yet, so there are no verified requirements to show. Requirements will appear here once the official notification is verified.',
+    },
+    {
+      label: 'RRB CEN 09/2026 (Isolated Categories)',
+      detail: 'The official notification could not be verified from an official RRB website yet, so there are no verified requirements to show. Requirements will appear here once the official notification is verified.',
+    },
+  ],
+  banking: [
+    {
+      label: 'RBI Assistant',
+      detail: 'The official notification could not be verified from the official RBI website yet, so there are no verified requirements to show. Requirements will appear here once the official notification is verified.',
+    },
+    {
+      label: 'RBI Grade B',
+      detail: 'The official notification could not be verified from the official RBI website yet, so there are no verified requirements to show. Requirements will appear here once the official notification is verified.',
+    },
+  ],
 };
 
 // This directory never fetches notification-backed data or claims an exam is supported.

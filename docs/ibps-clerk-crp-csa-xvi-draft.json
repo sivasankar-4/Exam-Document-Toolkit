@@ -1,0 +1,881 @@
+{
+  "evidence": [
+    {
+      "editionOrCorrigendum": "Detailed Notification dated 01.08.2026; Corrigendum dated 29.09.2026 updates Annexure I vacancies only and states all other terms & conditions remain unchanged — no upload-rule change",
+      "excerpt": "Reviewed source summary: Candidates are required to upload their Photograph, Signature, Left Thumb Impression, a hand written declaration, Certificate as mentioned in Clause K (ix) - (if applicable), and SSC/ SSLC/ 10th Standard or Equivalent Certificate, as per Annexure IV; candidates will also be required to capture and upload their photograph through webcam or mobile phone during registration process. Online Registration 01.8.2026 to 21.08.2026.",
+      "key": "how-to-apply-uploads",
+      "locator": "Clause M. How to Apply, item (3), printed pp. 24-25",
+      "supports": [
+        {
+          "documentKey": "photo",
+          "field": "requiredness",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "signature",
+          "field": "requiredness",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "thumb-impression",
+          "field": "requiredness",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "handwritten-declaration",
+          "field": "requiredness",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "class10-certificate",
+          "field": "requiredness",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "clause-k-ix-certificate",
+          "field": "requiredness",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "clause-k-ix-certificate",
+          "field": "condition",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "live-photo",
+          "field": "requiredness",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "live-photo",
+          "field": "fulfillment",
+          "stance": "SUPPORTS"
+        }
+      ],
+      "title": "IBPS Notification CRP CSA-XVI — Common Recruitment Process for Recruitment of Customer Service Associates (CSA) in Participating Public Sector Banks (Vacancies of 2027-28)",
+      "url": "https://www.ibps.in/wp-content/uploads/Notification_CRP_CSA_XVI-Final.pdf#page=27"
+    },
+    {
+      "editionOrCorrigendum": "Detailed Notification dated 01.08.2026; Corrigendum dated 29.09.2026 updates Annexure I vacancies only, other terms unchanged",
+      "excerpt": "Reviewed source summary: Photograph Image: (4.5cm × 3.5cm); recent passport style colour picture against a light-coloured, preferably white, background. Dimensions 200 x 230 pixels (preferred). Size of file should be between 20kb–50 kb; ensure the size of the scanned image is not more than 50kb.",
+      "key": "annexure-iv-photograph",
+      "locator": "Annexure IV, Photograph Image, printed p. 52",
+      "supports": [
+        {
+          "documentKey": "photo",
+          "field": "instructions",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "size",
+          "documentKey": "photo",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "width",
+          "documentKey": "photo",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "height",
+          "documentKey": "photo",
+          "stance": "SUPPORTS"
+        }
+      ],
+      "title": "IBPS Notification CRP CSA-XVI — Annexure IV: Guidelines for scanning and Upload of Documents",
+      "url": "https://www.ibps.in/wp-content/uploads/Notification_CRP_CSA_XVI-Final.pdf#page=55"
+    },
+    {
+      "editionOrCorrigendum": "Detailed Notification dated 01.08.2026; Corrigendum dated 29.09.2026 updates Annexure I vacancies only, other terms unchanged",
+      "excerpt": "Reviewed source summary: In addition to the scanned photograph, candidates will also be required to capture and upload their live photograph either by using webcam or mobile phone; Capture Photo activates the webcam and the picture is auto uploaded, and Click here to Scan uses a mobile phone QR code and the selected picture is auto uploaded. Capture do's and don'ts cover light preferably white background, adequate light, looking straight at the camera, passport size, and no coloured glasses/sunglasses/cap, shadow, mask, distortion or blur. No format, size, pixels or DPI are printed for the capture.",
+      "key": "annexure-iv-live-photo",
+      "locator": "Annexure IV, Photograph Capture and Dos and Don'ts of Photo Capture, printed pp. 52-53",
+      "supports": [
+        {
+          "documentKey": "live-photo",
+          "field": "instructions",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "live-photo",
+          "field": "fulfillment",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "portal-action",
+          "documentKey": "live-photo",
+          "stance": "SUPPORTS"
+        }
+      ],
+      "title": "IBPS Notification CRP CSA-XVI — Annexure IV: Guidelines for scanning and Upload of Documents",
+      "url": "https://www.ibps.in/wp-content/uploads/Notification_CRP_CSA_XVI-Final.pdf#page=55"
+    },
+    {
+      "editionOrCorrigendum": "Detailed Notification dated 01.08.2026; Corrigendum dated 29.09.2026 updates Annexure I vacancies only, other terms unchanged",
+      "excerpt": "Reviewed source summary: The applicant has to sign on white paper with Black Ink pen. Dimensions 140 x 60 pixels (preferred); size of file should be between 10kb – 20kb; ensure the size of the scanned image is not more than 20kb; Signature (Not in CAPITAL LETTERS) uploaded should be of appropriate size and clearly visible.",
+      "key": "annexure-iv-signature",
+      "locator": "Annexure IV, Signature, printed pp. 53-54",
+      "supports": [
+        {
+          "documentKey": "signature",
+          "field": "instructions",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "size",
+          "documentKey": "signature",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "width",
+          "documentKey": "signature",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "height",
+          "documentKey": "signature",
+          "stance": "SUPPORTS"
+        }
+      ],
+      "title": "IBPS Notification CRP CSA-XVI — Annexure IV: Guidelines for scanning and Upload of Documents",
+      "url": "https://www.ibps.in/wp-content/uploads/Notification_CRP_CSA_XVI-Final.pdf#page=56"
+    },
+    {
+      "editionOrCorrigendum": "Detailed Notification dated 01.08.2026; Corrigendum dated 29.09.2026 updates Annexure I vacancies only, other terms unchanged",
+      "excerpt": "Reviewed source summary: Left thumb impression on white paper with black or blue ink. File type: jpg / jpeg; Dimensions: 240 x 240 pixels in 200 DPI (Preferred for required quality) i.e 3 cm * 3 cm (Width * Height); File Size: 20 KB – 50 KB. Fallback order if the left thumb is unavailable: right thumb, then a finger of the left hand starting from the forefinger, then a finger of the right hand starting from the forefinger, then left toe; the substitute finger, hand or toe must be specified in the uploaded document.",
+      "key": "annexure-iv-thumb-impression",
+      "locator": "Annexure IV, Left Thumb Impression, printed p. 53",
+      "supports": [
+        {
+          "documentKey": "thumb-impression",
+          "field": "instructions",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "format",
+          "documentKey": "thumb-impression",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "size",
+          "documentKey": "thumb-impression",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "width",
+          "documentKey": "thumb-impression",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "height",
+          "documentKey": "thumb-impression",
+          "stance": "SUPPORTS"
+        }
+      ],
+      "title": "IBPS Notification CRP CSA-XVI — Annexure IV: Guidelines for scanning and Upload of Documents",
+      "url": "https://www.ibps.in/wp-content/uploads/Notification_CRP_CSA_XVI-Final.pdf#page=56"
+    },
+    {
+      "editionOrCorrigendum": "Detailed Notification dated 01.08.2026; Corrigendum dated 29.09.2026 updates Annexure I vacancies only, other terms unchanged",
+      "excerpt": "Reviewed source summary: The applicant has to write the declaration in English only clearly on a white paper with black ink. File type: jpg / jpeg; Dimensions: 800 x 400 pixels in 200 DPI (Preferred for required quality) i.e. 10 cm * 5 cm (Width * Height); File Size: 50 KB – 100 KB. The declaration must be in the candidate's hand writing, in English only, NOT IN CAPITAL LETTERS, with the printed IBPS text beginning 'I,_______(Name of the candidate), hereby declare that all the information submitted by me in the application form is correct, true and valid.' Candidates who cannot write may get the text typed and put their left hand thumb impression (if not able to sign also) below the typed declaration.",
+      "key": "annexure-iv-declaration",
+      "locator": "Annexure IV, Hand-written declaration Image, printed pp. 53-54",
+      "supports": [
+        {
+          "documentKey": "handwritten-declaration",
+          "field": "instructions",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "format",
+          "documentKey": "handwritten-declaration",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "size",
+          "documentKey": "handwritten-declaration",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "width",
+          "documentKey": "handwritten-declaration",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "height",
+          "documentKey": "handwritten-declaration",
+          "stance": "SUPPORTS"
+        }
+      ],
+      "title": "IBPS Notification CRP CSA-XVI — Annexure IV: Guidelines for scanning and Upload of Documents",
+      "url": "https://www.ibps.in/wp-content/uploads/Notification_CRP_CSA_XVI-Final.pdf#page=56"
+    },
+    {
+      "editionOrCorrigendum": "Detailed Notification dated 01.08.2026; Corrigendum dated 29.09.2026 updates Annexure I vacancies only, other terms unchanged",
+      "excerpt": "Reviewed source summary: The hand written declaration has to be in the candidate's hand writing and in English only and should NOT BE IN CAPITAL LETTERS; if written by anybody else or in any other language the application will be considered invalid. Candidates who cannot write may get the text typed and put their left hand thumb impression (if not able to sign also) below the typed declaration and upload as per specifications.",
+      "key": "general-instructions-declaration",
+      "locator": "Clause N. General Instructions, item (23), printed p. 30",
+      "supports": [
+        {
+          "documentKey": "handwritten-declaration",
+          "field": "instructions",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "document-review",
+          "documentKey": "handwritten-declaration",
+          "stance": "SUPPORTS"
+        }
+      ],
+      "title": "IBPS Notification CRP CSA-XVI — General Instructions",
+      "url": "https://www.ibps.in/wp-content/uploads/Notification_CRP_CSA_XVI-Final.pdf#page=33"
+    },
+    {
+      "editionOrCorrigendum": "Detailed Notification dated 01.08.2026; Corrigendum dated 29.09.2026 updates Annexure I vacancies only, other terms unchanged",
+      "excerpt": "Reviewed source summary: Under one combined heading for both certificates: Document must be in PDF format; page size of the document to be A4; size of the file should not be exceeding 500 KB; a scanned document must be saved as PDF with size not more than 500 KB; documents uploaded must be clear and readable. No page count is printed.",
+      "key": "annexure-iv-certificates",
+      "locator": "Annexure IV, SSC/SSLC/10th standard or equivalent certificate and Certificate as mentioned in Clause K (ix), printed pp. 54-55",
+      "supports": [
+        {
+          "documentKey": "class10-certificate",
+          "field": "instructions",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "format",
+          "documentKey": "class10-certificate",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "size",
+          "documentKey": "class10-certificate",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "clause-k-ix-certificate",
+          "field": "instructions",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "format",
+          "documentKey": "clause-k-ix-certificate",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "size",
+          "documentKey": "clause-k-ix-certificate",
+          "stance": "SUPPORTS"
+        }
+      ],
+      "title": "IBPS Notification CRP CSA-XVI — Annexure IV: Guidelines for scanning and Upload of Documents",
+      "url": "https://www.ibps.in/wp-content/uploads/Notification_CRP_CSA_XVI-Final.pdf#page=57"
+    },
+    {
+      "editionOrCorrigendum": "Detailed Notification dated 01.08.2026; Corrigendum dated 29.09.2026 updates Annexure I vacancies only, other terms unchanged",
+      "excerpt": "Reviewed source summary: Item (ix) is the certificate for persons with specified disability covered under Section 2(s) of the RPwD Act, 2016 but not covered under Section 2(r), i.e. persons having less than 40% disability and having difficulty in writing, to the effect that the person has limitation to write and scribe is essential to write the examination on his/her behalf, from the competent medical authority of a Government healthcare institution as per the proforma attached as Appendix I.",
+      "key": "clause-k-ix-source",
+      "locator": "Clause K, list of documents item (ix), printed p. 21; Appendix I proforma, printed p. 70",
+      "supports": [
+        {
+          "documentKey": "clause-k-ix-certificate",
+          "field": "instructions",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "clause-k-ix-certificate",
+          "field": "condition",
+          "stance": "SUPPORTS"
+        }
+      ],
+      "title": "IBPS Notification CRP CSA-XVI — Clause K, Provisional Allotment, documents list item (ix) and Appendix I",
+      "url": "https://www.ibps.in/wp-content/uploads/Notification_CRP_CSA_XVI-Final.pdf#page=24"
+    },
+    {
+      "editionOrCorrigendum": "Detailed Notification dated 01.08.2026; Corrigendum dated 29.09.2026 updates Annexure I vacancies only, other terms unchanged",
+      "excerpt": "Reviewed source summary: Set the scanner resolution to a minimum of 200 dpi (dots per inch); set Colour to True Colour; file size as specified; crop to the edge of the document and then to the final size. The image file should be JPG or JPEG format. This general image-format statement is the only format statement covering the photograph and signature sections, which do not each print their own file type.",
+      "key": "annexure-iv-scanning",
+      "locator": "Annexure IV, Scanning the documents, printed pp. 54-55",
+      "supports": [
+        {
+          "checkKey": "format",
+          "documentKey": "photo",
+          "stance": "SUPPORTS"
+        },
+        {
+          "checkKey": "format",
+          "documentKey": "signature",
+          "stance": "SUPPORTS"
+        }
+      ],
+      "title": "IBPS Notification CRP CSA-XVI — Annexure IV: Guidelines for scanning and Upload of Documents",
+      "url": "https://www.ibps.in/wp-content/uploads/Notification_CRP_CSA_XVI-Final.pdf#page=57"
+    },
+    {
+      "editionOrCorrigendum": "Detailed Notification dated 01.08.2026; Corrigendum dated 29.09.2026 updates Annexure I vacancies only, other terms unchanged",
+      "excerpt": "Reviewed source summary: A recent, recognizable photograph (4.5cm × 3.5cm) should be uploaded; candidates will also be required to capture and upload their live photograph through webcam or mobile phone during registration process. The photograph, signature, left thumb impression, handwritten declaration and the Clause K(ix) / SSC/SSLC/10th certificates must not be smudged or blurred, or the application shall be rejected.",
+      "key": "general-instructions-photo",
+      "locator": "Clause N. General Instructions, items (21)-(22), printed p. 30",
+      "supports": [
+        {
+          "checkKey": "document-review",
+          "documentKey": "photo",
+          "stance": "SUPPORTS"
+        },
+        {
+          "documentKey": "live-photo",
+          "field": "requiredness",
+          "stance": "SUPPORTS"
+        }
+      ],
+      "title": "IBPS Notification CRP CSA-XVI — General Instructions",
+      "url": "https://www.ibps.in/wp-content/uploads/Notification_CRP_CSA_XVI-Final.pdf#page=33"
+    }
+  ],
+  "issues": [
+    {
+      "affected": [
+        {
+          "checkKey": "size",
+          "documentKey": "photo"
+        },
+        {
+          "checkKey": "size",
+          "documentKey": "signature"
+        },
+        {
+          "checkKey": "size",
+          "documentKey": "thumb-impression"
+        },
+        {
+          "checkKey": "size",
+          "documentKey": "handwritten-declaration"
+        },
+        {
+          "checkKey": "size",
+          "documentKey": "class10-certificate"
+        },
+        {
+          "checkKey": "size",
+          "documentKey": "clause-k-ix-certificate"
+        }
+      ],
+      "category": "AMBIGUOUS_CONSTRAINT",
+      "disposition": "DISCLOSE_UNRESOLVED",
+      "evidenceKeys": [
+        "annexure-iv-photograph",
+        "annexure-iv-signature",
+        "annexure-iv-thumb-impression",
+        "annexure-iv-declaration",
+        "annexure-iv-certificates"
+      ],
+      "issueKey": "ibps-clerk-size-semantics",
+      "privateRationale": "The notification prints ranges and caps in mixed spellings — 20kb–50 kb and 10kb – 20kb for photograph/signature, 20 KB – 50 KB and 50 KB – 100 KB for thumb impression/declaration, and not exceeding 500 KB for the PDFs — but never defines whether kb/KB means 1000 or 1024 bytes, whether range endpoints are inclusive, or how rounding is applied by the portal. Printed ranges are therefore kept UNRESOLVED with value null and never converted to bytes.",
+      "publicExplanation": "IBPS's published size ranges do not state the exact byte limits, whether the endpoints are included, or how rounding works. The Toolkit cannot verify the exact file-size limits."
+    },
+    {
+      "affected": [
+        {
+          "checkKey": "width",
+          "documentKey": "photo"
+        },
+        {
+          "checkKey": "height",
+          "documentKey": "photo"
+        },
+        {
+          "checkKey": "width",
+          "documentKey": "signature"
+        },
+        {
+          "checkKey": "height",
+          "documentKey": "signature"
+        },
+        {
+          "checkKey": "width",
+          "documentKey": "thumb-impression"
+        },
+        {
+          "checkKey": "height",
+          "documentKey": "thumb-impression"
+        },
+        {
+          "checkKey": "width",
+          "documentKey": "handwritten-declaration"
+        },
+        {
+          "checkKey": "height",
+          "documentKey": "handwritten-declaration"
+        }
+      ],
+      "category": "AMBIGUOUS_CONSTRAINT",
+      "disposition": "DISCLOSE_UNRESOLVED",
+      "evidenceKeys": [
+        "annexure-iv-photograph",
+        "annexure-iv-signature",
+        "annexure-iv-thumb-impression",
+        "annexure-iv-declaration",
+        "annexure-iv-scanning"
+      ],
+      "issueKey": "ibps-clerk-preferred-dimensions-and-dpi",
+      "privateRationale": "All printed pixel dimensions are labelled (preferred) or (Preferred for required quality), so they are guidance rather than a stated mandatory pixel test; the thumb-impression and declaration dimensions also carry a 200 DPI qualifier, while the general scanning section sets a minimum scanner resolution of 200 dpi as a scan-process instruction. Neither establishes an enforceable uploaded-file pixel or DPI requirement, a tolerance, or which printed number the portal actually rejects on.",
+      "publicExplanation": "IBPS prints the image dimensions as preferred only, and the 200 DPI figures are scanning guidance. The Toolkit cannot verify exact pixel dimensions or DPI."
+    },
+    {
+      "affected": [
+        {
+          "documentKey": "live-photo",
+          "field": "instructions"
+        }
+      ],
+      "category": "AMBIGUOUS_CONSTRAINT",
+      "disposition": "DISCLOSE_UNRESOLVED",
+      "evidenceKeys": [
+        "annexure-iv-live-photo",
+        "how-to-apply-uploads"
+      ],
+      "issueKey": "ibps-clerk-live-photo-specs-unstated",
+      "privateRationale": "Annexure IV requires live capture by webcam or mobile phone/QR and gives capture do's and don'ts, but prints no file format, file size, pixel dimensions or DPI for the captured photograph, and the portal auto-uploads it. The scanned photograph's 20kb–50 kb / 200 x 230 pixel specifications must not be transferred to the live capture.",
+      "publicExplanation": "The notification requires a live photograph captured on the IBPS portal but does not state a file format, size or dimensions for it. The Toolkit cannot verify them."
+    },
+    {
+      "affected": [
+        {
+          "documentKey": "class10-certificate",
+          "field": "instructions"
+        },
+        {
+          "documentKey": "clause-k-ix-certificate",
+          "field": "instructions"
+        }
+      ],
+      "category": "AMBIGUOUS_CONSTRAINT",
+      "disposition": "DISCLOSE_UNRESOLVED",
+      "evidenceKeys": [
+        "annexure-iv-certificates"
+      ],
+      "issueKey": "ibps-clerk-certificate-specs-combined-and-page-count-unstated",
+      "privateRationale": "Annexure IV gives the SSC/SSLC/10th certificate and the Clause K(ix) certificate a single combined specification (PDF, A4 page size, not exceeding 500 KB, clear and readable) with no separate limits per document and no page-count rule for either. Whether the portal enforces A4 page size, and how, is not stated.",
+      "publicExplanation": "IBPS gives both PDF certificates one shared specification and does not state a page count for either. The Toolkit cannot verify a page count or how A4 is checked."
+    },
+    {
+      "affected": [
+        {
+          "checkKey": "format",
+          "documentKey": "photo"
+        },
+        {
+          "checkKey": "format",
+          "documentKey": "signature"
+        }
+      ],
+      "category": "AMBIGUOUS_CONSTRAINT",
+      "disposition": "DISCLOSE_UNRESOLVED",
+      "evidenceKeys": [
+        "annexure-iv-photograph",
+        "annexure-iv-signature",
+        "annexure-iv-scanning"
+      ],
+      "issueKey": "ibps-clerk-photo-signature-format-location",
+      "privateRationale": "Unlike the thumb impression and declaration sections, which each print 'File type: jpg / jpeg', the photograph and signature sections in Annexure IV print no file type of their own; JPG/JPEG for them rests on the general 'Scanning the documents' statement that 'The image file should be JPG or JPEG format'. The reading is consistent with the prior source-reviewed record but is not printed inside the two sections themselves.",
+      "publicExplanation": "The photograph and signature sections do not each state a file format; JPG/JPEG for them comes from the notification's general scanning instructions. Follow the format shown on the portal if it differs."
+    }
+  ],
+  "rules": [
+    {
+      "checks": [
+        {
+          "checkKey": "format",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "annexure-iv-scanning"
+          ],
+          "field": "FORMAT",
+          "kind": "MACHINE",
+          "sourceValueText": "JPG or JPEG",
+          "value": [
+            "image/jpeg"
+          ]
+        },
+        {
+          "checkKey": "size",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "annexure-iv-photograph"
+          ],
+          "field": "FILE_BYTES",
+          "kind": "UNRESOLVED",
+          "sourceValueText": "20kb–50 kb",
+          "value": null
+        },
+        {
+          "checkKey": "width",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "annexure-iv-photograph"
+          ],
+          "field": "WIDTH_PX",
+          "kind": "UNRESOLVED",
+          "sourceValueText": "Dimensions 200 x 230 pixels (preferred)",
+          "value": null
+        },
+        {
+          "checkKey": "height",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "annexure-iv-photograph"
+          ],
+          "field": "HEIGHT_PX",
+          "kind": "UNRESOLVED",
+          "sourceValueText": "Dimensions 200 x 230 pixels (preferred)",
+          "value": null
+        },
+        {
+          "checkKey": "document-review",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "annexure-iv-photograph",
+            "general-instructions-photo"
+          ],
+          "field": "TEXT",
+          "kind": "APPLICANT_CONFIRMATION",
+          "sourceValueText": "Correct, legible document",
+          "value": "Confirm this is your recent, recognizable colour photograph, clearly visible and not smudged or blurred."
+        }
+      ],
+      "condition": null,
+      "documentKey": "photo",
+      "fulfillment": "TOOLKIT",
+      "instructions": "Upload a recent passport style colour photograph, taken against a light-coloured, preferably white, background. Photograph Image: (4.5cm × 3.5cm). Look straight at the camera with a relaxed face; no caps, hats or dark glasses (religious headwear is allowed but must not cover the face). Dimensions 200 x 230 pixels (preferred). Size of file should be between 20kb–50 kb, and not more than 50kb. The image file should be JPG or JPEG format. Photo uploaded should be of appropriate size and clearly visible.",
+      "label": "Scanned photograph",
+      "requiredness": "REQUIRED"
+    },
+    {
+      "checks": [
+        {
+          "checkKey": "portal-action",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "annexure-iv-live-photo",
+            "how-to-apply-uploads",
+            "general-instructions-photo"
+          ],
+          "field": "INSTRUCTION",
+          "kind": "PORTAL",
+          "sourceValueText": "Complete on the official IBPS portal.",
+          "value": "Capture and upload your live photograph on the official IBPS portal via webcam or mobile phone/QR code. This is separate from the scanned photograph upload."
+        }
+      ],
+      "condition": null,
+      "documentKey": "live-photo",
+      "fulfillment": "OFFICIAL_PORTAL",
+      "instructions": "In addition to the scanned photograph, capture and upload your live photograph on the IBPS registration portal either by using webcam or mobile phone. On selecting \"Capture Photo\", the webcam is activated and the picture taken is auto uploaded in the application form. On selecting \"Click here to Scan\", use a mobile phone to scan the QR code, take the photograph on the phone, and on selecting the taken picture it is auto uploaded. Do's: ensure the photo is captured against a light coloured, preferably white, background with adequate light; look straight at the webcam/camera; photograph should be of passport size. Don'ts: do not upload a small size photograph; do not wear coloured glasses or sunglasses/cap; no shadow on face, not facing the camera, distorted face, face covered with mask, or blurred image; photo not to be taken in dark/improper background. No file format, file size, pixel dimensions or DPI for the captured live photograph are printed. This is separate from the scanned photograph; the scanned photograph specifications are not assigned to it.",
+      "label": "Live photograph (portal capture)",
+      "requiredness": "REQUIRED"
+    },
+    {
+      "checks": [
+        {
+          "checkKey": "format",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "annexure-iv-scanning"
+          ],
+          "field": "FORMAT",
+          "kind": "MACHINE",
+          "sourceValueText": "JPG or JPEG",
+          "value": [
+            "image/jpeg"
+          ]
+        },
+        {
+          "checkKey": "size",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "annexure-iv-signature"
+          ],
+          "field": "FILE_BYTES",
+          "kind": "UNRESOLVED",
+          "sourceValueText": "10kb – 20kb",
+          "value": null
+        },
+        {
+          "checkKey": "width",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "annexure-iv-signature"
+          ],
+          "field": "WIDTH_PX",
+          "kind": "UNRESOLVED",
+          "sourceValueText": "Dimensions 140 x 60 pixels (preferred)",
+          "value": null
+        },
+        {
+          "checkKey": "height",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "annexure-iv-signature"
+          ],
+          "field": "HEIGHT_PX",
+          "kind": "UNRESOLVED",
+          "sourceValueText": "Dimensions 140 x 60 pixels (preferred)",
+          "value": null
+        },
+        {
+          "checkKey": "document-review",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "annexure-iv-signature"
+          ],
+          "field": "TEXT",
+          "kind": "APPLICANT_CONFIRMATION",
+          "sourceValueText": "Correct, legible document",
+          "value": "Confirm this is your own signature, in black ink, not in CAPITAL LETTERS, and clearly visible."
+        }
+      ],
+      "condition": null,
+      "documentKey": "signature",
+      "fulfillment": "TOOLKIT",
+      "instructions": "Sign on white paper with Black Ink pen. Dimensions 140 x 60 pixels (preferred). Size of file should be between 10kb – 20kb; ensure that the size of the scanned image is not more than 20kb. Signature (Not in CAPITAL LETTERS) uploaded should be of appropriate size and clearly visible. The image file should be JPG or JPEG format.",
+      "label": "Scanned signature",
+      "requiredness": "REQUIRED"
+    },
+    {
+      "checks": [
+        {
+          "checkKey": "format",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "annexure-iv-thumb-impression"
+          ],
+          "field": "FORMAT",
+          "kind": "MACHINE",
+          "sourceValueText": "jpg / jpeg",
+          "value": [
+            "image/jpeg"
+          ]
+        },
+        {
+          "checkKey": "size",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "annexure-iv-thumb-impression"
+          ],
+          "field": "FILE_BYTES",
+          "kind": "UNRESOLVED",
+          "sourceValueText": "20 KB – 50 KB",
+          "value": null
+        },
+        {
+          "checkKey": "width",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "annexure-iv-thumb-impression"
+          ],
+          "field": "WIDTH_PX",
+          "kind": "UNRESOLVED",
+          "sourceValueText": "240 x 240 pixels in 200 DPI (Preferred for required quality)",
+          "value": null
+        },
+        {
+          "checkKey": "height",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "annexure-iv-thumb-impression"
+          ],
+          "field": "HEIGHT_PX",
+          "kind": "UNRESOLVED",
+          "sourceValueText": "240 x 240 pixels in 200 DPI (Preferred for required quality)",
+          "value": null
+        },
+        {
+          "checkKey": "document-review",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "annexure-iv-thumb-impression"
+          ],
+          "field": "TEXT",
+          "kind": "APPLICANT_CONFIRMATION",
+          "sourceValueText": "Correct, legible document",
+          "value": "Confirm this is your own left thumb impression (or the specified substitute finger, hand or toe, named in the uploaded document), and that it is clear and not smudged."
+        }
+      ],
+      "condition": null,
+      "documentKey": "thumb-impression",
+      "fulfillment": "TOOLKIT",
+      "instructions": "Put your left thumb impression on white paper with black or blue ink. File type: jpg / jpeg. Dimensions: 240 x 240 pixels in 200 DPI (Preferred for required quality) i.e 3 cm * 3 cm (Width * Height). File Size: 20 KB – 50 KB. If a candidate is not having left thumb, he/she may use his/her right thumb. If both thumbs are missing, take the impression of one of the fingers of the left hand starting from the forefinger; if there are no fingers on the left hand, one of the fingers of the right hand starting from the forefinger; if no fingers are available, the impression of left toe may be taken. In all such cases where left thumb impression is not uploaded, specify in the uploaded document the name of finger and the specification of left/right hand or toe.",
+      "label": "Left thumb impression",
+      "requiredness": "REQUIRED"
+    },
+    {
+      "checks": [
+        {
+          "checkKey": "format",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "annexure-iv-declaration"
+          ],
+          "field": "FORMAT",
+          "kind": "MACHINE",
+          "sourceValueText": "jpg / jpeg",
+          "value": [
+            "image/jpeg"
+          ]
+        },
+        {
+          "checkKey": "size",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "annexure-iv-declaration"
+          ],
+          "field": "FILE_BYTES",
+          "kind": "UNRESOLVED",
+          "sourceValueText": "50 KB – 100 KB",
+          "value": null
+        },
+        {
+          "checkKey": "width",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "annexure-iv-declaration"
+          ],
+          "field": "WIDTH_PX",
+          "kind": "UNRESOLVED",
+          "sourceValueText": "800 x 400 pixels in 200 DPI (Preferred for required quality)",
+          "value": null
+        },
+        {
+          "checkKey": "height",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "annexure-iv-declaration"
+          ],
+          "field": "HEIGHT_PX",
+          "kind": "UNRESOLVED",
+          "sourceValueText": "800 x 400 pixels in 200 DPI (Preferred for required quality)",
+          "value": null
+        },
+        {
+          "checkKey": "document-review",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "annexure-iv-declaration",
+            "general-instructions-declaration"
+          ],
+          "field": "TEXT",
+          "kind": "APPLICANT_CONFIRMATION",
+          "sourceValueText": "Correct, legible document",
+          "value": "Confirm the declaration is in your own handwriting, in English only, not in CAPITAL LETTERS, uses the exact IBPS text with your name, and is clear and legible — or, if you cannot write, that it is typed with your left thumb impression below it as the notification permits."
+        }
+      ],
+      "condition": null,
+      "documentKey": "handwritten-declaration",
+      "fulfillment": "TOOLKIT",
+      "instructions": "Write the declaration in English only, clearly on white paper with black ink, in your own handwriting, NOT IN CAPITAL LETTERS. File type: jpg / jpeg. Dimensions: 800 x 400 pixels in 200 DPI (Preferred for required quality) i.e. 10 cm * 5 cm (Width * Height). File Size: 50 KB – 100 KB. The exact text for the hand written declaration is: \"I,_______(Name of the candidate), hereby declare that all the information submitted by me in the application form is correct, true and valid. I will present the supporting documents as and when required.\" If it is written by anybody else or in any other language, the application will be considered invalid. In the case of candidates who cannot write, they may get the text of declaration typed and put their left hand thumb impression (if not able to sign also) below the typed declaration and upload the document as per specifications.",
+      "label": "Handwritten declaration",
+      "requiredness": "REQUIRED"
+    },
+    {
+      "checks": [
+        {
+          "checkKey": "format",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "annexure-iv-certificates"
+          ],
+          "field": "FORMAT",
+          "kind": "MACHINE",
+          "sourceValueText": "PDF",
+          "value": [
+            "application/pdf"
+          ]
+        },
+        {
+          "checkKey": "size",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "annexure-iv-certificates"
+          ],
+          "field": "FILE_BYTES",
+          "kind": "UNRESOLVED",
+          "sourceValueText": "not exceeding 500 KB",
+          "value": null
+        },
+        {
+          "checkKey": "document-review",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "annexure-iv-certificates",
+            "how-to-apply-uploads"
+          ],
+          "field": "TEXT",
+          "kind": "APPLICANT_CONFIRMATION",
+          "sourceValueText": "Correct, legible document",
+          "value": "Confirm this is your SSC/SSLC/10th Standard or Equivalent Certificate, in PDF on A4 page size, clear and readable."
+        }
+      ],
+      "condition": null,
+      "documentKey": "class10-certificate",
+      "fulfillment": "EXTERNAL_FILE",
+      "instructions": "Upload the SSC/ SSLC/ 10th standard or equivalent certificate. Document must be in PDF format. Page size of the document to be A4. Size of the file should not be exceeding 500 KB. If the document is scanned, ensure it is saved as PDF and size not more than 500 KB. Ensure documents uploaded are clear and readable. No page-count rule is printed.",
+      "label": "SSC/SSLC/10th Standard or Equivalent Certificate",
+      "requiredness": "REQUIRED"
+    },
+    {
+      "checks": [
+        {
+          "checkKey": "format",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "annexure-iv-certificates"
+          ],
+          "field": "FORMAT",
+          "kind": "MACHINE",
+          "sourceValueText": "PDF",
+          "value": [
+            "application/pdf"
+          ]
+        },
+        {
+          "checkKey": "size",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "annexure-iv-certificates"
+          ],
+          "field": "FILE_BYTES",
+          "kind": "UNRESOLVED",
+          "sourceValueText": "not exceeding 500 KB",
+          "value": null
+        },
+        {
+          "checkKey": "document-review",
+          "enforcement": "MANDATORY",
+          "evidenceKeys": [
+            "annexure-iv-certificates",
+            "clause-k-ix-source",
+            "how-to-apply-uploads"
+          ],
+          "field": "TEXT",
+          "kind": "APPLICANT_CONFIRMATION",
+          "sourceValueText": "Correct, legible document",
+          "value": "Confirm this is the Clause K(ix) / Appendix I certificate from the competent medical authority of a Government healthcare institution, in PDF on A4 page size, clear and readable."
+        }
+      ],
+      "condition": {
+        "operator": "EQ",
+        "questionKey": "clause-k-ix-certificate-applies",
+        "value": true
+      },
+      "documentKey": "clause-k-ix-certificate",
+      "fulfillment": "EXTERNAL_FILE",
+      "instructions": "If applicable, upload the certificate as mentioned in Clause K (ix): a certificate for a person with specified disability covered under the definition of Section 2(s) of the RPwD Act, 2016 but not covered under the definition of Section 2(r) of the said Act, i.e. persons having less than 40% disability and having difficulty in writing, to the effect that the person concerned has limitation to write and that scribe is essential to write examination on his/her behalf, from the competent medical authority of a Government healthcare institution, as per the proforma attached as Appendix I. Document must be in PDF format. Page size of the document to be A4. Size of the file should not be exceeding 500 KB. Ensure the document uploaded is clear and readable. No page-count rule is printed. Annexure IV gives this certificate and the SSC/SSLC/10th Standard or Equivalent Certificate one combined specification.",
+      "label": "Certificate as mentioned in Clause K(ix) / Appendix I certificate",
+      "requiredness": "CONDITIONAL"
+    }
+  ],
+  "scope": {
+    "cycleKey": "crp-csa-xvi",
+    "examSlug": "ibps-clerk",
+    "sessionKey": "2026",
+    "stageKey": "online-application"
+  }
+}

@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import appscDraft from '../../../docs/appsc-group-1-2026-draft.json';
 import dsssbDraft from '../../../docs/dsssb-06-2026-draft.json';
+import ibpsClerkDraft from '../../../docs/ibps-clerk-crp-csa-xvi-draft.json';
 import ibpsDraft from '../../../docs/ibps-po-crp-po-mt-xvi-draft.json';
+import ibpsRrbClerkDraft from '../../../docs/ibps-rrb-clerk-crp-rrbs-xv-draft.json';
+import ibpsRrbPoDraft from '../../../docs/ibps-rrb-po-crp-rrb-xv-draft.json';
+import rrbAlpDraft from '../../../docs/rrb-alp-cen-01-2026-draft.json';
+import sbiClerkDraft from '../../../docs/sbi-clerk-2026-draft.json';
+import sbiPoDraft from '../../../docs/sbi-po-2026-draft.json';
 import sscDraft from '../../../docs/ssc-cgl-2026-draft.json';
 import sscChslDraft from '../../../docs/ssc-chsl-2026-draft.json';
 import sscCpoDraft from '../../../docs/ssc-cpo-2026-draft.json';
@@ -10,6 +16,7 @@ import sscJhtDraft from '../../../docs/ssc-jht-2026-draft.json';
 import sscSelectionPostDraft from '../../../docs/ssc-selection-post-phase-14-2026-draft.json';
 import sscStenographerDraft from '../../../docs/ssc-stenographer-2026-draft.json';
 import upscDraft from '../../../docs/upsc-cds-1-2027-draft.json';
+import upscNdaDraft from '../../../docs/upsc-nda-1-2027-draft.json';
 import { EXAM_CATEGORIES, examCategoryPath } from '../pages/ExamDirectory';
 import type { DocumentRule } from './api';
 import {
@@ -28,7 +35,14 @@ const WIRED: ReadonlyArray<{ slug: string; categorySlug: string; draft: Requirem
   { slug: 'ssc-jht', categorySlug: 'ssc', draft: sscJhtDraft as unknown as RequirementDraftInput },
   { slug: 'ssc-cpo', categorySlug: 'ssc', draft: sscCpoDraft as unknown as RequirementDraftInput },
   { slug: 'upsc-cds', categorySlug: 'upsc', draft: upscDraft as unknown as RequirementDraftInput },
+  { slug: 'upsc-nda', categorySlug: 'upsc', draft: upscNdaDraft as unknown as RequirementDraftInput },
   { slug: 'ibps-po', categorySlug: 'banking', draft: ibpsDraft as unknown as RequirementDraftInput },
+  { slug: 'ibps-clerk', categorySlug: 'banking', draft: ibpsClerkDraft as unknown as RequirementDraftInput },
+  { slug: 'ibps-rrb-po', categorySlug: 'banking', draft: ibpsRrbPoDraft as unknown as RequirementDraftInput },
+  { slug: 'ibps-rrb-clerk', categorySlug: 'banking', draft: ibpsRrbClerkDraft as unknown as RequirementDraftInput },
+  { slug: 'sbi-po', categorySlug: 'banking', draft: sbiPoDraft as unknown as RequirementDraftInput },
+  { slug: 'sbi-clerk', categorySlug: 'banking', draft: sbiClerkDraft as unknown as RequirementDraftInput },
+  { slug: 'rrb-alp', categorySlug: 'railways', draft: rrbAlpDraft as unknown as RequirementDraftInput },
   { slug: 'dsssb', categorySlug: 'other-government-exams', draft: dsssbDraft as unknown as RequirementDraftInput },
   { slug: 'appsc-group-1', categorySlug: 'state-psc', draft: appscDraft as unknown as RequirementDraftInput },
 ];
@@ -50,17 +64,20 @@ function sizeCheck(rule: DocumentRule) {
 }
 
 describe('profile registry wiring (2026-12-07)', () => {
-  it('registers JEE Main plus the eleven researched exams, with unique slugs', () => {
+  it('registers JEE Main plus the eighteen researched exams, with unique slugs', () => {
     expect(EXAM_PROFILE_ENTRIES.map((entry) => entry.slug)).toEqual([
       'jee-main', 'ssc-cgl', 'ssc-chsl', 'ssc-selection-post', 'ssc-stenographer',
-      'ssc-je', 'ssc-jht', 'ssc-cpo', 'upsc-cds', 'ibps-po', 'dsssb', 'appsc-group-1',
+      'ssc-je', 'ssc-jht', 'ssc-cpo', 'upsc-cds', 'upsc-nda', 'ibps-po', 'ibps-clerk',
+      'ibps-rrb-po', 'ibps-rrb-clerk', 'sbi-po', 'sbi-clerk', 'rrb-alp', 'dsssb', 'appsc-group-1',
     ]);
     expect(new Set(EXAM_PROFILE_ENTRIES.map((entry) => entry.slug)).size)
       .toBe(EXAM_PROFILE_ENTRIES.length);
-    // Not wired, on purpose: NEET UG, Railways, CLAT.
+    // Not wired, on purpose: NEET UG, CLAT, and the railway CENs whose
+    // official PDFs could not be verified (NTPC, Group D, JE, CEN 09/2026).
     expect(profileEntryForSlug('neet-ug')).toBeUndefined();
     expect(profileEntryForSlug('clat')).toBeUndefined();
     expect(profileEntryForSlug('rrb-cen-09-2026')).toBeUndefined();
+    expect(profileEntryForSlug('rrb-ntpc')).toBeUndefined();
   });
 
   it('points every entry at a real directory category (JEE Main excepted)', () => {
@@ -117,6 +134,16 @@ describe('draft fidelity for the wired exams', () => {
     expect(ruleFor(entryFor('ibps-po'), 'handwritten-declaration').preparationMethod).toBe('DECLARATION');
     expect(ruleFor(entryFor('ibps-po'), 'class10-certificate').preparationMethod).toBe('EXTERNAL_FILE');
     expect(ruleFor(entryFor('ibps-po'), 'live-photo').preparationMethod).toBe('OFFICIAL_PORTAL');
+    // Banking (2026-12-07 overnight): the normalized IBPS Clerk keys must
+    // resolve to the same tool methods as IBPS PO.
+    for (const slug of ['ibps-clerk', 'ibps-rrb-po', 'ibps-rrb-clerk', 'sbi-po', 'sbi-clerk']) {
+      expect(ruleFor(entryFor(slug), 'photo').preparationMethod).toBe('PHOTO');
+      expect(ruleFor(entryFor(slug), 'signature').preparationMethod).toBe('SIGNATURE');
+      expect(ruleFor(entryFor(slug), 'thumb-impression').preparationMethod).toBe('THUMB_IMPRESSION');
+      expect(ruleFor(entryFor(slug), 'handwritten-declaration').preparationMethod).toBe('DECLARATION');
+      expect(ruleFor(entryFor(slug), 'live-photo').preparationMethod).toBe('OFFICIAL_PORTAL');
+    }
+    expect(ruleFor(entryFor('ibps-clerk'), 'class10-certificate').preparationMethod).toBe('EXTERNAL_FILE');
     expect(ruleFor(entryFor('ssc-cgl'), 'thumb-impression').preparationMethod).toBe('THUMB_IMPRESSION');
     expect(ruleFor(entryFor('ssc-stenographer'), 'thumb-impression').preparationMethod).toBe('THUMB_IMPRESSION');
     expect(ruleFor(entryFor('ssc-chsl'), 'live-photo').preparationMethod).toBe('OFFICIAL_PORTAL');
@@ -163,6 +190,52 @@ describe('Option B size enforcement, generalized', () => {
     }
   });
 
+  it('converts the banking printed ranges and certificate caps the same way', () => {
+    // Every banking notification researched on 2026-12-07 prints photo
+    // 20–50, signature 10–20, thumb 20–50 and declaration 50–100.
+    for (const slug of ['ibps-clerk', 'ibps-rrb-po', 'ibps-rrb-clerk', 'sbi-po', 'sbi-clerk']) {
+      const entry = entryFor(slug);
+      expect(sizeCheck(ruleFor(entry, 'photo'))?.value).toEqual({
+        unit: 'kB', min: 20, max: 50, minInclusive: true, maxInclusive: true,
+      });
+      expect(sizeCheck(ruleFor(entry, 'signature'))?.value).toEqual({
+        unit: 'kB', min: 10, max: 20, minInclusive: true, maxInclusive: true,
+      });
+      expect(sizeCheck(ruleFor(entry, 'thumb-impression'))?.value).toEqual({
+        unit: 'kB', min: 20, max: 50, minInclusive: true, maxInclusive: true,
+      });
+      expect(sizeCheck(ruleFor(entry, 'handwritten-declaration'))?.value).toEqual({
+        unit: 'kB', min: 50, max: 100, minInclusive: true, maxInclusive: true,
+      });
+    }
+    // IBPS certificate uploads carry the printed 500 KB cap as a max-only cap.
+    for (const [slug, key] of [
+      ['ibps-clerk', 'class10-certificate'], ['ibps-clerk', 'clause-k-ix-certificate'],
+      ['ibps-rrb-po', 'class10-certificate'], ['ibps-rrb-clerk', 'class10-certificate'],
+    ] as const) {
+      const size = sizeCheck(ruleFor(entryFor(slug), key));
+      expect(size?.kind).toBe('MACHINE');
+      expect(size?.value).toEqual({ unit: 'kB', min: null, max: 500, maxInclusive: true });
+    }
+  });
+
+  it('converts the RRB ALP signature range but leaves the strict certificate bound unresolved', () => {
+    // CEN 01/2026 §13.5.1 prints the signature at 30–49 KB: enforced.
+    const signature = ruleFor(entryFor('rrb-alp'), 'signature');
+    expect(sizeCheck(signature)?.kind).toBe('MACHINE');
+    expect(sizeCheck(signature)?.value).toEqual({
+      unit: 'kB', min: 30, max: 49, minInclusive: true, maxInclusive: true,
+    });
+    expect(ruleFor(entryFor('rrb-alp'), 'live-photo').preparationMethod).toBe('OFFICIAL_PORTAL');
+    expect(ruleFor(entryFor('rrb-alp'), 'sc-st-certificate').preparationMethod).toBe('EXTERNAL_FILE');
+    // §13.5.2 prints the SC/ST certificate as "less than 400 KB" — a strict
+    // bound the adapter's inclusive cap cannot express, so it stays
+    // UNRESOLVED rather than being enforced loosely.
+    const certificate = sizeCheck(ruleFor(entryFor('rrb-alp'), 'sc-st-certificate'));
+    expect(certificate?.kind).toBe('UNRESOLVED');
+    expect(certificate?.value).toBeNull();
+  });
+
   it('converts a max-only printed limit to a MACHINE cap with min null', () => {
     const size = sizeCheck(ruleFor(entryFor('ibps-po'), 'class10-certificate'));
     expect(size?.kind).toBe('MACHINE');
@@ -174,6 +247,15 @@ describe('Option B size enforcement, generalized', () => {
     const cdsSize = sizeCheck(ruleFor(entryFor('upsc-cds'), 'photo'));
     expect(cdsSize?.kind).toBe('UNRESOLVED');
     expect(cdsSize?.value).toBeNull();
+    // UPSC NDA (I) 2027 likewise prints no format or size for its photo and
+    // signature uploads — both stay UNRESOLVED, never borrowed from the portal.
+    for (const key of ['photo', 'signature']) {
+      const ndaSize = sizeCheck(ruleFor(entryFor('upsc-nda'), key));
+      expect(ndaSize?.kind).toBe('UNRESOLVED');
+      expect(ndaSize?.value).toBeNull();
+    }
+    expect(ruleFor(entryFor('upsc-nda'), 'live-photo').preparationMethod).toBe('OFFICIAL_PORTAL');
+    expect(ruleFor(entryFor('upsc-nda'), 'photo-id-details').preparationMethod).toBe('OFFICIAL_PORTAL');
     // APPSC prints no file-size check for any document.
     for (const rule of entryFor('appsc-group-1').profile.rules) {
       expect(sizeCheck(rule)).toBeUndefined();
