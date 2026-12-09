@@ -17,6 +17,7 @@ const ApplicantCategories = lazy(() => import('./pages/ApplicantJourney').then((
 const ApplicantExams = lazy(() => import('./pages/ApplicantJourney').then((m) => ({ default: m.ApplicantExams })));
 const ApplicantRequirements = lazy(() => import('./pages/ApplicantJourney').then((m) => ({ default: m.ApplicantRequirements })));
 const ExamProfilePage = lazy(() => import('./pages/ExamProfilePage'));
+const MyDraftsPage = lazy(() => import('./pages/MyDrafts'));
 const ImageToolPage = lazy(() => import('./pages/ImageToolPage'));
 const PdfTools = lazy(() => import('./pages/PdfTools'));
 const IndependentTools = lazy(() => import('./pages/IndependentTools'));
@@ -109,6 +110,7 @@ const FOOTER_COLUMNS: Array<{ heading: string; links: Array<{ label: string; to:
       { label: 'Independent Tools', to: '/tools' },
       { label: 'How It Works', to: '/how-it-works' },
       { label: 'FAQ', to: '/#faq' },
+      { label: 'My Drafts', to: '/drafts' },
     ],
   },
   {
@@ -209,6 +211,7 @@ function AppRoutes() {
         <Route path="/tools/pdf" element={<PdfTools />} />
         <Route path="/tools/custom" element={<CustomSpecPage />} />
         <Route path="/thank-you" element={<ThankYouPage />} />
+        <Route path="/drafts" element={<MyDraftsPage />} />
         <Route path="/how-it-works" element={<HowItWorks />} />
         <Route path="/about" element={<About />} />
         <Route path="/privacy" element={<Privacy />} />
@@ -235,6 +238,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/tools/pdf': 'PDF Tools — Exam Document Toolkit',
   '/tools/custom': 'Custom Specification Tool — Exam Document Toolkit',
   '/thank-you': 'Thank You — Exam Document Toolkit',
+  '/drafts': 'My Drafts — Exam Document Toolkit',
   '/exams/neet': 'NEET — Exam Document Toolkit',
   '/how-it-works': 'How It Works — Exam Document Toolkit',
   '/about': 'About — Exam Document Toolkit',

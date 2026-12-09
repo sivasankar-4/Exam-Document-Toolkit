@@ -257,25 +257,74 @@ export function evaluateChecklist(
   return { ready: !blocker && eligibleFiles.length > 0, rows, eligibleFiles };
 }
 
-export async function buildReadyZip(readiness: Readiness): Promise<Blob> {
-  if (!readiness.ready || readiness.eligibleFiles.length === 0) throw new Error('Checklist files are not ready.');
-  const total = readiness.eligibleFiles.reduce((n, { file }) => n + file.size, 0);
+const SAFE_KEY = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/**
+ * The extension for an eligible file, after the entry-safety checks every
+ * ZIP entry must pass: a verified rule key, a whitelisted detected format,
+ * a non-empty file under the per-file cap. Throws on anything unsafe.
+ */
+function checkedExtension({ documentKey, file, mime }: EligibleFile): string {
+  const ext = EXT.get(mime);
+  // Use only the verified rule key + detected format. Never use an uploaded
+  // filename or allow paths/reserved root names in an archive.
+  if (!SAFE_KEY.test(documentKey) || documentKey.length > 80 ||
+    !ext || file.size === 0 || file.size > MAX_FILE_BYTES) throw new Error('Unsafe ZIP entry.');
+  return ext;
+}
+
+async function assembleZip(entries: readonly { name: string; file: Blob }[]): Promise<Blob> {
+  const total = entries.reduce((n, { file }) => n + file.size, 0);
   if (total > MAX_ZIP_BYTES) throw new Error('Files are too large for one ZIP. Download files individually.');
   const { default: JSZip } = await import('jszip');
   const zip = new JSZip();
   const names = new Set<string>();
-  for (const { documentKey, file, mime } of readiness.eligibleFiles) {
-    const ext = EXT.get(mime);
-    // Use only the verified rule key + detected format. Never use an uploaded
-    // filename or allow paths/reserved root names in an archive.
-    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(documentKey) || documentKey.length > 80 ||
-      !ext || file.size === 0 || file.size > MAX_FILE_BYTES) throw new Error('Unsafe ZIP entry.');
-    const name = 'document-' + documentKey + '.' + ext;
+  for (const { name, file } of entries) {
     if (names.has(name)) throw new Error('Duplicate ZIP entry.');
     names.add(name);
     zip.file(name, await file.arrayBuffer());
   }
   return zip.generateAsync({ type: 'blob', compression: 'STORE' });
+}
+
+export async function buildReadyZip(readiness: Readiness): Promise<Blob> {
+  if (!readiness.ready || readiness.eligibleFiles.length === 0) throw new Error('Checklist files are not ready.');
+  return assembleZip(readiness.eligibleFiles.map((entry) => ({
+    name: 'document-' + entry.documentKey + '.' + checkedExtension(entry),
+    file: entry.file,
+  })));
+}
+
+/**
+ * The public download name for one prepared file (owner, 2026-12-08 —
+ * meaningful file names): "{exam-slug}-{document-key}.{ext}", e.g.
+ * "jee-main-photo.jpg". Returns null when the slug, key or detected
+ * format is not safe to put in a file name.
+ */
+export function publicFileName(examSlug: string, documentKey: string, mime: string): string | null {
+  const ext = EXT.get(mime);
+  if (!SAFE_KEY.test(examSlug) || examSlug.length > 80 || !SAFE_KEY.test(documentKey)
+    || documentKey.length > 80 || !ext) return null;
+  return `${examSlug}-${documentKey}.${ext}`;
+}
+
+/**
+ * A ZIP from an explicit eligible-file list (owner, 2026-12-08 — partial
+ * downloads): whatever is Ready goes in, even when other required
+ * documents are still missing. This does NOT weaken buildReadyZip's
+ * strict all-ready contract, which the legacy dashboard relies on; the
+ * same entry-safety checks apply, and entries carry the public
+ * "{exam-slug}-{document-key}.{ext}" names.
+ */
+export async function buildEligibleZip(files: readonly EligibleFile[], examSlug: string): Promise<Blob> {
+  if (files.length === 0) throw new Error('No ready files to download yet.');
+  if (!SAFE_KEY.test(examSlug) || examSlug.length > 80) throw new Error('Unsafe ZIP entry.');
+  return assembleZip(files.map((entry) => {
+    checkedExtension(entry);
+    const name = publicFileName(examSlug, entry.documentKey, entry.mime);
+    if (!name) throw new Error('Unsafe ZIP entry.');
+    return { name, file: entry.file };
+  }));
 }
 
 export async function downloadReadyZip(pin: Pin, readiness: Readiness,

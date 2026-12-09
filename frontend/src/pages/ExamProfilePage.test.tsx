@@ -2,7 +2,22 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { StaticRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { profileEntryForSlug } from '../modelB/profiles';
-import ExamProfilePage from './ExamProfilePage';
+import ExamProfilePage, { zipButtonLabel } from './ExamProfilePage';
+
+describe('Download button wording (owner, 2026-12-08 — the button states the count)', () => {
+  it('keeps the plain label while nothing is ready', () => {
+    expect(zipButtonLabel(0, false)).toBe('Download All (ZIP)');
+  });
+
+  it('offers only the ready documents on a partial download', () => {
+    expect(zipButtonLabel(1, false)).toBe('Download 1 ready documents');
+    expect(zipButtonLabel(3, false)).toBe('Download 3 ready documents');
+  });
+
+  it('says "all" once every required document is ready', () => {
+    expect(zipButtonLabel(4, true)).toBe('Download all 4 documents');
+  });
+});
 
 describe('IBPS PO combined page — thumb impression and declaration tool links', () => {
   const entry = profileEntryForSlug('ibps-po');

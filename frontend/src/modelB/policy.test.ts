@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import JSZip from 'jszip';
 import { PDFDocument } from 'pdf-lib';
 import type { DocumentCheck, DocumentRule, Pin } from './api';
-import { buildReadyZip, checkBound, confirmationKey, downloadReadyZip, evaluateChecklist, validateDocument } from './policy';
+import { buildEligibleZip, buildReadyZip, checkBound, confirmationKey, downloadReadyZip, evaluateChecklist, publicFileName, validateDocument } from './policy';
 
 function rule(overrides: Partial<DocumentRule> = {}): DocumentRule {
   return { documentKey: 'photo', label: 'Photo', instructions: 'Synthetic test rule',
@@ -204,6 +204,35 @@ describe('Model B readiness', () => {
     expect(await zip.file('document-photo.jpg')!.async('uint8array')).toEqual(new Uint8Array(await photo.arrayBuffer()));
     await expect(buildReadyZip({ ...ready, eligibleFiles: [{ documentKey: '../unsafe', file: photo, mime: 'image/jpeg' }] }))
       .rejects.toThrow('Unsafe ZIP entry');
+  });
+
+  it('builds a partial ZIP from an explicit eligible list, with public names (owner, 2026-12-08)', async () => {
+    const signature = new Blob([new Uint8Array([255, 216, 255, 224, 0])], { type: 'image/jpeg' });
+    // No readiness gate here: a partial list builds even though other
+    // required documents are missing — that is the point of the function.
+    const archive = await buildEligibleZip([
+      { documentKey: 'photo', file: photo, mime: 'image/jpeg' },
+      { documentKey: 'signature', file: signature, mime: 'image/jpeg' },
+    ], 'jee-main');
+    const zip = await JSZip.loadAsync(await archive.arrayBuffer());
+    expect(Object.keys(zip.files).sort()).toEqual(['jee-main-photo.jpg', 'jee-main-signature.jpg']);
+    expect(await zip.file('jee-main-photo.jpg')!.async('uint8array')).toEqual(new Uint8Array(await photo.arrayBuffer()));
+    // An empty list and unsafe entries are still refused.
+    await expect(buildEligibleZip([], 'jee-main')).rejects.toThrow('No ready files');
+    await expect(buildEligibleZip([{ documentKey: '../unsafe', file: photo, mime: 'image/jpeg' }], 'jee-main'))
+      .rejects.toThrow('Unsafe ZIP entry');
+    await expect(buildEligibleZip([{ documentKey: 'photo', file: photo, mime: 'image/jpeg' }], 'Bad Slug'))
+      .rejects.toThrow('Unsafe ZIP entry');
+    await expect(buildEligibleZip([{ documentKey: 'photo', file: new Blob([]), mime: 'image/jpeg' }], 'jee-main'))
+      .rejects.toThrow('Unsafe ZIP entry');
+  });
+
+  it('names public downloads "{exam-slug}-{document-key}.{ext}" and nothing else', () => {
+    expect(publicFileName('jee-main', 'photo', 'image/jpeg')).toBe('jee-main-photo.jpg');
+    expect(publicFileName('ssc-cgl', 'class10-evidence', 'application/pdf')).toBe('ssc-cgl-class10-evidence.pdf');
+    expect(publicFileName('jee-main', 'photo', 'text/html')).toBeNull();
+    expect(publicFileName('../bad', 'photo', 'image/jpeg')).toBeNull();
+    expect(publicFileName('jee-main', 'My Photo', 'image/jpeg')).toBeNull();
   });
 
   it('blocks the final handoff on replacement, withdrawal, offline, or changed local context', async () => {

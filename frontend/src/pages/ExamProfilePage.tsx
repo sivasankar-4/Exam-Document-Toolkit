@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent } from 'react';
+import { useEffect, useState, type ChangeEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { ActiveProfile, Answer, DocumentCheck, DocumentRule } from '../modelB/api';
 import {
@@ -6,10 +6,15 @@ import {
 } from '../modelB/draftProfile';
 import type { ExamProfileEntry } from '../modelB/profiles';
 import {
-  buildReadyZip, confirmationKey, evaluateChecklist, validateDocument,
+  buildEligibleZip, confirmationKey, evaluateChecklist, publicFileName, validateDocument,
   type CheckOutcome, type MachineResults, type RuleResult,
 } from '../modelB/policy';
+import {
+  draftStore, formatDraftDate, loadDraft, saveDraft,
+  type DraftFile,
+} from '../drafts/drafts';
 import { downloadBlob } from '../processing/image';
+import { THANK_YOU_CHECKLIST_KEY, type ThankYouChecklist } from './ThankYouPage';
 
 /**
  * The combined one-page exam flow (owner feedback, 2026-12-06): clicking an
@@ -43,6 +48,15 @@ import { downloadBlob } from '../processing/image';
  * not define whether 1 kB is 1,000 or 1,024 bytes — is shown on a card as a
  * boundary warning when a file sits in the narrow band where the two
  * readings disagree.
+ *
+ * Downloads and drafts (owner directions, 2026-12-08): the ZIP holds
+ * every file that is Ready — partial downloads are allowed — and its
+ * button states the count ("Download 3 ready documents"). Files are
+ * named "{exam-slug}-{document-key}.{ext}". After a Download All, the
+ * thank-you page shows a checklist of what was downloaded and what is
+ * still pending. "Save Draft" keeps the current files in this browser
+ * (IndexedDB, one draft per exam, 30-day expiry — see drafts/drafts.ts
+ * and the My Drafts page); nothing is uploaded.
  */
 
 type Files = Record<string, File>;
@@ -238,6 +252,19 @@ export async function downloadAllZip(deps: {
   }
 }
 
+/**
+ * The Download button's words (owner, 2026-12-08): the button says how
+ * many documents it will download. With nothing ready it keeps the
+ * plain "Download All (ZIP)" label and stays disabled; with some ready
+ * it offers just those; with every required document ready it says so.
+ */
+export function zipButtonLabel(eligibleCount: number, allRequiredReady: boolean): string {
+  if (eligibleCount === 0) return 'Download All (ZIP)';
+  return allRequiredReady
+    ? `Download all ${eligibleCount} documents`
+    : `Download ${eligibleCount} ready documents`;
+}
+
 export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) {
   const navigate = useNavigate();
   const profile = entry.profile;
@@ -247,6 +274,10 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
   const [confirmations, setConfirmations] = useState<Confirmations>({});
   const [checking, setChecking] = useState(false);
   const [note, setNote] = useState('');
+  // Drafts (owner, 2026-12-08): "dirty" means the files/confirmations on
+  // the page differ from the last save (or restore) of this exam's draft.
+  const [dirty, setDirty] = useState(false);
+  const [draftNote, setDraftNote] = useState('');
 
   const readiness = evaluateChecklist(profile.rules, answers, files, validations, confirmations);
   const rowFor = (key: string) => readiness.rows.find((row) => row.documentKey === key);
@@ -273,6 +304,103 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
     return eligibleKeys.has(row.documentKey);
   }).length;
   const totalCount = countedRows.length;
+
+  // Required upload documents only: portal steps are done on the
+  // authority's site, are never ZIP items and never counted here.
+  const requiredUploadRows = readiness.rows.filter((row) => {
+    const rule = profile.rules.find((candidate) => candidate.documentKey === row.documentKey);
+    return row.applicability === 'REQUIRED' && rule?.fulfillment !== 'OFFICIAL_PORTAL';
+  });
+  const allRequiredReady = requiredUploadRows.length > 0
+    && requiredUploadRows.every((row) => eligibleKeys.has(row.documentKey));
+
+  // Restore this exam's draft, if one is saved on this device. Restored
+  // files go through the normal validation path below — a draft never
+  // fakes a Ready state. Expired drafts are deleted by loadDraft.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const draft = await loadDraft(draftStore(), entry.slug, Date.now());
+        if (cancelled || !draft) return;
+        const restoredFiles: Files = {};
+        for (const [key, stored] of Object.entries(draft.files)) {
+          restoredFiles[key] = new File([stored.blob], stored.name, { type: stored.blob.type });
+        }
+        if (Object.keys(restoredFiles).length === 0 && Object.keys(draft.confirmations).length === 0) return;
+        setFiles(restoredFiles);
+        setConfirmations(draft.confirmations);
+        setDirty(false);
+        setDraftNote(`Draft restored — saved ${formatDraftDate(draft.savedAt)}.`);
+        const results: Validations = {};
+        for (const rule of profile.rules) {
+          const file = restoredFiles[rule.documentKey];
+          if (file && rule.fulfillment !== 'OFFICIAL_PORTAL') {
+            results[rule.documentKey] = await validateDocument(rule, file);
+          }
+        }
+        if (!cancelled) setValidations(results);
+      } catch {
+        // Drafts are best-effort: the page works the same without one.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // Runs once per exam page; entry/profile are stable for the page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [entry.slug]);
+
+  // Leaving safeguards while there are unsaved changes: a best-effort
+  // browser warning on tab close, and a confirmation when an in-app link
+  // is clicked. (useBlocker needs a data router; this app uses
+  // BrowserRouter, so link clicks are intercepted directly.) Every
+  // prompt lets the applicant leave and discard — never a trap.
+  useEffect(() => {
+    if (!dirty) return;
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    const onLinkClick = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey
+        || event.shiftKey || event.altKey) return;
+      const anchor = (event.target as HTMLElement).closest?.('a');
+      if (!anchor) return;
+      const href = anchor.getAttribute('href');
+      if (!href || !href.startsWith('/') || anchor.target === '_blank') return;
+      if (!window.confirm('You have unsaved changes. Leave without saving your draft?')) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    document.addEventListener('click', onLinkClick, true);
+    return () => {
+      window.removeEventListener('beforeunload', onBeforeUnload);
+      document.removeEventListener('click', onLinkClick, true);
+    };
+  }, [dirty]);
+
+  async function saveDraftHere() {
+    const draftFiles: Record<string, DraftFile> = {};
+    for (const [key, file] of Object.entries(files)) {
+      draftFiles[key] = { blob: file, name: file.name };
+    }
+    try {
+      await saveDraft(draftStore(), {
+        slug: entry.slug,
+        label: entry.examName,
+        savedAt: Date.now(),
+        files: draftFiles,
+        confirmations,
+      });
+      setDirty(false);
+      setDraftNote('Draft saved on this device.');
+    } catch {
+      setDraftNote('Draft could not be saved in this browser.');
+    }
+  }
 
   async function validateOne(rule: DocumentRule, file: File) {
     try {
@@ -302,6 +430,7 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
     const file = event.currentTarget.files?.[0];
     event.currentTarget.value = '';
     if (!file) return;
+    setDirty(true);
     setFiles((current) => ({ ...current, [rule.documentKey]: file }));
     setValidations((current) => {
       const next = { ...current };
@@ -316,13 +445,35 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
     void validateOne(rule, file);
   }
 
+  /** The checklist report for the thank-you page: one row per required
+   *  upload document — downloaded ones Done, the rest Pending. */
+  function buildChecklist(): ThankYouChecklist {
+    return {
+      examLabel: entry.examName,
+      rows: requiredUploadRows.map((row) => {
+        const rule = profile.rules.find((candidate) => candidate.documentKey === row.documentKey);
+        return { label: rule?.label ?? row.documentKey, done: eligibleKeys.has(row.documentKey) };
+      }),
+    };
+  }
+
   async function downloadAll() {
-    if (!readiness.ready) return;
+    // Partial downloads (owner, 2026-12-08): the ZIP holds every file
+    // that is Ready now, even if some required documents are missing.
+    if (readiness.eligibleFiles.length === 0) return;
+    const checklist = buildChecklist();
     await downloadAllZip({
-      buildZip: () => buildReadyZip(readiness),
+      buildZip: () => buildEligibleZip(readiness.eligibleFiles, entry.slug),
       save: downloadBlob,
       fileName: entry.zipFileName,
-      onSuccess: () => navigate('/thank-you'),
+      onSuccess: () => {
+        try {
+          sessionStorage.setItem(THANK_YOU_CHECKLIST_KEY, JSON.stringify(checklist));
+        } catch {
+          // Navigation state below still carries the checklist.
+        }
+        navigate('/thank-you', { state: { checklist } });
+      },
       onFailure: () => setNote('The ZIP could not be created. Download each file individually instead.'),
     });
   }
@@ -330,11 +481,19 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
   function downloadOne(rule: DocumentRule) {
     const file = files[rule.documentKey];
     if (!file) return;
+    // Meaningful name (owner, 2026-12-08): "{exam-slug}-{document-key}.{ext}".
+    const mime = validations[rule.documentKey]?.mime ?? (file.type || null);
+    const named = mime ? publicFileName(entry.slug, rule.documentKey, mime) : null;
+    if (named) {
+      downloadBlob(file, named);
+      return;
+    }
     const extension = /\.([a-z0-9]{1,8})$/i.exec(file.name)?.[0] ?? '';
-    downloadBlob(file, `${rule.documentKey}${extension.toLowerCase()}`);
+    downloadBlob(file, `${entry.slug}-${rule.documentKey}${extension.toLowerCase()}`);
   }
 
   function answerQuestion(key: string, value: string) {
+    setDirty(true);
     setAnswers((current) => {
       const next = { ...current };
       if (!value) delete next[key];
@@ -452,9 +611,12 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
                             type="checkbox"
                             checked={!!confirmations[key]}
                             disabled={!file}
-                            onChange={(event) => setConfirmations((current) => ({
-                              ...current, [key]: event.currentTarget.checked,
-                            }))}
+                            onChange={(event) => {
+                              setDirty(true);
+                              setConfirmations((current) => ({
+                                ...current, [key]: event.currentTarget.checked,
+                              }));
+                            }}
                           />
                           I confirm: {typeof check.value === 'string' ? check.value : check.sourceValueText}
                         </label>
@@ -502,9 +664,12 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
                       <input
                         type="checkbox"
                         checked={!!confirmations[progressKey]}
-                        onChange={(event) => setConfirmations((current) => ({
-                          ...current, [progressKey]: event.currentTarget.checked,
-                        }))}
+                        onChange={(event) => {
+                          setDirty(true);
+                          setConfirmations((current) => ({
+                            ...current, [progressKey]: event.currentTarget.checked,
+                          }));
+                        }}
                       />
                       Mark done (self-reported — not checked here)
                     </label>
@@ -524,15 +689,33 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
           <button type="button" className="btn-secondary" disabled={checking} onClick={() => void validateAll()}>
             {checking ? 'Checking…' : 'Check all files'}
           </button>
-          <button type="button" className="btn-primary" disabled={!readiness.ready} onClick={() => void downloadAll()}>
-            Download All (ZIP)
+          <button
+            type="button"
+            className="btn-primary"
+            disabled={readiness.eligibleFiles.length === 0}
+            onClick={() => void downloadAll()}
+          >
+            {zipButtonLabel(readiness.eligibleFiles.length, allRequiredReady)}
           </button>
-          {!readiness.ready && (
+          {readiness.eligibleFiles.length === 0 && (
             <p className="text-sm" role="status">
-              Download All unlocks when every required document above is Ready.
+              Add a document above to download.
             </p>
           )}
           {note && <p role="alert" className="text-sm">{note}</p>}
+        </div>
+        <div className="mx-auto mt-2 flex w-full max-w-content flex-wrap items-center gap-3">
+          <button type="button" className="btn-secondary" onClick={() => void saveDraftHere()}>
+            Save Draft
+          </button>
+          <Link className="btn-secondary" to="/drafts">My Drafts</Link>
+          {dirty && (
+            <span className="text-sm font-semibold" role="status">Unsaved changes</span>
+          )}
+          {draftNote && <span className="text-sm" role="status">{draftNote}</span>}
+          <span className="text-xs text-secondary">
+            Drafts stay in this browser, on this device only. Nothing is uploaded.
+          </span>
         </div>
       </div>
 

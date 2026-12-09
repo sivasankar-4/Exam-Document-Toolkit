@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 
 /**
  * Thank-you page (owner, 2026-12-08): where an applicant lands after a
@@ -33,7 +33,56 @@ export function shareTargets(url: string, text: string = SHARE_TEXT) {
   };
 }
 
-export default function ThankYouPage() {
+/**
+ * The checklist report (owner, 2026-12-08): after a Download All, the
+ * applicant sees what they just downloaded and what is still pending —
+ * one row per required upload document of the exam. The exam page passes
+ * it in the navigation state and also stores it under this key as a
+ * fallback; a direct visit to /thank-you has neither and shows the plain
+ * thank-you content, unchanged.
+ */
+export interface ThankYouChecklistRow {
+  label: string;
+  done: boolean;
+}
+
+export interface ThankYouChecklist {
+  examLabel: string;
+  rows: ThankYouChecklistRow[];
+}
+
+export const THANK_YOU_CHECKLIST_KEY = 'exam-toolkit-thank-you-checklist';
+
+function isChecklist(value: unknown): value is ThankYouChecklist {
+  if (!value || typeof value !== 'object') return false;
+  const candidate = value as ThankYouChecklist;
+  return typeof candidate.examLabel === 'string' && Array.isArray(candidate.rows)
+    && candidate.rows.every((row) => row && typeof row.label === 'string' && typeof row.done === 'boolean');
+}
+
+/** Read (and clear) the fallback checklist the exam page stored. */
+export function readStoredChecklist(): ThankYouChecklist | null {
+  try {
+    if (typeof sessionStorage === 'undefined') return null;
+    const raw = sessionStorage.getItem(THANK_YOU_CHECKLIST_KEY);
+    sessionStorage.removeItem(THANK_YOU_CHECKLIST_KEY);
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    return isChecklist(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+export default function ThankYouPage({ checklist: checklistProp }: { checklist?: ThankYouChecklist | null } = {}) {
+  const location = useLocation();
+  const [storedChecklist] = useState<ThankYouChecklist | null>(
+    () => (checklistProp === undefined ? readStoredChecklist() : null),
+  );
+  const stateChecklist = (location.state as { checklist?: unknown } | null)?.checklist;
+  const checklist = checklistProp !== undefined
+    ? checklistProp
+    : (isChecklist(stateChecklist) ? stateChecklist : storedChecklist);
   const url = siteUrl();
   const targets = shareTargets(url);
   const [copied, setCopied] = useState(false);
@@ -67,6 +116,19 @@ export default function ThankYouPage() {
         <h1 className="type-h1">Thank you for using Exam Document Toolkit ☺️</h1>
         <p className="text-sm text-secondary">Your documents are ready — good luck with your application.</p>
       </div>
+
+      {checklist && checklist.rows.length > 0 && (
+        <div className="space-y-2">
+          <h2 className="type-h4">Your {checklist.examLabel} checklist</h2>
+          <ul className="mx-auto w-fit space-y-1 text-left text-sm">
+            {checklist.rows.map((row) => (
+              <li key={row.label}>
+                {row.done ? `✓ ${row.label} — Done` : `✕ ${row.label} — Pending`}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <div className="space-y-3">
         <h2 className="type-h4">Share with your friends</h2>

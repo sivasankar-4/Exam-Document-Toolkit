@@ -32,6 +32,46 @@ describe('Thank-you page (owner, 2026-12-08)', () => {
   });
 });
 
+describe('Checklist report (owner, 2026-12-08)', () => {
+  const checklist = {
+    examLabel: 'JEE Main 2027',
+    rows: [
+      { label: 'Photograph', done: true },
+      { label: 'Signature', done: true },
+      { label: 'Class 10 certificate', done: false },
+    ],
+  };
+  const withReport = renderToStaticMarkup(
+    <StaticRouter location="/thank-you">
+      <ThankYouPage checklist={checklist} />
+    </StaticRouter>,
+  );
+
+  it('shows one row per required document — downloaded Done, the rest Pending', () => {
+    expect(withReport).toContain('Your JEE Main 2027 checklist');
+    expect(withReport).toContain('✓ Photograph — Done');
+    expect(withReport).toContain('✓ Signature — Done');
+    expect(withReport).toContain('✕ Class 10 certificate — Pending');
+  });
+
+  it('keeps the thank-you heading and share buttons alongside the report', () => {
+    expect(withReport).toContain('Thank you for using Exam Document Toolkit');
+    expect(withReport).toContain('Share with your friends');
+    expect(withReport.split('☺️').length - 1).toBe(1);
+  });
+
+  it('shows no report on a direct visit without checklist data', () => {
+    const plain = renderToStaticMarkup(
+      <StaticRouter location="/thank-you">
+        <ThankYouPage checklist={null} />
+      </StaticRouter>,
+    );
+    expect(plain).not.toContain('checklist');
+    expect(plain).not.toContain('— Pending');
+    expect(plain).not.toContain('— Done');
+  });
+});
+
 describe('share targets', () => {
   const targets = shareTargets('https://example.test/');
 

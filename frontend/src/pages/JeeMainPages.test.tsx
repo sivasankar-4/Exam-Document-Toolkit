@@ -138,15 +138,25 @@ describe('JEE Main combined page (requirements + preparation, one page)', () => 
     expect(html).toContain('Capture your live photograph on the NTA portal');
   });
 
-  it('renders one prepare card per document, pre-set tool links, and a Download All gated only on readiness', () => {
+  it('renders one prepare card per document, pre-set tool links, and a Download button waiting for a first file', () => {
     for (const rule of JEE_MAIN_PROFILE.rules) expect(html).toContain(rule.label);
     expect(html).toContain('/tools/photo?preset=jee-main-2027-session-1&amp;minKb=10&amp;maxKb=200');
     expect(html).toContain('/tools/signature?preset=jee-main-2027-session-1&amp;minKb=10&amp;maxKb=100');
+    // Nothing is ready yet: the button keeps its plain label, is disabled,
+    // and says what to do (partial-download wording, owner 2026-12-08).
     expect(html).toContain('Download All (ZIP)');
     expect(html).toContain('disabled=""');
     expect(html).not.toContain('Download All is not available for JEE Main yet');
-    expect(html).toContain('Download All unlocks when every required document above is Ready');
+    expect(html).toContain('Add a document above to download.');
+    expect(html).not.toContain('Download All unlocks when every required document above is Ready');
     expect(html).toContain('Does your NTA application require a disability certificate or UDID card?');
+  });
+
+  it('offers Save Draft and My Drafts in the download bar', () => {
+    expect(html).toContain('Save Draft');
+    expect(html).toContain('href="/drafts"');
+    expect(html).toContain('My Drafts');
+    expect(html).toContain('Drafts stay in this browser, on this device only.');
   });
 
   it('opens with one plain line and a live progress summary, nothing else above Prepare', () => {
