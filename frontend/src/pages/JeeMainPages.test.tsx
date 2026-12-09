@@ -152,11 +152,9 @@ describe('JEE Main combined page (requirements + preparation, one page)', () => 
     expect(html).toContain('Does your NTA application require a disability certificate or UDID card?');
   });
 
-  it('offers Save Draft and My Drafts in the download bar', () => {
+  it('offers Save Draft in the download bar, at the right', () => {
     expect(html).toContain('Save Draft');
-    expect(html).toContain('href="/drafts"');
-    expect(html).toContain('My Drafts');
-    expect(html).toContain('Drafts stay in this browser, on this device only.');
+    expect(html).not.toContain('Drafts stay in this browser, on this device only.');
   });
 
   it('opens with one plain line and a live progress summary, nothing else above Prepare', () => {

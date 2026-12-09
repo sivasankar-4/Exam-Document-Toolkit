@@ -39,6 +39,7 @@ const NAV = [
   { to: '/exams', label: 'Examinations' },
   { to: '/tools', label: 'Independent Tools' },
   { to: '/how-it-works', label: 'How It Works' },
+  { to: '/drafts', label: 'My Drafts' },
 ];
 
 function Header() {

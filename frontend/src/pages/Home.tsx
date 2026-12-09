@@ -108,18 +108,6 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="card" aria-labelledby="home-privacy">
-        <h2 id="home-privacy" className="type-h3">Privacy and trust</h2>
-        <div className="mt-2 space-y-2 text-sm text-secondary">
-          <p>Your documents are prepared in your own browser.</p>
-          <p>Nothing is uploaded or stored.</p>
-          <p>
-            Every specification comes from an official notification.{' '}
-            <Link to="/privacy" className="font-medium text-primary underline">Read the privacy policy</Link>.
-          </p>
-        </div>
-      </section>
-
       <section id="faq" aria-labelledby="home-faq">
         <h2 id="home-faq" className="type-h3">Frequently asked questions</h2>
         <div className="mt-3 space-y-3">

@@ -703,20 +703,14 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
             </p>
           )}
           {note && <p role="alert" className="text-sm">{note}</p>}
-        </div>
-        <div className="mx-auto mt-2 flex w-full max-w-content flex-wrap items-center gap-3">
           {dirty && (
             <span className="text-sm font-semibold" role="status">Unsaved changes</span>
           )}
           {draftNote && <span className="text-sm" role="status">{draftNote}</span>}
-          <span className="text-xs text-secondary">
-            Drafts stay in this browser, on this device only. Nothing is uploaded.
-          </span>
           <div className="ml-auto flex gap-3">
             <button type="button" className="btn-secondary" onClick={() => void saveDraftHere()}>
               Save Draft
             </button>
-            <Link className="btn-secondary" to="/drafts">My Drafts</Link>
           </div>
         </div>
       </div>
