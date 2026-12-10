@@ -1,9 +1,10 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
+import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import { ToolkitProvider } from './state/ToolkitContext';
 import Home from './pages/Home';
 import { ApplicantSessionProvider, applicantJourneyEnabled } from './pages/ApplicantSession';
-import ExamDirectory from './pages/ExamDirectory';
+import ExamDirectory, { EXAM_CATEGORIES } from './pages/ExamDirectory';
+import { browserScrollEnvironment, createScrollManager } from './scrollManager';
 import { About, Contact, HowItWorks, Privacy, Terms } from './pages/StaticPages';
 import ThankYouPage from './pages/ThankYouPage';
 import NeetPage from './pages/NeetPage';
@@ -31,6 +32,43 @@ function RouteFallback() {
       Loading… if this takes more than a few seconds on a slow connection, check your network and
       reload the page.
     </div>
+  );
+}
+
+// Scroll policy lives in scrollManager.ts (unit-tested there): top on
+// forward navigation, restored position on Back/Forward, hash targets
+// (/#faq) scrolled into view. Focus is never moved.
+function ScrollManager() {
+  const location = useLocation();
+  const navigationType = useNavigationType();
+  const managerRef = useRef<ReturnType<typeof createScrollManager> | null>(null);
+  if (managerRef.current === null) {
+    managerRef.current = createScrollManager(browserScrollEnvironment());
+  }
+  useEffect(() => managerRef.current?.start(), []);
+  useEffect(() => {
+    managerRef.current?.onNavigate(location, navigationType);
+  }, [location, navigationType]);
+  return null;
+}
+
+// Unknown URLs get an honest not-found page instead of silently rendering
+// the homepage under the wrong address (Phase 2, D2).
+function NotFound() {
+  return (
+    <section className="space-y-4">
+      <h1 className="type-h1">Page not found</h1>
+      <p className="text-secondary">
+        This page does not exist. The link may be mistyped, or the examination page you are
+        looking for may have moved.
+      </p>
+      <p>
+        <Link className="btn-primary" to="/exams">Find your examination</Link>
+      </p>
+      <p>
+        <Link className="text-primary underline" to="/">Go to the homepage</Link>
+      </p>
+    </section>
   );
 }
 
@@ -161,7 +199,7 @@ function Footer() {
   );
 }
 
-function AppRoutes() {
+export function AppRoutes() {
   return (
     <Suspense fallback={<RouteFallback />}>
       <Routes>
@@ -220,7 +258,7 @@ function AppRoutes() {
         <Route path="/contact" element={<Contact />} />
         <Route path="/admin/login" element={<AdminLogin />} />
         <Route path="/admin" element={<AdminDashboard />} />
-        <Route path="*" element={<Home />} />
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </Suspense>
   );
@@ -248,18 +286,37 @@ const PAGE_TITLES: Record<string, string> = {
   '/contact': 'Help & Contact — Exam Document Toolkit',
 };
 
-function titleForPath(pathname: string): string {
+export function titleForPath(pathname: string): string {
   if (pathname.startsWith('/admin')) return 'Admin — Exam Document Toolkit';
-  // Combined profile pages (canonical + historic URLs share one title).
-  if (pathname === '/exams/jee-main' || pathname === '/exams/jee-main/requirements'
-    || pathname === '/exams/jee-main/prepare') {
-    return 'JEE Main Documents — Requirements & Preparation — Exam Document Toolkit';
-  }
   const exact = PAGE_TITLES[pathname];
   if (exact) return exact;
+  // Combined profile pages: the title names the actual exam, derived from
+  // the registry entry, and the canonical and historic URLs of one exam
+  // share it (Phase 2, D5).
+  const profileMatch = pathname.match(/^\/exams\/([\w-]+)(?:\/(?:requirements|prepare))?\/?$/);
+  if (profileMatch) {
+    const entry = EXAM_PROFILE_ENTRIES.find((candidate) => candidate.slug === profileMatch[1]);
+    if (entry) {
+      return `${entry.examName} Documents — Requirements & Preparation — Exam Document Toolkit`;
+    }
+  }
+  const categoryMatch = pathname.match(/^\/exams\/category\/([\w-]+)\/?$/);
+  if (categoryMatch) {
+    const category = EXAM_CATEGORIES.find((candidate) => candidate.slug === categoryMatch[1]);
+    if (category) return `${category.label} Examinations — Exam Document Toolkit`;
+    return 'Page Not Found — Exam Document Toolkit';
+  }
+  // Model B dynamic requirements route (flag-gated): the exam name is not
+  // known from the URL alone, so keep the section title.
   if (pathname.endsWith('/requirements')) return 'Document Requirements — Exam Document Toolkit';
-  if (pathname.startsWith('/exams')) return 'Examinations — Exam Document Toolkit';
-  return 'Exam Document Toolkit';
+  // Legacy redirect sources keep the section title for the instant before
+  // the redirect lands; anything else is the not-found page.
+  if (pathname === '/exams/legacy' || /^\/exams\/[\w-]+\/recruitments\/?$/.test(pathname)
+    || /^\/recruitments\/[\w-]+\/notifications\/?$/.test(pathname)
+    || /^\/notifications\/[\w-]+\/?$/.test(pathname)) {
+    return 'Examinations — Exam Document Toolkit';
+  }
+  return 'Page Not Found — Exam Document Toolkit';
 }
 
 export default function App() {
@@ -313,6 +370,7 @@ export default function App() {
   const isTools = location.pathname === '/tools' || location.pathname.startsWith('/tools/');
   const shell = (
     <ToolkitProvider>
+      <ScrollManager />
       {isAdmin ? (
         <div className="min-h-screen bg-subtle text-ink">
           <AppRoutes />

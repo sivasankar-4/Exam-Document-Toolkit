@@ -418,7 +418,7 @@
       ],
       "issueKey": "ibps-clerk-preferred-dimensions-and-dpi",
       "privateRationale": "All printed pixel dimensions are labelled (preferred) or (Preferred for required quality), so they are guidance rather than a stated mandatory pixel test; the thumb-impression and declaration dimensions also carry a 200 DPI qualifier, while the general scanning section sets a minimum scanner resolution of 200 dpi as a scan-process instruction. Neither establishes an enforceable uploaded-file pixel or DPI requirement, a tolerance, or which printed number the portal actually rejects on.",
-      "publicExplanation": "IBPS prints the image dimensions as preferred only, and the 200 DPI figures are scanning guidance. The Toolkit cannot verify exact pixel dimensions or DPI."
+      "publicExplanation": "IBPS prints the image dimensions as preferred only, and the 200 DPI figures are scanning guidance. The Toolkit checks dimensions as guidance only — a different size does not fail the document's mandatory checks — and does not verify DPI, which a displayed image cannot prove."
     },
     {
       "affected": [
@@ -509,25 +509,37 @@
         },
         {
           "checkKey": "width",
-          "enforcement": "MANDATORY",
+          "enforcement": "PREFERRED",
           "evidenceKeys": [
             "annexure-iv-photograph"
           ],
           "field": "WIDTH_PX",
-          "kind": "UNRESOLVED",
+          "kind": "MACHINE",
           "sourceValueText": "Dimensions 200 x 230 pixels (preferred)",
-          "value": null
+          "value": {
+            "unit": "px",
+            "min": 200,
+            "max": 200,
+            "minInclusive": true,
+            "maxInclusive": true
+          }
         },
         {
           "checkKey": "height",
-          "enforcement": "MANDATORY",
+          "enforcement": "PREFERRED",
           "evidenceKeys": [
             "annexure-iv-photograph"
           ],
           "field": "HEIGHT_PX",
-          "kind": "UNRESOLVED",
+          "kind": "MACHINE",
           "sourceValueText": "Dimensions 200 x 230 pixels (preferred)",
-          "value": null
+          "value": {
+            "unit": "px",
+            "min": 230,
+            "max": 230,
+            "minInclusive": true,
+            "maxInclusive": true
+          }
         },
         {
           "checkKey": "document-review",
@@ -600,25 +612,37 @@
         },
         {
           "checkKey": "width",
-          "enforcement": "MANDATORY",
+          "enforcement": "PREFERRED",
           "evidenceKeys": [
             "annexure-iv-signature"
           ],
           "field": "WIDTH_PX",
-          "kind": "UNRESOLVED",
+          "kind": "MACHINE",
           "sourceValueText": "Dimensions 140 x 60 pixels (preferred)",
-          "value": null
+          "value": {
+            "unit": "px",
+            "min": 140,
+            "max": 140,
+            "minInclusive": true,
+            "maxInclusive": true
+          }
         },
         {
           "checkKey": "height",
-          "enforcement": "MANDATORY",
+          "enforcement": "PREFERRED",
           "evidenceKeys": [
             "annexure-iv-signature"
           ],
           "field": "HEIGHT_PX",
-          "kind": "UNRESOLVED",
+          "kind": "MACHINE",
           "sourceValueText": "Dimensions 140 x 60 pixels (preferred)",
-          "value": null
+          "value": {
+            "unit": "px",
+            "min": 60,
+            "max": 60,
+            "minInclusive": true,
+            "maxInclusive": true
+          }
         },
         {
           "checkKey": "document-review",
@@ -667,25 +691,37 @@
         },
         {
           "checkKey": "width",
-          "enforcement": "MANDATORY",
+          "enforcement": "PREFERRED",
           "evidenceKeys": [
             "annexure-iv-thumb-impression"
           ],
           "field": "WIDTH_PX",
-          "kind": "UNRESOLVED",
+          "kind": "MACHINE",
           "sourceValueText": "240 x 240 pixels in 200 DPI (Preferred for required quality)",
-          "value": null
+          "value": {
+            "unit": "px",
+            "min": 240,
+            "max": 240,
+            "minInclusive": true,
+            "maxInclusive": true
+          }
         },
         {
           "checkKey": "height",
-          "enforcement": "MANDATORY",
+          "enforcement": "PREFERRED",
           "evidenceKeys": [
             "annexure-iv-thumb-impression"
           ],
           "field": "HEIGHT_PX",
-          "kind": "UNRESOLVED",
+          "kind": "MACHINE",
           "sourceValueText": "240 x 240 pixels in 200 DPI (Preferred for required quality)",
-          "value": null
+          "value": {
+            "unit": "px",
+            "min": 240,
+            "max": 240,
+            "minInclusive": true,
+            "maxInclusive": true
+          }
         },
         {
           "checkKey": "document-review",
@@ -734,25 +770,37 @@
         },
         {
           "checkKey": "width",
-          "enforcement": "MANDATORY",
+          "enforcement": "PREFERRED",
           "evidenceKeys": [
             "annexure-iv-declaration"
           ],
           "field": "WIDTH_PX",
-          "kind": "UNRESOLVED",
+          "kind": "MACHINE",
           "sourceValueText": "800 x 400 pixels in 200 DPI (Preferred for required quality)",
-          "value": null
+          "value": {
+            "unit": "px",
+            "min": 800,
+            "max": 800,
+            "minInclusive": true,
+            "maxInclusive": true
+          }
         },
         {
           "checkKey": "height",
-          "enforcement": "MANDATORY",
+          "enforcement": "PREFERRED",
           "evidenceKeys": [
             "annexure-iv-declaration"
           ],
           "field": "HEIGHT_PX",
-          "kind": "UNRESOLVED",
+          "kind": "MACHINE",
           "sourceValueText": "800 x 400 pixels in 200 DPI (Preferred for required quality)",
-          "value": null
+          "value": {
+            "unit": "px",
+            "min": 400,
+            "max": 400,
+            "minInclusive": true,
+            "maxInclusive": true
+          }
         },
         {
           "checkKey": "document-review",

@@ -1,52 +1,21 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Pre-launch sitemap generated with the placeholder domain https://example.com.
-  Replace example.com with the real domain before submitting to Google Search
-  Console (see docs/LAUNCH_RUNBOOK.md, step 1). Only static routes are listed
-  here; dynamic per-examination pages are added once the backend is hosted and
-  the sitemap is generated from live data.
+  Intentionally empty (Phase 2, D3, 2026-12-10).
+
+  No canonical production domain is verified yet — hosting/domain are
+  deferred and deployment is held — and sitemap URLs must be absolute, so
+  no URLs are listed rather than publishing placeholder ones. The previous
+  version listed placeholder-domain URLs; those were removed, along with
+  the matching canonical/og:url tags in index.html and the Sitemap line in
+  robots.txt.
+
+  Deployment-dependent work: once the production domain is verified,
+  regenerate this file with absolute URLs for the public pages — the
+  homepage, /exams, each /exams/category/<slug> listing, /exams/neet,
+  /exams/<slug> for every profile in frontend/src/modelB/profiles.ts, the
+  /tools pages, /how-it-works, /about, /privacy, /terms and /contact —
+  and restore the Sitemap line in robots.txt and the canonical/og:url tags
+  in index.html with the same domain. See docs/LAUNCH_RUNBOOK.md.
 -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>https://example.com/</loc>
-  </url>
-  <url>
-    <loc>https://example.com/exams</loc>
-  </url>
-  <url>
-    <loc>https://example.com/tools</loc>
-  </url>
-  <url>
-    <loc>https://example.com/tools/photo</loc>
-  </url>
-  <url>
-    <loc>https://example.com/tools/signature</loc>
-  </url>
-  <url>
-    <loc>https://example.com/tools/thumb</loc>
-  </url>
-  <url>
-    <loc>https://example.com/tools/declaration</loc>
-  </url>
-  <url>
-    <loc>https://example.com/tools/pdf</loc>
-  </url>
-  <url>
-    <loc>https://example.com/tools/custom</loc>
-  </url>
-  <url>
-    <loc>https://example.com/how-it-works</loc>
-  </url>
-  <url>
-    <loc>https://example.com/privacy</loc>
-  </url>
-  <url>
-    <loc>https://example.com/terms</loc>
-  </url>
-  <url>
-    <loc>https://example.com/contact</loc>
-  </url>
-  <url>
-    <loc>https://example.com/about</loc>
-  </url>
 </urlset>

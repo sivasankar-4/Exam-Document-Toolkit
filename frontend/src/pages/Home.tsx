@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { EXAM_CATEGORIES, examCategoryHref } from './ExamDirectory';
+import { EXAM_CATEGORIES, categoryHasChecklists, examCategoryHref } from './ExamDirectory';
 import {
   CheckDocumentIcon,
   CustomSpecIcon,
@@ -66,14 +66,30 @@ export default function Home() {
         </p>
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
           {EXAM_CATEGORIES.map(({ slug, label, icon: Icon }) => (
-            <Link
-              key={label}
-              to={examCategoryHref(slug)}
-              className="card flex flex-col items-center text-center text-lg font-bold text-navy transition-colors duration-150 hover:border-primary hover:bg-primary-subtle"
-            >
-              <Icon />
-              {label}
-            </Link>
+            categoryHasChecklists(slug) ? (
+              <Link
+                key={label}
+                to={examCategoryHref(slug)}
+                className="card flex flex-col items-center text-center text-lg font-bold text-navy transition-colors duration-150 hover:border-primary hover:bg-primary-subtle"
+              >
+                <Icon />
+                {label}
+              </Link>
+            ) : (
+              // Empty category (no profiles, no named pending exams): muted
+              // with an honest "No checklists yet" line so the card does not
+              // imply available checklists. It still links to the category
+              // page, which states the availability (Phase 2, D6).
+              <Link
+                key={label}
+                to={examCategoryHref(slug)}
+                className="card flex flex-col items-center text-center text-lg font-bold text-secondary opacity-70 transition-colors duration-150 hover:border-primary hover:bg-primary-subtle"
+              >
+                <Icon />
+                {label}
+                <span className="text-sm font-normal">No checklists yet</span>
+              </Link>
+            )
           ))}
         </div>
       </section>

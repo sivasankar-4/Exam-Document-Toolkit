@@ -80,8 +80,11 @@ export interface ExamProfileEntry {
 }
 
 function buildChecksNote(documentType: string, authorityName: string, includeKbDefinition = true): string {
+  // Phase 1 verification (F1): the byte reading is this page's checking
+  // convention, not an official acceptance rule — no authority defines
+  // whether 1 kB means 1,000 or 1,024 bytes, so say so plainly.
   const kbNote = includeKbDefinition
-    ? ' Where a file-size range applies, we count 1 kB as 1,000 bytes.'
+    ? ` Where a file-size range applies, we count 1 kB as 1,000 bytes — that is our checking convention, not an official acceptance rule, because the ${documentType} does not define the byte count.`
     : '';
   return `We check the file type, whether it can be read, and its size against the requirements in the official ${documentType}.${kbNote} Passing these checks does not guarantee ${authorityName} will accept the file.`;
 }
@@ -104,7 +107,7 @@ const JEE_MAIN_ENTRY: ExamProfileEntry = {
   sourceDescription: 'the official NTA JEE Main 2027 Information Bulletin (Step 2) and the official NTA FAQ',
   zipFileName: 'jee-main-documents.zip',
   toolPreset: 'jee-main-2027-session-1',
-  checksNote: buildChecksNote('bulletin', 'NTA', false),
+  checksNote: buildChecksNote('bulletin', 'NTA'),
   conditionPrompts: jeeConditionPrompts,
   notSureValue: JEE_NOT_SURE,
   portalProgressKey: jeePortalProgressKey,
@@ -518,7 +521,7 @@ const DSSSB_ENTRY: ExamProfileEntry = {
   toolPreset: 'dsssb-06-2026',
   checksNote: buildChecksNote('advertisement', 'DSSSB'),
   conditionPrompts: {
-    'scanned-id-proof-applies': 'Will you upload a scanned photo identity proof?',
+    'scanned-id-proof-applies': 'Are you registering on the DSSSB OARS portal for the first time, without using Aadhaar as your identity proof?',
   },
   notSureValue: NOT_SURE,
   portalProgressKey: portalProgressKeyFor('dsssb'),

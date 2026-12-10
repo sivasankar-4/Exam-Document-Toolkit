@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import appscDraft from '../../../docs/appsc-group-1-2026-draft.json';
 import dsssbDraft from '../../../docs/dsssb-06-2026-draft.json';
 import ibpsClerkDraft from '../../../docs/ibps-clerk-crp-csa-xvi-draft.json';
@@ -24,6 +24,7 @@ import {
   type RequirementDraftInput,
 } from './draftProfile';
 import { NOT_SURE, genericFormatFeedback, portalProgressKeyFor } from './genericSupport';
+import { confirmationKey, evaluateChecklist, validateDocument } from './policy';
 import { EXAM_PROFILE_ENTRIES, profileEntryForSlug, type ExamProfileEntry } from './profiles';
 
 const WIRED: ReadonlyArray<{ slug: string; categorySlug: string; draft: RequirementDraftInput }> = [
@@ -236,6 +237,113 @@ describe('Option B size enforcement, generalized', () => {
     expect(certificate?.value).toBeNull();
   });
 
+  it('checks banking preferred dimensions as PREFERRED guidance, never as mandatory gates', () => {
+    // Final Phase 1 verification correction (2026-12-10): every banking
+    // notification prints its pixel dimensions as preferred values. They
+    // are measured and reported, but a mismatch must not block readiness
+    // the way the mandatory format/size checks do.
+    const expected: ReadonlyArray<readonly [string, number, number]> = [
+      ['photo', 200, 230],
+      ['signature', 140, 60],
+      ['thumb-impression', 240, 240],
+      ['handwritten-declaration', 800, 400],
+    ];
+    for (const slug of ['ibps-po', 'ibps-clerk', 'ibps-rrb-po', 'ibps-rrb-clerk', 'sbi-po', 'sbi-clerk']) {
+      const entry = entryFor(slug);
+      for (const [documentKey, width, height] of expected) {
+        const rule = ruleFor(entry, documentKey);
+        const widthCheck = rule.checks.find((check) => check.field === 'WIDTH_PX');
+        const heightCheck = rule.checks.find((check) => check.field === 'HEIGHT_PX');
+        expect(widthCheck?.kind).toBe('MACHINE');
+        expect(widthCheck?.enforcement).toBe('PREFERRED');
+        expect(widthCheck?.value).toEqual({
+          unit: 'px', min: width, max: width, minInclusive: true, maxInclusive: true,
+        });
+        expect(heightCheck?.kind).toBe('MACHINE');
+        expect(heightCheck?.enforcement).toBe('PREFERRED');
+        expect(heightCheck?.value).toEqual({
+          unit: 'px', min: height, max: height, minInclusive: true, maxInclusive: true,
+        });
+      }
+    }
+  });
+
+  it('enforces the RRB ALP signature minimum dimensions as mandatory machine checks', () => {
+    // CEN 01/2026 §13.5.1 prints a mandatory minimum of 140 x 60 pixels —
+    // unlike the banking preferred sizes, falling below it must fail.
+    const signature = ruleFor(entryFor('rrb-alp'), 'signature');
+    const widthCheck = signature.checks.find((check) => check.field === 'WIDTH_PX');
+    const heightCheck = signature.checks.find((check) => check.field === 'HEIGHT_PX');
+    expect(widthCheck?.kind).toBe('MACHINE');
+    expect(widthCheck?.enforcement).toBe('MANDATORY');
+    expect(widthCheck?.value).toEqual({ unit: 'px', min: 140, minInclusive: true });
+    expect(heightCheck?.kind).toBe('MACHINE');
+    expect(heightCheck?.enforcement).toBe('MANDATORY');
+    expect(heightCheck?.value).toEqual({ unit: 'px', min: 60, minInclusive: true });
+  });
+
+  // Behavioral regression tests for the 2026-12-10 Phase 1 corrections:
+  // the data assertions above pin the check shapes; these run real files
+  // through validateDocument + evaluateChecklist against the wired rules
+  // so the readiness behaviour itself cannot silently regress.
+  describe('dimension-check behaviour (Phase 1 corrections, 2026-12-10)', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    function jpegOfSize(sizeBytes: number): Blob {
+      const bytes = new Uint8Array(sizeBytes);
+      bytes.set([255, 216, 255, 224]); // JPEG magic, as in policy.test.ts
+      return new Blob([bytes], { type: 'image/jpeg' });
+    }
+
+    async function runRule(slug: string, documentKey: string,
+      file: { width: number; height: number; sizeBytes: number }) {
+      vi.stubGlobal('createImageBitmap', async () => ({ width: file.width, height: file.height, close() {} }));
+      const rule = ruleFor(entryFor(slug), documentKey);
+      const blob = jpegOfSize(file.sizeBytes);
+      const result = await validateDocument(rule, blob);
+      const computed = evaluateChecklist([rule], {}, { [documentKey]: blob },
+        { [documentKey]: result }, { [confirmationKey(documentKey, 'document-review')]: true });
+      return { result, row: computed.rows[0], eligible: computed.eligibleFiles };
+    }
+
+    it('a banking photo at non-preferred dimensions still reaches Ready', async () => {
+      // IBPS prints 200 x 230 as preferred only. Before the correction the
+      // UNRESOLVED mandatory dimension checks made Ready unreachable.
+      const { result, row, eligible } = await runRule('ibps-po', 'photo',
+        { width: 640, height: 480, sizeBytes: 30000 });
+      expect(result.checks.width).toBe('NEEDS_CHANGES');
+      expect(result.checks.height).toBe('NEEDS_CHANGES');
+      expect(row.mandatoryReady).toBe(true);
+      expect(eligible.map((file) => file.documentKey)).toEqual(['photo']);
+    });
+
+    it('a banking photo at the preferred dimensions passes the guidance checks', async () => {
+      const { result, row, eligible } = await runRule('ibps-po', 'photo',
+        { width: 200, height: 230, sizeBytes: 30000 });
+      expect(result.checks.width).toBe('PASS');
+      expect(result.checks.height).toBe('PASS');
+      expect(row.status).toBe('CONFIRMED');
+      expect(row.mandatoryReady).toBe(true);
+      expect(eligible.map((file) => file.documentKey)).toEqual(['photo']);
+    });
+
+    it('an RRB ALP signature below the mandatory minimum cannot reach Ready', async () => {
+      // CEN 01/2026 §13.5.1 minimum is 140 x 60 px: 139 wide must fail the
+      // mandatory width check; exactly at the minimum must pass.
+      const below = await runRule('rrb-alp', 'signature',
+        { width: 139, height: 60, sizeBytes: 40000 });
+      expect(below.result.checks.width).toBe('NEEDS_CHANGES');
+      expect(below.row.mandatoryReady).toBe(false);
+      expect(below.eligible).toEqual([]);
+      const atMinimum = await runRule('rrb-alp', 'signature',
+        { width: 140, height: 60, sizeBytes: 40000 });
+      expect(atMinimum.result.checks.width).toBe('PASS');
+      expect(atMinimum.result.checks.height).toBe('PASS');
+      expect(atMinimum.row.mandatoryReady).toBe(true);
+      expect(atMinimum.eligible.map((file) => file.documentKey)).toEqual(['signature']);
+    });
+  });
+
   it('converts a max-only printed limit to a MACHINE cap with min null', () => {
     const size = sizeCheck(ruleFor(entryFor('ibps-po'), 'class10-certificate'));
     expect(size?.kind).toBe('MACHINE');
@@ -293,8 +401,8 @@ describe('generic support helpers', () => {
 
   it('keeps the byte-count note and acceptance limit in plain language', () => {
     const sscNote = entryFor('ssc-cgl').checksNote;
-    expect(sscNote).toContain('Where a file-size range applies, we count 1 kB as 1,000 bytes.');
+    expect(sscNote).toContain('Where a file-size range applies, we count 1 kB as 1,000 bytes — that is our checking convention, not an official acceptance rule, because the notice does not define the byte count.');
     expect(sscNote).toContain('Passing these checks does not guarantee SSC will accept the file.');
-    expect(entryFor('jee-main').checksNote).not.toContain('1 kB as 1,000 bytes');
+    expect(entryFor('jee-main').checksNote).toContain('we count 1 kB as 1,000 bytes — that is our checking convention, not an official acceptance rule, because the bulletin does not define the byte count.');
   });
 });

@@ -5,7 +5,7 @@ import draft from '../../../docs/jee-main-2027-session-1.draft.json';
 import { JEE_MAIN_PROFILE, printedFormat, printedSizeRange, sizeBoundaryWarning } from '../modelB/jeeMainProfile';
 import { buildReadyZip, confirmationKey, evaluateChecklist, validateDocument } from '../modelB/policy';
 import { EXAM_PROFILE_ENTRIES, profileEntryForSlug } from '../modelB/profiles';
-import JeeMainCombinedPage from './JeeMainRequirements';
+import ExamProfilePage from './ExamProfilePage';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -112,8 +112,14 @@ describe('profile registry', () => {
 });
 
 describe('JEE Main combined page (requirements + preparation, one page)', () => {
+  // The applicant route /exams/jee-main renders ExamProfilePage with the
+  // registry's jee-main entry (App.tsx generates the route from the same
+  // entry). These tests render exactly that component with exactly that
+  // entry — the former JeeMainRequirements wrapper was removed in Phase 2
+  // (D4) so coverage cannot drift from the served page.
+  const jeeEntry = profileEntryForSlug('jee-main')!;
   const html = renderToStaticMarkup(
-    <StaticRouter location="/exams/jee-main"><JeeMainCombinedPage /></StaticRouter>,
+    <StaticRouter location="/exams/jee-main"><ExamProfilePage entry={jeeEntry} /></StaticRouter>,
   );
 
   it('shows requirements in the preparation cards without a duplicate list', () => {

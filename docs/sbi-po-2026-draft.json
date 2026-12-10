@@ -358,7 +358,7 @@
       ],
       "issueKey": "sbi-po-dimensions-preferred",
       "privateRationale": "Every printed pixel dimension is labelled '(preferred)' (thumb impression and declaration: 'Preferred for required quality'); the advertisement does not state whether files with different dimensions are rejected, so the dimensions cannot be treated as exact verified limits.",
-      "publicExplanation": "SBI prints its pixel dimensions as preferred values. The Toolkit cannot verify that other dimensions are rejected."
+      "publicExplanation": "SBI prints its pixel dimensions as preferred values, not mandatory limits. The Toolkit checks them as guidance only: a file with different dimensions is flagged against the preferred size but does not fail the document's mandatory checks, and the notification does not say the portal will reject it."
     }
   ],
   "rules": [
@@ -391,25 +391,37 @@
         },
         {
           "checkKey": "width",
-          "enforcement": "MANDATORY",
+          "enforcement": "PREFERRED",
           "evidenceKeys": [
             "photo-source"
           ],
           "field": "WIDTH_PX",
-          "kind": "UNRESOLVED",
+          "kind": "MACHINE",
           "sourceValueText": "200 pixels (preferred)",
-          "value": null
+          "value": {
+            "unit": "px",
+            "min": 200,
+            "max": 200,
+            "minInclusive": true,
+            "maxInclusive": true
+          }
         },
         {
           "checkKey": "height",
-          "enforcement": "MANDATORY",
+          "enforcement": "PREFERRED",
           "evidenceKeys": [
             "photo-source"
           ],
           "field": "HEIGHT_PX",
-          "kind": "UNRESOLVED",
+          "kind": "MACHINE",
           "sourceValueText": "230 pixels (preferred)",
-          "value": null
+          "value": {
+            "unit": "px",
+            "min": 230,
+            "max": 230,
+            "minInclusive": true,
+            "maxInclusive": true
+          }
         },
         {
           "checkKey": "document-review",
@@ -481,25 +493,37 @@
         },
         {
           "checkKey": "width",
-          "enforcement": "MANDATORY",
+          "enforcement": "PREFERRED",
           "evidenceKeys": [
             "signature-source"
           ],
           "field": "WIDTH_PX",
-          "kind": "UNRESOLVED",
+          "kind": "MACHINE",
           "sourceValueText": "140 pixels (preferred)",
-          "value": null
+          "value": {
+            "unit": "px",
+            "min": 140,
+            "max": 140,
+            "minInclusive": true,
+            "maxInclusive": true
+          }
         },
         {
           "checkKey": "height",
-          "enforcement": "MANDATORY",
+          "enforcement": "PREFERRED",
           "evidenceKeys": [
             "signature-source"
           ],
           "field": "HEIGHT_PX",
-          "kind": "UNRESOLVED",
+          "kind": "MACHINE",
           "sourceValueText": "60 pixels (preferred)",
-          "value": null
+          "value": {
+            "unit": "px",
+            "min": 60,
+            "max": 60,
+            "minInclusive": true,
+            "maxInclusive": true
+          }
         },
         {
           "checkKey": "document-review",
@@ -548,25 +572,37 @@
         },
         {
           "checkKey": "width",
-          "enforcement": "MANDATORY",
+          "enforcement": "PREFERRED",
           "evidenceKeys": [
             "thumb-impression-source"
           ],
           "field": "WIDTH_PX",
-          "kind": "UNRESOLVED",
+          "kind": "MACHINE",
           "sourceValueText": "240 pixels (preferred)",
-          "value": null
+          "value": {
+            "unit": "px",
+            "min": 240,
+            "max": 240,
+            "minInclusive": true,
+            "maxInclusive": true
+          }
         },
         {
           "checkKey": "height",
-          "enforcement": "MANDATORY",
+          "enforcement": "PREFERRED",
           "evidenceKeys": [
             "thumb-impression-source"
           ],
           "field": "HEIGHT_PX",
-          "kind": "UNRESOLVED",
+          "kind": "MACHINE",
           "sourceValueText": "240 pixels (preferred)",
-          "value": null
+          "value": {
+            "unit": "px",
+            "min": 240,
+            "max": 240,
+            "minInclusive": true,
+            "maxInclusive": true
+          }
         },
         {
           "checkKey": "document-review",
@@ -615,25 +651,37 @@
         },
         {
           "checkKey": "width",
-          "enforcement": "MANDATORY",
+          "enforcement": "PREFERRED",
           "evidenceKeys": [
             "handwritten-declaration-source"
           ],
           "field": "WIDTH_PX",
-          "kind": "UNRESOLVED",
+          "kind": "MACHINE",
           "sourceValueText": "800 pixels (preferred)",
-          "value": null
+          "value": {
+            "unit": "px",
+            "min": 800,
+            "max": 800,
+            "minInclusive": true,
+            "maxInclusive": true
+          }
         },
         {
           "checkKey": "height",
-          "enforcement": "MANDATORY",
+          "enforcement": "PREFERRED",
           "evidenceKeys": [
             "handwritten-declaration-source"
           ],
           "field": "HEIGHT_PX",
-          "kind": "UNRESOLVED",
+          "kind": "MACHINE",
           "sourceValueText": "400 pixels (preferred)",
-          "value": null
+          "value": {
+            "unit": "px",
+            "min": 400,
+            "max": 400,
+            "minInclusive": true,
+            "maxInclusive": true
+          }
         },
         {
           "checkKey": "document-review",

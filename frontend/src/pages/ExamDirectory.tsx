@@ -116,6 +116,21 @@ export const PENDING_CATEGORY_EXAMS: Readonly<Record<string, ReadonlyArray<{ lab
   ],
 };
 
+/**
+ * Whether a category currently leads to any checklist content: a direct
+ * exam page (JEE/NEET), at least one researched profile, or at least one
+ * named pending exam. A category with none of these (today: Other
+ * Entrance Exams) is shown muted with a "No checklists yet" line so its
+ * card does not imply available checklists (Phase 2, D6). Navigation is
+ * unchanged — the card still links to the category page, which states the
+ * honest availability.
+ */
+export function categoryHasChecklists(slug: string): boolean {
+  if (slug in DIRECT_CATEGORY_PAGES) return true;
+  if ((PENDING_CATEGORY_EXAMS[slug] ?? []).length > 0) return true;
+  return EXAM_PROFILE_ENTRIES.some((entry) => entry.categoryPath === examCategoryPath(slug));
+}
+
 // This directory never fetches notification-backed data or claims an exam is supported.
 export default function ExamDirectory() {
   const { categorySlug } = useParams();
@@ -130,7 +145,9 @@ export default function ExamDirectory() {
   return (
     <section className="space-y-4">
       {categorySlug && <Link className="text-primary underline" to="/exams">All exam categories</Link>}
-      <h1 className="type-h1">{category?.label ?? 'Select an examination category'}</h1>
+      <h1 className="type-h1">
+        {category?.label ?? (categorySlug ? 'Examination category not found' : 'Select an examination category')}
+      </h1>
       {!categorySlug && (
         <p className="text-sm text-secondary">
           Choose a category to see which exam checklists are available. Not every exam in a
@@ -141,10 +158,18 @@ export default function ExamDirectory() {
         <ul className="grid gap-3 sm:grid-cols-3">
           {EXAM_CATEGORIES.map(({ slug, label, icon: Icon }) => (
             <li key={slug}>
-              <Link className="card flex flex-col items-center text-center text-lg font-bold text-navy hover:border-primary" to={examCategoryHref(slug)}>
-                <Icon />
-                {label}
-              </Link>
+              {categoryHasChecklists(slug) ? (
+                <Link className="card flex flex-col items-center text-center text-lg font-bold text-navy hover:border-primary" to={examCategoryHref(slug)}>
+                  <Icon />
+                  {label}
+                </Link>
+              ) : (
+                <Link className="card flex flex-col items-center text-center text-lg font-bold text-secondary opacity-70 hover:border-primary" to={examCategoryHref(slug)}>
+                  <Icon />
+                  {label}
+                  <span className="text-sm font-normal">No checklists yet</span>
+                </Link>
+              )}
             </li>
           ))}
         </ul>
