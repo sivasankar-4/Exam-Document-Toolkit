@@ -1187,3 +1187,65 @@ testing on a real device.
 Rotation is limited to ±45° (fine straightening); a sideways photo
 relies on browser EXIF auto-orientation. Zoom is cover-crop only
 (no fit-with-letterbox mode), by existing design.
+
+### Phase 2 Prompt 4 — upload and technical validation (2026-12-10)
+
+Audited the upload/validation workflow across all 19 profiles: per-card
+file mapping, replacement, conditional applicability, policy validation
+(format, exact byte boundaries at 1 kB = 1,000 bytes, dimensions,
+readability, empty/corrupt/oversized handling), readiness/ZIP gating,
+and local-only processing (no document upload path exists in the exam
+page; drafts stay in IndexedDB on-device; ZIP/download names never use
+the uploaded filename). Mandatory/preferred/conditional/not-verified
+distinctions and the Prompt 2 confirmation policy are unchanged; no
+official requirement data changed; validation is never presented as
+official acceptance.
+
+Issues found and fixed in `ExamProfilePage.tsx`:
+
+- **No way to remove an uploaded file** — only replace. Added a
+  per-card "Remove file" that clears the file, its validation result,
+  its confirmations and readiness contribution.
+- **No validating state** — while checks ran, the card read "We could
+  not check this file", indistinguishable from failure. Cards now show
+  "Checking your file…" until validation for the current file resolves.
+- **Selected file not identified** — the card never showed which file
+  was assigned, making wrong-card mistakes hard to spot. Cards now show
+  "Selected: {name} ({size})".
+- **Draft-restore race** — restored validations were written wholesale
+  after an async gap and could overwrite the validation of a file the
+  applicant chose during restore. Restore now merges only entries whose
+  file is still current.
+- **Rapid-replacement guard tightened** — a late-finishing older
+  validation is discarded unless its file is still the card's current
+  file (previously also accepted when it matched a stale stored result).
+- **File-picker filter** — `accept` now derives from the verified
+  FORMAT check where one exists; unspecified formats stay unfiltered.
+  The picker also carries a per-requirement aria-label.
+
+Verified: 324/324 tests across 30 files (14 new in
+`frontend/src/pages/ExamProfilePage.upload.test.tsx`: card mapping and
+multiple uploads, removal, replacement clearing confirmations, accept
+filter, empty/corrupt/wrong-format, exact size boundaries
+9,999/10,000/200,000/200,001 bytes, oversized-beyond-inspection-limit
+not labelled an official failure, validating state, rapid-replacement
+race, ZIP gating with individual-download preservation, conditional
+change after upload, all-19-profiles evaluate not-ready with no files).
+Focused test corrections (same day): the race test now holds the older
+file's decoder unresolved with explicit deferred promises — both files
+pass size checks, the newer validates first, the older then resolves
+with failing dimensions and must not overwrite the newer result or leave
+the validating state stuck; the conditional test uploads to the SSC CGL
+thumb-impression requirement, verifies readiness contribution, removal
+from the denominator when it no longer applies, and restoration when it
+applies again (actual behaviour: the file is preserved across the answer
+change, its confirmation is cleared, so it needs re-ticking before it is
+ready again); a removal-during-validation test verifies a pending
+result never reappears after the file is removed.
+`tsc --noEmit` clean, production build passed, `git diff --check` clean.
+
+Limitations: jsdom tests stub image decoding (`createImageBitmap`), so
+real browser decoding, EXIF orientation, actual PDF parsing of real
+certificates, drag-and-drop (not offered on exam cards), and object-URL
+lifecycle in a real browser remain manual-verification items. Exam
+cards create no object URLs; downloads revoke theirs after handoff.

@@ -129,11 +129,12 @@ function emptyStateText(rule: DocumentRule): string {
     : `Add your ${shortName(rule)} here${tail}`;
 }
 
-function statusText(entry: ExamProfileEntry, rule: DocumentRule, row: RuleResult | undefined, file: File | undefined): string {
+function statusText(entry: ExamProfileEntry, rule: DocumentRule, row: RuleResult | undefined, file: File | undefined, validating = false): string {
   if (row?.applicability === 'NOT_APPLICABLE') return 'Doesn’t apply to you — nothing to prepare.';
   if (row?.applicability === 'UNANSWERED') return 'Answer the question first.';
   if (rule.fulfillment === 'OFFICIAL_PORTAL') return `Complete this step on the official ${entry.authorityName} portal.`;
   if (!file) return emptyStateText(rule);
+  if (validating) return 'Checking your file…';
   if (row?.status === 'NEEDS_CHANGES') return 'Needs changes — open Details to see what to fix.';
   if (row?.mandatoryReady && row.technicalUnverified) {
     return 'Ready — technical compliance not verified by this toolkit.';
@@ -268,6 +269,21 @@ export function zipButtonLabel(eligibleCount: number, allRequiredReady: boolean)
     : `Download ${eligibleCount} ready documents`;
 }
 
+/** File-picker filter from the verified FORMAT check only; unspecified
+ *  formats stay unfiltered rather than inventing a restriction. */
+function acceptFor(rule: DocumentRule): string | undefined {
+  const format = rule.checks.find((check) => check.field === 'FORMAT' && check.kind === 'MACHINE');
+  if (!format || !Array.isArray(format.value)) return undefined;
+  const mimes = format.value.filter((value): value is string => typeof value === 'string' && value.includes('/'));
+  return mimes.length ? mimes.join(',') : undefined;
+}
+
+function formatFileSize(bytes: number): string {
+  if (bytes < 1000) return `${bytes} B`;
+  if (bytes < 1000 * 1000) return `${(bytes / 1000).toFixed(1)} kB`;
+  return `${(bytes / (1000 * 1000)).toFixed(2)} MB`;
+}
+
 export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) {
   const navigate = useNavigate();
   const profile = entry.profile;
@@ -280,6 +296,9 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
   const [validations, setValidations] = useState<Validations>({});
   const [confirmations, setConfirmations] = useState<Confirmations>({});
   const [checking, setChecking] = useState(false);
+  // Per-card validating state: a chosen file whose checks are still
+  // running must read as "Checking…", never as a failed check.
+  const [validating, setValidating] = useState<Record<string, boolean>>({});
   const [note, setNote] = useState('');
   // Drafts (owner, 2026-12-08): "dirty" means the files/confirmations on
   // the page differ from the last save (or restore) of this exam's draft.
@@ -347,7 +366,17 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
             results[rule.documentKey] = await validateDocument(rule, file);
           }
         }
-        if (!cancelled) setValidations(results);
+        if (!cancelled) {
+          // Merge, never overwrite: a file the applicant chose while the
+          // draft was restoring keeps its own validation.
+          setValidations((current) => {
+            const next = { ...current };
+            for (const [key, result] of Object.entries(results)) {
+              if (filesRef.current[key] === restoredFiles[key]) next[key] = result;
+            }
+            return next;
+          });
+        }
       } catch {
         // Drafts are best-effort: the page works the same without one.
       }
@@ -411,14 +440,41 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
   }
 
   async function validateOne(rule: DocumentRule, file: File) {
+    setValidating((current) => ({ ...current, [rule.documentKey]: true }));
     try {
       const result = await validateDocument(rule, file);
-      setValidations((current) => (current[rule.documentKey]?.file === file
-        || filesRef.current[rule.documentKey] === file
+      // Rapid replacement guard: an older validation finishing late must
+      // never overwrite the newer file's result.
+      setValidations((current) => (filesRef.current[rule.documentKey] === file
         ? { ...current, [rule.documentKey]: result } : current));
     } catch {
-      setNote('One file could not be checked. Try choosing it again.');
+      if (filesRef.current[rule.documentKey] === file) {
+        setNote('One file could not be checked. Try choosing it again.');
+      }
+    } finally {
+      if (filesRef.current[rule.documentKey] === file) {
+        setValidating((current) => ({ ...current, [rule.documentKey]: false }));
+      }
     }
+  }
+
+  function removeFile(rule: DocumentRule) {
+    setDirty(true);
+    const nextFiles = { ...filesRef.current };
+    delete nextFiles[rule.documentKey];
+    filesRef.current = nextFiles;
+    setFiles(nextFiles);
+    setValidations((current) => {
+      const next = { ...current };
+      delete next[rule.documentKey];
+      return next;
+    });
+    setValidating((current) => ({ ...current, [rule.documentKey]: false }));
+    setConfirmations((current) => {
+      const next = { ...current };
+      for (const check of rule.checks) delete next[confirmationKey(rule.documentKey, check.checkKey)];
+      return next;
+    });
   }
 
   async function validateAll() {
@@ -611,7 +667,7 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
               <p className="font-semibold" role="status">{statusText(entry, rule, row, file)}</p>
             ) : (
               <>
-                <p className="font-semibold" role="status">{statusText(entry, rule, row, file)}</p>
+                <p className="font-semibold" role="status">{statusText(entry, rule, row, file, !!validating[rule.documentKey])}</p>
                 {answered && (
                   <div className="space-y-2">
                     {tool && (
@@ -624,8 +680,19 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
                     <label className="block text-sm font-semibold">
                       Choose your file
                       <span className="mt-1 block text-xs font-normal text-secondary">{specLine(rule)}</span>
-                      <input className="input mt-1 block" type="file" onChange={(event) => chooseFile(rule, event)} />
+                      <input
+                        className="input mt-1 block"
+                        type="file"
+                        accept={acceptFor(rule)}
+                        aria-label={`Choose your file for ${rule.label}`}
+                        onChange={(event) => chooseFile(rule, event)}
+                      />
                     </label>
+                    {file && (
+                      <p className="text-sm text-secondary" role="status">
+                        Selected: {file.name} ({formatFileSize(file.size)})
+                      </p>
+                    )}
                     {showFeedback && <p className="text-sm">{feedback}</p>}
                     {file && sizeBoundaryWarning(rule, file.size) && (
                       <p className="rounded border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-text" role="note">
@@ -653,9 +720,12 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
                       );
                     })}
                     {file && (
-                      <p>
+                      <p className="flex flex-wrap gap-2">
                         <button type="button" className="btn-secondary" onClick={() => downloadOne(rule)}>
                           Download {rule.label}
+                        </button>
+                        <button type="button" className="btn-ghost" onClick={() => removeFile(rule)}>
+                          Remove file
                         </button>
                       </p>
                     )}
