@@ -5,6 +5,9 @@ import { defineConfig } from 'vitest/config';
 // code under test (createImageBitmap) are stubbed inside the test files.
 export default defineConfig({
   test: {
+    // jsdom page tests render full exam pages; under parallel load the
+    // default 5s timeout flakes and cascades into following tests.
+    testTimeout: 20000,
     environment: 'node',
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
   },

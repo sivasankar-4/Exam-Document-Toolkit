@@ -619,6 +619,7 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
               aria-valuemax={totalCount}
               aria-valuenow={readyCount}
               aria-label="Checklist items ready"
+              aria-valuetext={`${readyCount} of ${totalCount} checklist items ready`}
             >
               <div
                 className="h-full bg-primary"
@@ -706,7 +707,7 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
                     {rule.checks.filter((check) => check.kind === 'APPLICANT_CONFIRMATION').map((check) => {
                       const key = confirmationKey(rule.documentKey, check.checkKey);
                       return (
-                        <label key={check.checkKey} className="flex gap-2 text-sm">
+                        <label key={check.checkKey} className="flex min-h-[44px] items-center gap-2 text-sm">
                           <input
                             type="checkbox"
                             checked={!!confirmations[key]}
@@ -771,7 +772,7 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
                           Open the official {entry.authorityName} portal
                         </a>
                       </p>
-                      <label className="flex gap-2 text-sm">
+                      <label className="flex min-h-[44px] items-center gap-2 text-sm">
                         <input
                           type="checkbox"
                           checked={!!confirmations[progressKey]}

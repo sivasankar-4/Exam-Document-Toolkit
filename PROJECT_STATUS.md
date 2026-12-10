@@ -1352,3 +1352,48 @@ Limitations: downloads are captured at the anchor/object-URL boundary
 in jsdom and ZIP extraction is verified with JSZip in-process; a real
 browser download and extraction with an OS archive tool remain manual
 verification items.
+
+### Phase 2 Prompt 7 — cross-device & accessibility (2026-12-10)
+
+Audited responsive layout and accessibility across the shell, exam
+pages, preparation tools and download actions. Already in place and
+verified: 44px buttons/inputs/nav links, visible `:focus-visible`
+outline, reduced-motion support, warning-text contrast correction,
+labelled navigation landmarks, mobile menu with aria-expanded/controls,
+heading hierarchy, labelled file inputs/sliders/selects, status text
+never conveyed by colour alone.
+
+Findings fixed:
+
+- **Skip link** added ("Skip to main content", visible on focus) to the
+  existing main landmark.
+- **Touch targets:** chips (PDF-tool tabs, category filters) raised
+  36px -> 44px; footer links given 44px targets; confirmation and
+  portal-step checkbox labels given 44px rows with 20px checkboxes;
+  range sliders and `details` summaries given 44px hit areas in the
+  design system.
+- **Mobile menu** closes on Escape from anywhere inside the header
+  (menu button or a focused navigation link), returning focus to the
+  menu button. Correction after owner review: the first version only
+  handled Escape on the button itself; regression test opens the menu,
+  focuses a link, dispatches Escape, and asserts the menu closes,
+  `aria-expanded` is false, and focus returns to the button.
+- **Progress bar** now carries `aria-valuetext` ("X of Y checklist
+  items ready") so counts are announced, not just percentages.
+- **Test hardening:** upload/readiness/checklist/download test helpers
+  poll until validation settles instead of fixed sleeps, and the vitest
+  timeout is raised to 20s: the default 5s timed out under parallel
+  load and cascaded into following tests. Full suite green twice
+  consecutively after the change.
+
+Verified: 352/352 tests across 33 files (8 new in
+`frontend/src/pages/accessibility.test.tsx`: skip link + landmarks,
+mobile-menu aria state, accessible names on every button/link, heading
+hierarchy, progressbar valuetext, labelled inputs with 44px targets,
+design-system target/focus/reduced-motion rules), `tsc --noEmit`
+clean, production build passed, `git diff --check` clean.
+
+Limitations: structural/jsdom checks only. Real-device layout,
+screen-reader announcements, keyboard-only completion in a real
+browser, and zoom/reflow behaviour remain manual verification items
+and are not claimed as verified.

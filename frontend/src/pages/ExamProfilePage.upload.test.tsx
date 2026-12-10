@@ -64,7 +64,11 @@ async function chooseFile(input: HTMLInputElement, file: File, waitMs = 60) {
   Object.defineProperty(input, 'files', { value: [file], configurable: true });
   await act(async () => {
     input.dispatchEvent(new Event('change', { bubbles: true }));
-    await new Promise((resolve) => setTimeout(resolve, waitMs));
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    for (let i = 0; i < 100 && container.textContent?.includes('Checking your file…'); i += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    await new Promise((resolve) => setTimeout(resolve, 20));
   });
 }
 function jpegFile(name = 'photo.jpg', bytes = 30_000): File {

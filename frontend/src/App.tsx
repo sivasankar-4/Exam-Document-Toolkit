@@ -82,12 +82,29 @@ const NAV = [
 
 function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const linkClass = ({ isActive }: { isActive: boolean }) =>
     `inline-flex min-h-[44px] items-center rounded px-3 py-2 text-sm font-semibold transition-colors duration-150 ${
       isActive ? 'bg-primary-subtle text-primary' : 'text-ink hover:bg-subtle'
     }`;
   return (
-    <header className="sticky top-0 z-20 border-b border-line bg-surface">
+    <header
+      className="sticky top-0 z-20 border-b border-line bg-surface"
+      onKeyDown={(event) => {
+        // Escape closes the mobile menu from anywhere inside it (button
+        // or a navigation link) and returns focus to the menu button.
+        if (event.key === 'Escape' && menuOpen) {
+          setMenuOpen(false);
+          menuButtonRef.current?.focus();
+        }
+      }}
+    >
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-30 focus:rounded focus:bg-primary focus:px-4 focus:py-2 focus:font-semibold focus:text-white"
+      >
+        Skip to main content
+      </a>
       <div className="mx-auto flex h-16 w-full max-w-content items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
         <Link to="/" className="flex min-w-0 items-center gap-2" aria-label="Exam Document Toolkit — home">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded bg-primary text-base font-bold text-white">
@@ -107,6 +124,7 @@ function Header() {
         </nav>
         <div className="flex items-center gap-2">
           <button
+            ref={menuButtonRef}
             type="button"
             className="btn-secondary lg:hidden"
             aria-expanded={menuOpen}
@@ -177,10 +195,10 @@ function Footer() {
             <p className="text-xs font-semibold uppercase tracking-wide text-secondary">
               {column.heading}
             </p>
-            <ul className="mt-3 space-y-2">
+            <ul className="mt-1">
               {column.links.map((link) => (
                 <li key={link.label}>
-                  <Link to={link.to} className="text-sm text-secondary hover:text-primary">
+                  <Link to={link.to} className="inline-flex min-h-[44px] items-center text-sm text-secondary hover:text-primary">
                     {link.label}
                   </Link>
                 </li>

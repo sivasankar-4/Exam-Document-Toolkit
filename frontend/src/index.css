@@ -157,7 +157,23 @@
   }
 
   .chip {
-    @apply inline-flex min-h-[36px] items-center rounded-full border px-3 py-1.5 text-sm font-medium transition-colors duration-150;
+    @apply inline-flex min-h-[44px] items-center rounded-full border px-3 py-1.5 text-sm font-medium transition-colors duration-150;
+  }
+
+  /* Touch targets for native controls (Prompt 7): sliders and
+     checkboxes get a 44px-tall hit area without changing the design. */
+  input[type='range'] {
+    min-height: 44px;
+  }
+  input[type='checkbox'] {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+  }
+  summary {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
   }
 
   .spinner {
