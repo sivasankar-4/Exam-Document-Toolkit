@@ -1660,3 +1660,95 @@ Beforeunload regression test added: guard inactive when clean,
 preventDefault while dirty, inactive again after successful save
 (returnValue setter spy asserts '' plus defaultPrevented).
 8 navigation tests.
+
+## Phase 4 — Mobile-First (Prompt 1 baseline audit, 2026-12-11)
+
+Audit only; no source changes. Inventory from code: 19 exam profiles
+(each at /exams/<slug> plus /requirements and /prepare aliases),
+NEET waiting page, tools: photo, signature, thumb, declaration,
+PDF tools, custom spec; My Drafts, thank-you, static pages, admin.
+Pages are lazy-loaded; shared: ExamProfilePage, ImageTool/SpecForm,
+policy/validation, drafts store.
+
+Measured baseline (production build, this machine): dist 1.6 MB;
+main chunk index 616.84 kB (gzip 126.11 kB) loaded on every page;
+es chunk 438.16 kB (gzip 181.20 kB); jszip 97.57 kB (gzip 30.33);
+Admin 60.90 kB; ExamProfilePage 18.63 kB. No Lighthouse/CWV/device
+measurements exist yet — LCP/INP/CLS targets are references only.
+
+Findings (severity, confirmed/suspected):
+- M1 High/Performance/confirmed: main chunk 617 kB on first load
+  (all 19 profile JSONs + Home + directory + static pages eager in
+  App.tsx). Mobile 4G parse cost; split profiles/static pages.
+- M2 High/Performance/suspected: es chunk 438 kB — identify owner
+  (likely PDF/validation deps) and ensure it is not on the critical
+  path for exam pages that never open PDF tools.
+- M3 Medium/Accessibility/confirmed: base font-size 14px and muted
+  text #98a2b3 on light backgrounds (~2.9:1) below WCAG AA 4.5:1
+  for small text; secondary #667085 borderline.
+- M4 Medium/Mobile UX/suspected: no 100dvh/safe-area handling found;
+  sticky bottom action bar may collide with mobile browser chrome /
+  home indicator — needs device check.
+- M5 Medium/Reliability/suspected: mobile download behaviour
+  (iOS Safari blob downloads, ZIP save location) unverified on
+  device; thank-you page assumes hand-off succeeded.
+- M6 Low/Accessibility/confirmed: status text uses role=status in
+  several places (good); no aria-live regions elsewhere; save/
+  download announcements rely on visible text — screen-reader check
+  still manual.
+- M7 Low/Mobile UX/confirmed: touch targets fixed in Phase 2
+  Prompt 7 (44px); inputs lack inputMode on applicant pages
+  (only admin/notification picker) — numeric fields get full
+  keyboard.
+- M8 Low/Performance/confirmed: Inter variable font ships 7 subset
+  woff2 files; browsers fetch only needed subsets, low impact.
+
+Confirmed vs suspected: bundle sizes, contrast, font size, lazy
+routes measured/read from source. Layout overflow, dvh/safe-area,
+iOS downloads, INP on low-end Android: suspected, need device.
+Manual testing still required: physical Android + iOS, screen
+reader (TalkBack/VoiceOver), keyboard-only full workflow, 200%
+zoom reflow, landscape.
+
+Recommended order: Prompt 2 = M1/M2 bundle splitting (biggest
+mobile win, measurable); Prompt 3 = M3/M7 readability + input modes
++ M4 safe-area; Prompt 4 = device verification pass (M5/M6) and
+Lighthouse baseline on deployed URL.
+
+Audit review corrections (evidence, 2026-12-11):
+- M1 confirmed: App.tsx:11 imports EXAM_PROFILE_ENTRIES from
+  modelB/profiles.ts, which statically imports 18 docs/*-draft.json
+  (lines 1-18) + JEE profile; App also eager-imports Home,
+  ExamDirectory, StaticPages, ThankYouPage, NeetPage. Initial load
+  needs only slug/label/category metadata for routing/directory,
+  not full requirement data. Safest split: metadata-only registry
+  in main chunk, per-exam profile data lazy-loaded with
+  ExamProfilePage route. Not implemented.
+- M2 confirmed owner: es chunk (438.16 kB raw, 181.20 kB gzip)
+  contains pdf-lib + fontkit (PDFDocument/fontkit markers in built
+  chunk). Reached via processing/pdf.ts and validation/validate.ts;
+  dist/index.html references only the main index chunk, so es is
+  NOT in initial HTML; it loads with lazy routes that import PDF
+  validation/processing (exam page validation, PdfTools). Exact
+  per-route fetch timing needs browser network verification before
+  optimizing.
+- M3 corrected: 14px is body base (index.css:40), not a WCAG
+  violation by itself — readability improvement only. Contrast
+  calculated: #98a2b3 on #ffffff 2.58:1, on #f7f8fa ~2.44:1 —
+  confirmed AA failure where used for small text (placeholder,
+  muted labels). #667085 on #ffffff 4.97:1 (pass), on subtle
+  backgrounds 4.43-4.72:1 (borderline/fail on tinted surfaces).
+- M6 corrected: role=status on readiness summary, per-document
+  status, selected-file line, applicability messages, save state,
+  unsaved-changes and draft note (ExamProfilePage 689-902);
+  role=alert for save errors; MyDrafts status lines. Not announced:
+  ZIP/download completion (page navigation to thank-you instead),
+  individual download, validation detail changes inside Details.
+  Impact: SR users may miss download completion; manual SR testing
+  still required.
+- M7 corrected: applicant numeric fields are SpecForm width/height/
+  min-KB/max-KB type=number inputs (SpecForm.tsx:87-102) — benefit
+  from inputMode="numeric"; no telephone/text applicant fields
+  exist. Touch targets: .btn-primary/.btn-secondary/.btn-ghost/
+  .input/.chip all min-h-[44px] in index.css:110-160 (verified in
+  source, attribution not assumed).
