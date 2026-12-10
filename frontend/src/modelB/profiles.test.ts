@@ -286,8 +286,15 @@ describe('generic support helpers', () => {
 
   it('gives authority-neutral format feedback', () => {
     const photo = ruleFor(entryFor('ibps-po'), 'photo');
-    expect(genericFormatFeedback(photo)).toBe('Choose one file in JPG/JPEG format.');
+    expect(genericFormatFeedback(photo)).toBe('Choose a JPG/JPEG file.');
     const feedback = genericFormatFeedback(photo, new File(['x'], 'photo.jpg'));
     expect(feedback).not.toContain('NTA');
+  });
+
+  it('keeps the byte-count note and acceptance limit in plain language', () => {
+    const sscNote = entryFor('ssc-cgl').checksNote;
+    expect(sscNote).toContain('Where a file-size range applies, we count 1 kB as 1,000 bytes.');
+    expect(sscNote).toContain('Passing these checks does not guarantee SSC will accept the file.');
+    expect(entryFor('jee-main').checksNote).not.toContain('1 kB as 1,000 bytes');
   });
 });

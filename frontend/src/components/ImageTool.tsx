@@ -246,20 +246,20 @@ export default function ImageTool({ spec, variant, registerKey }: Props) {
               ? 'Drop the image here.'
               : `Drop your ${FILE_NOUNS[variant]} here, or pick one from your gallery.`}
           </p>
-          <label
-            htmlFor={`file-${spec.key}`}
-            className="btn-secondary mt-3 cursor-pointer"
-            aria-describedby={`file-label-${spec.key}`}
-          >
-            Choose image
-          </label>
           <input
             id={`file-${spec.key}`}
             type="file"
             accept="image/jpeg,image/png"
-            className="sr-only"
+            className="file-picker-input sr-only"
             onChange={(e) => void onFileChosen(e.target.files?.[0])}
           />
+          <label
+            htmlFor={`file-${spec.key}`}
+            className="file-picker-label btn-secondary mt-3 cursor-pointer"
+            aria-describedby={`file-label-${spec.key}`}
+          >
+            Choose image
+          </label>
           <p className="mt-2 text-xs text-secondary">
             JPEG or PNG, up to 25 MB. Your {FILE_NOUNS[variant]} stays on your device.
             It is processed in your browser and never uploaded.

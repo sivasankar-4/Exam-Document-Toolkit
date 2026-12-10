@@ -5,12 +5,38 @@ import ExamDirectory, { EXAM_CATEGORIES, examCategoryHref } from './ExamDirector
 import Home from './Home';
 
 describe('homepage hero (owner fixes 2026-12-07)', () => {
-  it('uses the new headline and renders exactly one Find My Examination button', () => {
+  it('describes preparation for supported exams and renders exactly one Find your exam button', () => {
     const home = renderToStaticMarkup(<StaticRouter location="/"><Home /></StaticRouter>);
-    expect(home).toContain('Every Exam Document, Ready in Minutes.');
+    expect(home).toContain('Prepare Documents for Supported Exams');
+    expect(home).toContain('Find requirements for supported exams, prepare your photo, signature and other documents,');
+    expect(home).toContain('and check them before you apply.');
+    expect(home).not.toContain('Every Exam Document');
+    expect(home).not.toContain('Ready in Minutes');
     expect(home).not.toContain('Without the Hassle');
     // The header CTA was removed as a duplicate; the hero CTA is the only one.
-    expect(home.split('Find My Examination').length - 1).toBe(1);
+    expect(home.match(/>Find your exam<\/a>/g)).toHaveLength(1);
+  });
+
+  it('uses everyday wording without hiding important check limits', () => {
+    const home = renderToStaticMarkup(<StaticRouter location="/"><Home /></StaticRouter>);
+    expect(home).toContain('check everything before you apply');
+    expect(home).toContain('Set your photo’s width, height and file size');
+    expect(home).toContain('A pass means your file meets the checks we can make');
+    expect(home).toContain('It does not guarantee acceptance.');
+    expect(home).not.toContain('technical rules');
+    expect(home).not.toContain('Validate a file');
+  });
+});
+
+describe('homepage PDF inspection card', () => {
+  it('describes generic PDF checks without implying exam acceptance', () => {
+    const home = renderToStaticMarkup(<StaticRouter location="/"><Home /></StaticRouter>);
+    expect(home).toContain('Check a PDF');
+    expect(home).toContain('href="/tools/pdf"');
+    expect(home).toContain('See its size and page count, and check if it opens.');
+    expect(home).toContain('This does not check exam eligibility or acceptance by an exam authority.');
+    expect(home).not.toContain('Check a Document');
+    expect(home).not.toContain('Check your file against the official exam requirements');
   });
 });
 
@@ -24,6 +50,8 @@ describe('public category navigation without notification fallback', () => {
       expect(home).toContain(link);
       expect(index).toContain(link);
     }
+    expect(index).toContain('Choose a category to see which exam checklists are available.');
+    expect(index).toContain('Not every exam in a category is supported.');
     // Owner decision 2026-12-07: the JEE card never links to its category
     // path — it goes straight to the JEE Main page (see examCategoryHref).
     for (const markup of [home, index]) {

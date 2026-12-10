@@ -107,13 +107,18 @@
 
   /* Buttons — 44px minimum touch target, token colours, state styles. */
   .btn-primary {
-    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded bg-primary px-4 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-primary-hover focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded bg-primary px-4 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-secondary {
-    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded border border-line-strong bg-surface px-4 py-2.5 text-sm font-semibold text-navy transition-colors duration-150 hover:bg-subtle focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded border border-line-strong bg-surface px-4 py-2.5 text-sm font-semibold text-navy transition-colors duration-150 hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-ghost {
-    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded px-3 py-2 text-sm font-semibold text-primary transition-colors duration-150 hover:bg-primary-subtle focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded px-3 py-2 text-sm font-semibold text-primary transition-colors duration-150 hover:bg-primary-subtle disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .file-picker-input:focus-visible + .file-picker-label {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
   }
 
   .card {

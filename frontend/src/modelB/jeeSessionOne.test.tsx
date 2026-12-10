@@ -54,7 +54,7 @@ describe('JEE Main 2027 Session 1 preparation only', () => {
     expect(initial).toContain('Not sure');
     expect(initial).toMatch(/Doesn(?:&#x27;|\u2019)t apply/);
     expect(initial).toContain('Ready ZIP unavailable');
-    expect(initial).toContain('Choose one file in JPG/JPEG format.');
+    expect(initial).toContain('Choose a JPG/JPEG file.');
     expect(initial.match(/Mark done on the NTA portal/g)).toHaveLength(1);
     expect(initial).not.toMatch(/type="file"[^>]*multiple/);
     const session = newApplicantSession(fixture);
@@ -90,7 +90,7 @@ describe('JEE Main 2027 Session 1 preparation only', () => {
       const file = new Blob([bytes], {type:'image/jpeg'}) as File;
       const validation = await validateDocument(photo, file);
       const ready = evaluateChecklist([photo], {}, {photo:file}, {photo:validation}, {[confirmationKey('photo','document-review')]:true});
-      expect(jeeFormatFeedback(photo, file, validation)).toMatch(/Format checked/);
+      expect(jeeFormatFeedback(photo, file, validation)).toMatch(/File type checked/);
       expect(ready.rows[0].checks).toContainEqual({checkKey:'size', outcome:'CHECK_OFFICIAL_INSTRUCTIONS'});
       expect(ready.ready).toBe(false);
       await expect(buildReadyZip(ready)).rejects.toThrow(/not ready/);
@@ -103,7 +103,7 @@ describe('JEE Main 2027 Session 1 preparation only', () => {
     expect(jeeFormatFeedback(photo, fake, await validateDocument(photo, fake))).toMatch(/Needs changes/);
     vi.stubGlobal('createImageBitmap', undefined);
     const undecoded = new Blob([new Uint8Array([255,216,255,224])], {type:'image/jpeg'}) as File;
-    expect(jeeFormatFeedback(photo, undecoded, await validateDocument(photo, undecoded))).toMatch(/could not verify/);
+    expect(jeeFormatFeedback(photo, undecoded, await validateDocument(photo, undecoded))).toMatch(/could not check/);
     const pdf = await PDFDocument.create();
     pdf.addPage();
     const bytes = new Uint8Array(await pdf.save());
@@ -111,9 +111,9 @@ describe('JEE Main 2027 Session 1 preparation only', () => {
     for (const name of ['certificate.pdf', 'marksheet.pdf']) {
       const file = Object.assign(new Blob([bytes], {type:'application/pdf'}), {name}) as File;
       const result = await validateDocument(class10, file);
-      expect(jeeFormatFeedback(class10, file, result)).toMatch(/Format checked/);
+      expect(jeeFormatFeedback(class10, file, result)).toMatch(/File type checked/);
       const another = new Blob([bytes], {type:'application/pdf'}) as File;
-      expect(jeeFormatFeedback(class10, another, result)).toMatch(/Run the format check/);
+      expect(jeeFormatFeedback(class10, another, result)).toMatch(/file type has not been checked yet/);
     }
   });
 });

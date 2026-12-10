@@ -114,7 +114,13 @@ export default function ThankYouPage({ checklist: checklistProp }: { checklist?:
     <section className="card mx-auto w-full max-w-[720px] space-y-6 px-5 py-10 text-center sm:px-8">
       <div className="space-y-2">
         <h1 className="type-h1">Thank you for using Exam Document Toolkit ☺️</h1>
-        <p className="text-sm text-secondary">Your documents are ready — good luck with your application.</p>
+        {checklist && checklist.rows.length > 0 && (
+          <p className="text-sm text-secondary">
+            Only ready files are included in the ZIP.
+            {checklist.rows.some((row) => !row.done)
+              && ' Required documents marked Pending below are not included.'}
+          </p>
+        )}
       </div>
 
       {checklist && checklist.rows.length > 0 && (

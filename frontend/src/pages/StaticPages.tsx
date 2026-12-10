@@ -41,10 +41,12 @@ export function Privacy() {
           you whether it passes those rules.
         </p>
       </Section>
-      <Section heading="3. What we never store">
+      <Section heading="3. Application files and drafts">
         <p>
-          Your documents are never uploaded to a server and never kept by us. There is no
-          applicant account and no sign-up.
+          Files you prepare for your application are processed in your browser and are not sent to
+          the configured server. If you choose Save Draft, the files and your checklist
+          confirmations are saved in this browser on this device. There is no applicant account
+          and no sign-up.
         </p>
       </Section>
       <Section heading="4. Progress in your browser">
@@ -54,15 +56,37 @@ export function Privacy() {
         </p>
       </Section>
       <Section heading="5. Cookies">
-        <p>We do not use tracking cookies.</p>
+        <p>The app does not set tracking cookies. External sites you choose to visit may use their own cookies.</p>
       </Section>
       <Section heading="6. Third parties">
-        <p>Your documents are not sent to any third party.</p>
+        <p>
+          The site contacts its configured server to load exam information. Public requests can
+          include the exam search text or exam IDs you choose, but not your application files.
+          The server address depends on the site setup.
+        </p>
+        <p>
+          Opening an official source or portal, or choosing a share option, contacts that external
+          site. Share options send a pre-written message and the toolkit link, not your files.
+        </p>
+        <p>
+          Admin sign-in details are kept in this browser tab's session storage and sent to the
+          configured server with admin requests.
+        </p>
+        <p>
+          The admin Import assistant sends an official notification PDF to the configured server
+          for text extraction. Previewing it does not save the imported notice. If an admin saves
+          it, the application database stores extracted details and evidence, not the original PDF.
+        </p>
+        <p>
+          Temporary upload files and server logs may be handled by the hosting setup. This app does
+          not specify how long they are kept.
+        </p>
       </Section>
       <Section heading="7. Your choices">
         <p>
-          Close the tab and your documents are gone. To remove saved progress, clear your browser
-          data.
+          Closing the tab clears files that you did not save as a draft. Saved drafts stay in this
+          browser until you delete them or clear browser data. Drafts expire after 30 days and are
+          removed the next time you open My Drafts or that exam page.
         </p>
       </Section>
       <Section heading="8. Changes to this policy">
@@ -144,8 +168,8 @@ export function About() {
       </Section>
       <Section heading="3. How it is designed">
         <p>
-          Everything runs in your browser. There is no login, and your documents are never
-          stored.
+          Applicant document tools process files in your browser. You do not need an applicant
+          account. If you save a draft, its files are stored in this browser on this device.
         </p>
       </Section>
       <Section heading="4. What it is not">
@@ -160,28 +184,17 @@ export function About() {
 
 export function Contact() {
   return (
-    <LegalPage title="Contact / Support" subtitle="How to reach us, and what to tell us.">
-      <Section heading="1. How support works">
+    <LegalPage title="Contact / Support" subtitle="Support information and official sources.">
+      <Section heading="1. Support availability">
         <p>
-          Write to us if a specification looks wrong, a file fails when it should pass, or an exam
-          is missing. We read every message, and wrong specifications are fixed.
+          No support email address is listed here. For exam requirements, use the official source
+          links on the relevant exam page.
         </p>
       </Section>
-      <Section heading="2. What to include">
-        <ul className="list-disc space-y-1 pl-5">
-          <li>The exam name.</li>
-          <li>The notification name or number.</li>
-          <li>What went wrong.</li>
-          <li>Your device and browser.</li>
-        </ul>
+      <Section heading="2. Protect your documents">
         <p>
-          Never send your actual photo, signature or certificates. Support never needs your
-          documents.
-        </p>
-      </Section>
-      <Section heading="3. Contact channel">
-        <p className="rounded border border-line bg-subtle px-4 py-3 font-medium text-ink">
-          Support email: [Support email to be added]
+          Do not share your actual photo, signature or certificates when asking about published
+          requirements. They are not needed.
         </p>
       </Section>
     </LegalPage>
@@ -202,9 +215,9 @@ export function HowItWorks() {
           official notification, together with its source and verification status.
         </li>
         <li>
-          <strong className="text-ink">Prepare your documents.</strong> Upload each original on
-          your device; the tools crop, resize and compress it in your browser. Nothing is uploaded
-          to a server.
+          <strong className="text-ink">Prepare your documents.</strong> Choose each original from
+          your device. The applicant tools crop, resize and compress it in your browser; they do
+          not send these files to a server.
         </li>
         <li>
           <strong className="text-ink">Validate the files.</strong> Every prepared file is checked

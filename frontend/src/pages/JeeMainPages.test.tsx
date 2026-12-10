@@ -116,11 +116,11 @@ describe('JEE Main combined page (requirements + preparation, one page)', () => 
     <StaticRouter location="/exams/jee-main"><JeeMainCombinedPage /></StaticRouter>,
   );
 
-  it('puts the prepare section first and the requirements list below it', () => {
+  it('shows requirements in the preparation cards without a duplicate list', () => {
     const prepareAt = html.indexOf('Prepare these documents');
-    const requirementsAt = html.indexOf('Files to upload with your application');
     expect(prepareAt).toBeGreaterThan(-1);
-    expect(requirementsAt).toBeGreaterThan(prepareAt);
+    expect(html).not.toContain('Files to upload with your application');
+    expect(html).toContain('Official source');
     // No intermediate step: nothing on the page navigates to a separate
     // requirements or prepare page, and the old handoff card is gone.
     expect(html).not.toContain('href="/exams/jee-main/prepare"');
@@ -134,7 +134,7 @@ describe('JEE Main combined page (requirements + preparation, one page)', () => 
     expect(html).toContain('50–300 kB');
     expect(html).toContain('JPG/JPEG');
     expect(html).toContain('NTA JEE Main 2027 Information Bulletin');
-    expect(html).toContain('does not define whether 1 kB means 1,000 or 1,024 bytes');
+    expect(html).toContain('NTA does not say whether 1 kB means 1,000 or 1,024 bytes.');
     expect(html).toContain('Capture your live photograph on the NTA portal');
   });
 
@@ -158,16 +158,16 @@ describe('JEE Main combined page (requirements + preparation, one page)', () => 
   });
 
   it('opens with one plain line and a live progress summary, nothing else above Prepare', () => {
-    expect(html).toContain('Prepare every document for your JEE Main 2027 application here');
-    expect(html).toContain('0 of 8 documents ready');
+    expect(html).toContain('Prepare your JEE Main 2027 application documents using the official requirements.');
+    expect(html).toContain('0 of 8 checklist items ready');
     expect(html).toContain('role="progressbar"');
-    const progressAt = html.indexOf('documents ready');
+    const progressAt = html.indexOf('checklist items ready');
     expect(progressAt).toBeGreaterThan(-1);
     expect(progressAt).toBeLessThan(html.indexOf('Prepare these documents'));
     // The old three-paragraph honesty card at the top is gone; the honesty
     // lines now sit in the footer, one short line each.
     expect(html).not.toContain('Your files stay in this tab — nothing is uploaded.</p></div>');
-    expect(html.indexOf('Your files stay in this tab')).toBeGreaterThan(html.indexOf('Files to upload with your application'));
+    expect(html.indexOf('We reviewed these requirements using')).toBeGreaterThan(html.indexOf('Download All (ZIP)'));
   });
 
   it('gives every empty card a plain action line instead of "Not started yet"', () => {
@@ -201,10 +201,8 @@ describe('JEE Main combined page (requirements + preparation, one page)', () => 
     expect(html).toContain('On the official portal');
     expect(html).not.toContain('Steps you complete on the');
     expect(html.split('Capture your live photograph on the NTA portal').length - 1).toBe(1);
-    // The requirements list is a compact row list with plain source links,
-    // without the old per-card spec table and duplicated checking note.
+    // Sources remain available in each card's collapsed details.
     expect(html).toContain('Official source');
-    expect(html).not.toContain('File size (as published by');
-    expect(html).not.toContain('Checked in the prepare section above');
+    expect(html).not.toContain('Files to upload with your application');
   });
 });

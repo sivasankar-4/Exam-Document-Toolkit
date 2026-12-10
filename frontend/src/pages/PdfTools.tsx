@@ -22,6 +22,7 @@ import {
   SplitIcon,
 } from '../components/ToolIcons';
 import { validateBlob, type ValidationReport } from '../validation/validate';
+import { simplifyPdfValidation } from './pdfValidationCopy';
 
 type Tab = 'inspect' | 'images' | 'merge' | 'split' | 'rotate' | 'compress';
 
@@ -124,12 +125,12 @@ export default function PdfTools() {
         {tab === 'inspect' && (
           <>
             <div>
-              <label className="label">Maximum file size from your notification (KB, optional)</label>
-              <input type="number" min={1} value={maxKb} onChange={(e) => setMaxKb(e.target.value)} className="input w-48" placeholder="e.g. 300" />
+              <label className="label" htmlFor="pdf-inspect-max-size-kb">Maximum file size from your notification (KB, optional)</label>
+              <input id="pdf-inspect-max-size-kb" type="number" min={1} value={maxKb} onChange={(e) => setMaxKb(e.target.value)} className="input w-48" placeholder="e.g. 300" />
             </div>
             <div>
-              <label className="label">PDF file</label>
-              <input type="file" aria-label="Choose a file" accept="application/pdf" className="input" onChange={(e) => void onInspect(e.target.files?.[0])} />
+              <label className="label" htmlFor="pdf-inspect-file">PDF file</label>
+              <input id="pdf-inspect-file" type="file" accept="application/pdf" className="input" onChange={(e) => void onInspect(e.target.files?.[0])} />
             </div>
             {info && (
               <p className="text-sm text-slate-700">
@@ -137,15 +138,15 @@ export default function PdfTools() {
                 {info.title ? ` · Title: ${info.title}` : ''}
               </p>
             )}
-            {report && <ValidationResults report={report} />}
+            {report && <ValidationResults report={simplifyPdfValidation(report)} />}
           </>
         )}
 
         {tab === 'images' && (
           <>
             <div>
-              <label className="label">Images (in page order)</label>
-              <input type="file" aria-label="Choose a file" accept="image/jpeg,image/png" multiple className="input"
+              <label className="label" htmlFor="pdf-images-files">Images (in page order)</label>
+              <input id="pdf-images-files" type="file" accept="image/jpeg,image/png" multiple className="input"
                 onChange={(e) => setImages(fileList(e.target.files))} />
               <p className="mt-1 text-xs text-slate-500">{images.length} image(s) selected. Pages are made in the order shown. Choose the files again to change the order.</p>
             </div>
@@ -163,8 +164,8 @@ export default function PdfTools() {
         {tab === 'merge' && (
           <>
             <div>
-              <label className="label">PDF files (in merge order)</label>
-              <input type="file" aria-label="Choose a file" accept="application/pdf" multiple className="input"
+              <label className="label" htmlFor="pdf-merge-files">PDF files (in merge order)</label>
+              <input id="pdf-merge-files" type="file" accept="application/pdf" multiple className="input"
                 onChange={(e) => setPdfs(fileList(e.target.files))} />
               <p className="mt-1 text-xs text-slate-500">{pdfs.length} PDF(s) selected.</p>
             </div>
@@ -182,13 +183,13 @@ export default function PdfTools() {
         {tab === 'split' && (
           <>
             <div>
-              <label className="label">PDF file</label>
-              <input type="file" aria-label="Choose a file" accept="application/pdf" className="input"
+              <label className="label" htmlFor="pdf-split-file">PDF file</label>
+              <input id="pdf-split-file" type="file" accept="application/pdf" className="input"
                 onChange={(e) => setSingle(e.target.files?.[0] ?? null)} />
             </div>
             <div>
-              <label className="label">Pages to extract (e.g. 1-3 or 1,4,6)</label>
-              <input value={range} onChange={(e) => setRange(e.target.value)} className="input w-48" />
+              <label className="label" htmlFor="pdf-split-pages">Pages to extract (e.g. 1-3 or 1,4,6)</label>
+              <input id="pdf-split-pages" value={range} onChange={(e) => setRange(e.target.value)} className="input w-48" />
             </div>
             <button type="button" className="btn-primary" disabled={busy || !single}
               onClick={() => void run(async () => {
@@ -207,13 +208,13 @@ export default function PdfTools() {
         {tab === 'rotate' && (
           <>
             <div>
-              <label className="label">PDF file</label>
-              <input type="file" aria-label="Choose a file" accept="application/pdf" className="input"
+              <label className="label" htmlFor="pdf-rotate-file">PDF file</label>
+              <input id="pdf-rotate-file" type="file" accept="application/pdf" className="input"
                 onChange={(e) => setSingle(e.target.files?.[0] ?? null)} />
             </div>
             <div>
-              <label className="label">Rotate all pages by</label>
-              <select value={angle} onChange={(e) => setAngle(Number(e.target.value) as 90 | 180 | 270)} className="input w-48">
+              <label className="label" htmlFor="pdf-rotate-angle">Rotate all pages by</label>
+              <select id="pdf-rotate-angle" value={angle} onChange={(e) => setAngle(Number(e.target.value) as 90 | 180 | 270)} className="input w-48">
                 <option value={90}>90° clockwise</option>
                 <option value={180}>180°</option>
                 <option value={270}>270° clockwise</option>
@@ -240,8 +241,8 @@ export default function PdfTools() {
               Never make a certificate hard to read just to reach a size.
             </div>
             <div>
-              <label className="label">PDF file</label>
-              <input type="file" aria-label="Choose a file" accept="application/pdf" className="input"
+              <label className="label" htmlFor="pdf-compress-file">PDF file</label>
+              <input id="pdf-compress-file" type="file" accept="application/pdf" className="input"
                 onChange={(e) => setSingle(e.target.files?.[0] ?? null)} />
             </div>
             <button type="button" className="btn-primary" disabled={busy || !single}

@@ -24,20 +24,16 @@ import { THANK_YOU_CHECKLIST_KEY, type ThankYouChecklist } from './ThankYouPage'
  * Layout (simplified 2026-12-07, owner feedback — the page should be easy
  * to scan, not "clumsy"):
  *   - Header: title, one line saying what the page does, and a live
- *     "X of Y documents ready" progress summary on the left, with the
+ *     "X of Y checklist items ready" progress summary on the left, with the
  *     "Independent document tools" button at the top right (owner,
  *     2026-12-07 — it moved here from the category page).
- *   - "Prepare these documents" — one card per document showing only what
- *     the applicant acts on: name, one spec line, tool button, file picker,
- *     one status line, confirmations, per-file download. Instructions,
- *     official sources and per-check results live in a collapsed "Details"
- *     disclosure. The Option B boundary warning and any "Needs changes"
- *     message stay visible — they are actions, not details. Steps that
- *     happen on the authority's portal are one line each under
- *     "On the official portal".
- *   - "Files to upload with your application" — a compact reference list:
- *     one row per document (name, format, size, official source link).
- *   - Footer: the honesty lines, one short line each.
+ *   - "Prepare these documents" — one card per document showing the
+ *     instructions before the action, the file requirements beside the
+ *     picker, one status line, confirmations and per-file download.
+ *     Sources and per-check results stay in a collapsed "Details"
+ *     disclosure. Size-boundary warnings and "Needs changes" messages stay
+ *     visible. Portal steps are grouped under "On the official portal".
+ *   - Footer: source attribution and the official site link.
  *
  * The page is driven entirely by an ExamProfileEntry (modelB/profiles.ts):
  * any exam added to that registry gets this same page automatically.
@@ -142,16 +138,16 @@ function statusText(entry: ExamProfileEntry, rule: DocumentRule, row: RuleResult
   if (row?.status === 'AWAITING_CONFIRMATION') {
     return 'Checks passed. Tick the confirmation below to finish.';
   }
-  return 'Could not check this file — compare it with the official instructions.';
+  return 'We could not check this file. Compare it with the official instructions.';
 }
 
 /** One spec line for a card or list row: "JPG/JPEG · 10–200 kB". */
 function specLine(rule: DocumentRule): string {
-  return `${printedFormat(rule) ?? 'See the official bulletin'} · ${printedSizeRange(rule) ?? 'See the official bulletin'}`;
+  return `${printedFormat(rule) ?? 'See the official exam instructions'} · ${printedSizeRange(rule) ?? 'See the official exam instructions'}`;
 }
 
 function checkRowLabel(check: DocumentCheck): string {
-  if (check.field === 'FORMAT') return `Format — ${check.sourceValueText ?? 'as published'}`;
+  if (check.field === 'FORMAT') return `File type — ${check.sourceValueText ?? 'as published'}`;
   if (check.field === 'FILE_BYTES') return `Size — ${check.sourceValueText ?? 'as published'}`;
   if (check.field === 'WIDTH_PX') return `Width — ${check.sourceValueText ?? 'as published'}`;
   if (check.field === 'HEIGHT_PX') return `Height — ${check.sourceValueText ?? 'as published'}`;
@@ -187,7 +183,7 @@ function SourceLine({ profile, rule }: { profile: ActiveProfile; rule: DocumentR
   );
 }
 
-/** Collapsed secondary detail: instructions, tool note, check results, sources. */
+/** Collapsed secondary detail: tool note, check results, sources. */
 function CardDetails({
   entry, rule, row, file, hasTool,
 }: {
@@ -202,9 +198,8 @@ function CardDetails({
     <details className="text-sm">
       <summary className="cursor-pointer font-semibold text-primary">Details</summary>
       <div className="space-y-2 pt-2">
-        {rule.instructions && <p>{rule.instructions}</p>}
         {hasTool && (
-          <p className="text-xs text-secondary">Opens in a new tab, with the size range pre-filled.</p>
+          <p className="text-xs text-secondary">Opens in a new tab with the size range already entered.</p>
         )}
         {file && (
           <ul className="space-y-1">
@@ -294,8 +289,8 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
   const ownsQuestion = (rule: DocumentRule) =>
     !!rule.condition && questionOwner.get(rule.condition.questionKey) === rule.documentKey;
 
-  // Live progress: a document counts as ready when its file is in the ready
-  // set, or — for portal steps — when the applicant has marked it done.
+  // Live progress: a checklist item counts as ready when its file is in the
+  // ready set, or — for portal steps — when the applicant has marked it done.
   const eligibleKeys = new Set(readiness.eligibleFiles.map((file) => file.documentKey));
   const countedRows = readiness.rows.filter((row) => row.applicability !== 'NOT_APPLICABLE');
   const readyCount = countedRows.filter((row) => {
@@ -474,7 +469,7 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
         }
         navigate('/thank-you', { state: { checklist } });
       },
-      onFailure: () => setNote('The ZIP could not be created. Download each file individually instead.'),
+      onFailure: () => setNote('We could not make the ZIP file. Download each file separately instead.'),
     });
   }
 
@@ -530,18 +525,17 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
   }
 
   return (
-    <section className="space-y-4 pb-24">
+    <section className="space-y-4 pb-0 lg:pb-24">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-4">
           <Link className="text-primary underline" to={entry.categoryPath}>{entry.categoryLabel}</Link>
           <h1 className="type-h1">{entry.pageHeading}</h1>
           <p>
-            Prepare every document for your {entry.examName} application here — checked against
-            the official rules.
+            Prepare your {entry.examName} application documents using the official requirements.
           </p>
           <div>
             <p className="font-semibold" role="status">
-              {readyCount} of {totalCount} documents ready
+              {readyCount} of {totalCount} checklist items ready
             </p>
             <div
               className="mt-1 h-2 w-full overflow-hidden rounded bg-primary-subtle"
@@ -549,7 +543,7 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
               aria-valuemin={0}
               aria-valuemax={totalCount}
               aria-valuenow={readyCount}
-              aria-label="Documents ready"
+              aria-label="Checklist items ready"
             >
               <div
                 className="h-full bg-primary"
@@ -557,11 +551,20 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
               />
             </div>
           </div>
+          <p className="text-sm text-secondary">
+            Files are processed in this browser, not uploaded. Save a draft to keep them in this
+            browser on this device after closing the tab.
+          </p>
         </div>
-        <Link className="btn-primary" to="/tools">Independent document tools</Link>
+        <Link className="btn-primary" to="/tools">More document tools</Link>
       </div>
 
       <h2 className="type-h3">Prepare these documents</h2>
+      <p className="rounded border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-text" role="note">
+        {entry.authorityName} does not say whether 1 kB means 1,000 or 1,024 bytes. We count
+        1 kB as 1,000 bytes. The portal may treat files near a limit differently.
+      </p>
+      <p className="text-xs text-secondary" role="note">{entry.checksNote}</p>
 
       {uploads.map((rule) => {
         const row = rowFor(rule.documentKey);
@@ -577,12 +580,14 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
         return (
           <article className="card space-y-2" key={rule.documentKey}>
             <h3 className="type-h4">{rule.label}</h3>
+            {!notApplicable && rule.instructions && (
+              <p className="text-sm">{rule.instructions}</p>
+            )}
             {ownsQuestion(rule) && questionControl(rule.condition!.questionKey)}
             {notApplicable ? (
               <p className="font-semibold" role="status">{statusText(entry, rule, row, file)}</p>
             ) : (
               <>
-                <p className="text-sm">{specLine(rule)}</p>
                 <p className="font-semibold" role="status">{statusText(entry, rule, row, file)}</p>
                 {answered && (
                   <div className="space-y-2">
@@ -595,6 +600,7 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
                     )}
                     <label className="block text-sm font-semibold">
                       Choose your file
+                      <span className="mt-1 block text-xs font-normal text-secondary">{specLine(rule)}</span>
                       <input className="input mt-1 block" type="file" onChange={(event) => chooseFile(rule, event)} />
                     </label>
                     {showFeedback && <p className="text-sm">{feedback}</p>}
@@ -612,9 +618,10 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
                             checked={!!confirmations[key]}
                             disabled={!file}
                             onChange={(event) => {
+                              const checked = event.currentTarget.checked;
                               setDirty(true);
                               setConfirmations((current) => ({
-                                ...current, [key]: event.currentTarget.checked,
+                                ...current, [key]: checked,
                               }));
                             }}
                           />
@@ -649,32 +656,39 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
               const answered = row?.applicability !== 'UNANSWERED';
               return (
                 <li className="card space-y-2" key={rule.documentKey}>
+                  {!notApplicable && (
+                    <>
+                      <p className="font-semibold">{rule.label}</p>
+                      {rule.instructions && <p className="text-sm">{rule.instructions}</p>}
+                    </>
+                  )}
                   {ownsQuestion(rule) && questionControl(rule.condition!.questionKey)}
-                  <p className="text-sm">
-                    {rule.label} — on the{' '}
-                    <a className="text-primary underline" href={entry.portalUrl} target="_blank" rel="noopener noreferrer">
-                      official {entry.authorityName} portal
-                    </a>
-                    .
-                  </p>
                   {notApplicable ? (
                     <p className="text-sm font-semibold" role="status">Doesn’t apply to you — nothing to do.</p>
-                  ) : answered ? (
-                    <label className="flex gap-2 text-sm">
-                      <input
-                        type="checkbox"
-                        checked={!!confirmations[progressKey]}
-                        onChange={(event) => {
-                          setDirty(true);
-                          setConfirmations((current) => ({
-                            ...current, [progressKey]: event.currentTarget.checked,
-                          }));
-                        }}
-                      />
-                      Mark done (self-reported — not checked here)
-                    </label>
-                  ) : (
+                  ) : !answered ? (
                     <p className="text-sm font-semibold" role="status">Answer the question first.</p>
+                  ) : (
+                    <>
+                      <p>
+                        <a className="text-primary underline" href={entry.portalUrl} target="_blank" rel="noopener noreferrer">
+                          Open the official {entry.authorityName} portal
+                        </a>
+                      </p>
+                      <label className="flex gap-2 text-sm">
+                        <input
+                          type="checkbox"
+                          checked={!!confirmations[progressKey]}
+                          onChange={(event) => {
+                            const checked = event.currentTarget.checked;
+                            setDirty(true);
+                            setConfirmations((current) => ({
+                              ...current, [progressKey]: checked,
+                            }));
+                          }}
+                        />
+                        I completed this step on the official website (not checked here)
+                      </label>
+                    </>
                   )}
                   <CardDetails entry={entry} rule={rule} row={row} file={undefined} hasTool={false} />
                 </li>
@@ -684,7 +698,7 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
         </>
       )}
 
-      <div className="sticky bottom-0 z-10 -mx-4 border-t border-line bg-surface px-4 py-3 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+      <div className="lg:sticky lg:bottom-0 z-10 -mx-4 border-t border-line bg-surface px-4 py-3 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
         <div className="mx-auto flex w-full max-w-content flex-wrap items-center gap-3">
           <button type="button" className="btn-secondary" disabled={checking} onClick={() => void validateAll()}>
             {checking ? 'Checking…' : 'Check all files'}
@@ -715,39 +729,8 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
         </div>
       </div>
 
-      <h2 className="type-h3">Files to upload with your application</h2>
-      <ul className="card divide-y divide-line p-0">
-        {uploads.map((rule) => {
-          const source = sourcesForRule(profile, rule)[0];
-          return (
-            <li key={rule.documentKey} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-3 sm:px-5">
-              <span className="font-semibold">{rule.label}</span>
-              <span className="text-sm">{specLine(rule)}</span>
-              {rule.requiredness === 'CONDITIONAL' && (
-                <span className="text-sm text-secondary">Only if it applies to you</span>
-              )}
-              {rule.requiredness === 'OPTIONAL' && (
-                <span className="text-sm text-secondary">Optional</span>
-              )}
-              {source && (
-                <a className="text-sm text-primary underline" href={source.url} target="_blank" rel="noopener noreferrer">
-                  Official source
-                </a>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-
       <footer className="space-y-1 text-xs text-secondary">
-        <p>Reviewed draft, researched from {entry.sourceDescription}.</p>
-        <p>
-          {entry.authorityName} does not define whether 1 kB means 1,000 or 1,024 bytes. Sizes
-          here count 1 kB as 1,000 bytes, so a file near a limit may be treated differently by
-          the portal.
-        </p>
-        <p>{entry.checksNote}</p>
-        <p>Your files stay in this tab — nothing is uploaded.</p>
+        <p>We reviewed these requirements using {entry.sourceDescription}.</p>
         <p>
           Check the{' '}
           <a className="text-primary underline" href={entry.officialSiteUrl} target="_blank" rel="noopener noreferrer">

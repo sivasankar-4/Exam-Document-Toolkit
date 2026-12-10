@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { ToolkitProvider } from './state/ToolkitContext';
 import Home from './pages/Home';
@@ -229,7 +229,7 @@ function AppRoutes() {
 // Per-page browser titles (SEO + tab clarity). Static routes are matched
 // exactly; the two dynamic examination routes fall back to section titles.
 const PAGE_TITLES: Record<string, string> = {
-  '/': 'Exam Document Toolkit — Prepare Every Exam Document to Official Specifications',
+  '/': 'Exam Document Toolkit — Prepare Documents for Supported Exams',
   '/exams': 'Examinations — Exam Document Toolkit',
   '/tools': 'Document Tools — Exam Document Toolkit',
   '/tools/photo': 'Photo Maker — Exam Document Toolkit',
@@ -264,8 +264,46 @@ function titleForPath(pathname: string): string {
 
 export default function App() {
   const location = useLocation();
+  const previousPathname = useRef(location.pathname);
   useEffect(() => {
     document.title = titleForPath(location.pathname);
+  }, [location.pathname]);
+  useEffect(() => {
+    if (previousPathname.current === location.pathname) return;
+    previousPathname.current = location.pathname;
+
+    let observer: MutationObserver | undefined;
+    let focusTimer: number | undefined;
+    const focusHeading = () => {
+      const heading = document.querySelector<HTMLElement>('#main h1') ?? document.querySelector<HTMLElement>('h1');
+      if (!heading) return false;
+      heading.tabIndex = -1;
+      heading.focus();
+      return true;
+    };
+
+    if (focusHeading()) return;
+
+    observer = new MutationObserver(() => {
+      if (focusHeading()) {
+        observer?.disconnect();
+        if (focusTimer !== undefined) window.clearTimeout(focusTimer);
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    focusTimer = window.setTimeout(() => {
+      observer?.disconnect();
+      const main = document.querySelector<HTMLElement>('#main, main');
+      if (main) {
+        main.tabIndex = -1;
+        main.focus();
+      }
+    }, 2000);
+
+    return () => {
+      observer?.disconnect();
+      if (focusTimer !== undefined) window.clearTimeout(focusTimer);
+    };
   }, [location.pathname]);
   // The admin platform is a separate experience (UI spec §3): it renders
   // without the applicant header/footer and brings its own sidebar layout.
@@ -288,7 +326,7 @@ export default function App() {
             Skip to main content
           </a>
           <Header />
-          <main id="main" className="mx-auto w-full max-w-content flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          <main id="main" tabIndex={-1} className="mx-auto w-full max-w-content flex-1 px-4 py-6 sm:px-6 lg:px-8">
             <AppRoutes />
           </main>
           {!isTools && <Footer />}

@@ -18,9 +18,9 @@ interface ToolkitState {
 const ToolkitContext = createContext<ToolkitState | null>(null);
 
 /**
- * Prepared files live ONLY in browser memory (never uploaded, never written
- * to localStorage) — closing the tab discards them, by design (privacy rule:
- * no document retention).
+ * In-progress files here live only in browser memory; they are not uploaded
+ * or written to localStorage. Exam pages can separately save a user-requested
+ * draft in IndexedDB. Without a saved draft, closing the tab clears these files.
  */
 export function ToolkitProvider({ children }: { children: ReactNode }) {
   const [prepared, setPreparedMap] = useState<Record<string, PreparedFile>>({});

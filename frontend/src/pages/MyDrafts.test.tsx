@@ -1,10 +1,31 @@
+// @vitest-environment jsdom
+
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { StaticRouter } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
-import { DAY_MS, type ExamDraft } from '../drafts/drafts';
-import { DraftCard, requiredUploadKeys } from './MyDrafts';
+import { MemoryRouter, StaticRouter } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createMemoryDraftStore, DAY_MS, type DraftStore, type ExamDraft } from '../drafts/drafts';
+import MyDraftsPage, { DraftCard, requiredUploadKeys } from './MyDrafts';
 
 const NOW = Date.UTC(2026, 11, 9, 12, 0, 0);
+
+let container: HTMLDivElement;
+let root: Root | undefined;
+
+beforeEach(() => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  container = document.createElement('div');
+  document.body.append(container);
+});
+
+afterEach(async () => {
+  const currentRoot = root;
+  root = undefined;
+  if (currentRoot) await act(async () => currentRoot.unmount());
+  container.remove();
+  vi.unstubAllGlobals();
+});
 
 function jeeDraft(overrides: Partial<ExamDraft> = {}): ExamDraft {
   return {
@@ -18,6 +39,24 @@ function jeeDraft(overrides: Partial<ExamDraft> = {}): ExamDraft {
     confirmations: {},
     ...overrides,
   };
+}
+
+async function renderPage(store: DraftStore) {
+  const pageRoot = createRoot(container);
+  root = pageRoot;
+  await act(async () => {
+    pageRoot.render(
+      <MemoryRouter>
+        <MyDraftsPage store={store} />
+      </MemoryRouter>,
+    );
+    await new Promise((resolve) => window.setTimeout(resolve, 0));
+  });
+}
+
+function buttonWithText(scope: ParentNode, text: string): HTMLButtonElement | undefined {
+  return Array.from(scope.querySelectorAll('button'))
+    .find((button) => button.textContent?.trim() === text);
 }
 
 function renderCard(draft: ExamDraft) {
@@ -39,7 +78,7 @@ describe('My Drafts cards (owner directions, 2026-12-08)', () => {
   it('shows the exam, progress, saved and expiry dates, Resume and Delete', () => {
     const html = renderCard(jeeDraft());
     expect(html).toContain('JEE Main 2027');
-    expect(html).toContain('2 of 3 documents');
+    expect(html).toContain('2 of 3 required files in this draft');
     expect(html).toContain('Saved 8 Dec 2026');
     expect(html).toContain('Expires 7 Jan 2027');
     expect(html).toContain('href="/exams/jee-main"');
@@ -51,5 +90,90 @@ describe('My Drafts cards (owner directions, 2026-12-08)', () => {
   it('warns when the draft is about to expire', () => {
     const html = renderCard(jeeDraft({ savedAt: NOW - 28 * DAY_MS }));
     expect(html).toContain('Expires in 2 days — save again to keep it.');
+  });
+
+  it('explains that expired drafts are removed when a relevant page is opened', () => {
+    const html = renderToStaticMarkup(
+      <StaticRouter location="/drafts">
+        <MyDraftsPage store={createMemoryDraftStore()} />
+      </StaticRouter>,
+    );
+
+    expect(html).toContain('Drafts expire after 30 days and are removed the next time you open My Drafts or that exam page.');
+    expect(html).not.toContain('Drafts are deleted automatically after 30 days.');
+  });
+});
+
+describe('My Drafts delete confirmation focus', () => {
+  it('focuses and describes the confirmation action, then restores focus on cancel', async () => {
+    const store = createMemoryDraftStore();
+    await store.put(jeeDraft({ savedAt: Date.now() }));
+    await renderPage(store);
+
+    const card = container.querySelector('article');
+    if (!card) throw new Error('Draft card was not rendered.');
+    const deleteButton = buttonWithText(card, 'Delete');
+    if (!deleteButton) throw new Error('Delete button was not rendered.');
+
+    deleteButton.focus();
+    await act(async () => deleteButton.click());
+
+    const confirmButton = buttonWithText(card, 'Yes, delete');
+    if (!confirmButton) throw new Error('Confirmation button was not rendered.');
+    expect(document.activeElement).toBe(confirmButton);
+    const descriptionId = confirmButton.getAttribute('aria-describedby');
+    if (!descriptionId) throw new Error('Confirmation prompt is not associated with the action.');
+    expect(document.getElementById(descriptionId)?.textContent).toBe('Delete this draft?');
+
+    const cancelButton = buttonWithText(card, 'Keep it');
+    if (!cancelButton) throw new Error('Cancel button was not rendered.');
+    await act(async () => cancelButton.click());
+
+    expect(document.activeElement).toBe(buttonWithText(card, 'Delete'));
+  });
+
+  it('focuses the next draft after deletion and the heading after the last draft', async () => {
+    const store = createMemoryDraftStore();
+    const now = Date.now();
+    await store.put(jeeDraft({ slug: 'focus-test-first', label: 'First draft', savedAt: now }));
+    await store.put(jeeDraft({
+      slug: 'focus-test-second',
+      label: 'Second draft',
+      savedAt: now - DAY_MS,
+    }));
+    await renderPage(store);
+
+    const firstCard = Array.from(container.querySelectorAll('article'))
+      .find((card) => card.querySelector('h2')?.textContent === 'First draft');
+    if (!firstCard) throw new Error('First draft card was not rendered.');
+    const firstDelete = buttonWithText(firstCard, 'Delete');
+    if (!firstDelete) throw new Error('First Delete button was not rendered.');
+    firstDelete.focus();
+    await act(async () => firstDelete.click());
+
+    const firstConfirm = buttonWithText(firstCard, 'Yes, delete');
+    if (!firstConfirm) throw new Error('First confirmation button was not rendered.');
+    await act(async () => {
+      firstConfirm.click();
+      await new Promise((resolve) => window.setTimeout(resolve, 0));
+    });
+
+    const remainingCard = container.querySelector('article');
+    if (!remainingCard) throw new Error('Second draft card was not rendered.');
+    expect(remainingCard.querySelector('h2')?.textContent).toBe('Second draft');
+    const remainingDelete = buttonWithText(remainingCard, 'Delete');
+    if (!remainingDelete) throw new Error('Second Delete button was not rendered.');
+    expect(document.activeElement).toBe(remainingDelete);
+
+    await act(async () => remainingDelete.click());
+    const finalConfirm = buttonWithText(remainingCard, 'Yes, delete');
+    if (!finalConfirm) throw new Error('Final confirmation button was not rendered.');
+    await act(async () => {
+      finalConfirm.click();
+      await new Promise((resolve) => window.setTimeout(resolve, 0));
+    });
+
+    expect(container.querySelector('article')).toBeNull();
+    expect(document.activeElement).toBe(container.querySelector('h1'));
   });
 });

@@ -117,7 +117,7 @@ export async function bestEffortCompress(file: Blob): Promise<{ blob: Blob; note
     blob,
     note:
       savedPct > 0
-        ? `Re-saved with object streams: ${savedPct}% smaller. Deep compression of scanned pages needs a rasterising engine — see the note in the tool.`
-        : 'Re-saving did not shrink this PDF. Deep compression of scanned pages needs a rasterising engine, which this browser tool does not include (see docs/TRADEOFFS.md). The original file is unchanged.',
+        ? `Reduced the PDF by ${savedPct}%. Scanned pages cannot be made smaller with this tool; that would require turning them into images and rebuilding the PDF.`
+        : 'This PDF did not get smaller. This tool cannot shrink scanned pages because it does not turn them into images and rebuild the PDF. The original file is unchanged.',
   };
 }

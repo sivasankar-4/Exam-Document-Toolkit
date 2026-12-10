@@ -13,7 +13,7 @@ describe('Thank-you page (owner, 2026-12-08)', () => {
 
   it('thanks the applicant, with exactly one emoji on the page', () => {
     expect(html).toContain('Thank you for using Exam Document Toolkit');
-    expect(html).toContain('Your documents are ready');
+    expect(html).not.toContain('Your documents are ready');
     expect(html.split('☺️').length - 1).toBe(1);
   });
 
@@ -49,9 +49,26 @@ describe('Checklist report (owner, 2026-12-08)', () => {
 
   it('shows one row per required document — downloaded Done, the rest Pending', () => {
     expect(withReport).toContain('Your JEE Main 2027 checklist');
+    expect(withReport).toContain('Only ready files are included in the ZIP.');
+    expect(withReport).toContain('Required documents marked Pending below are not included.');
     expect(withReport).toContain('✓ Photograph — Done');
     expect(withReport).toContain('✓ Signature — Done');
     expect(withReport).toContain('✕ Class 10 certificate — Pending');
+  });
+
+  it('states that ready files are included when all required documents are ready', () => {
+    const complete = renderToStaticMarkup(
+      <StaticRouter location="/thank-you">
+        <ThankYouPage checklist={{
+          examLabel: 'JEE Main 2027',
+          rows: [{ label: 'Photograph', done: true }, { label: 'Signature', done: true }],
+        }} />
+      </StaticRouter>,
+    );
+    expect(complete).toContain('Only ready files are included in the ZIP.');
+    expect(complete).not.toContain('Required documents marked Pending below are not included.');
+    expect(complete).toContain('✓ Photograph — Done');
+    expect(complete).toContain('✓ Signature — Done');
   });
 
   it('keeps the thank-you heading and share buttons alongside the report', () => {
@@ -69,6 +86,7 @@ describe('Checklist report (owner, 2026-12-08)', () => {
     expect(plain).not.toContain('checklist');
     expect(plain).not.toContain('— Pending');
     expect(plain).not.toContain('— Done');
+    expect(plain).not.toContain('Only ready files are included in the ZIP.');
   });
 });
 

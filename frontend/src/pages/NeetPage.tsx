@@ -20,7 +20,7 @@ export default function NeetPage() {
         <div className="min-w-0 space-y-4">
           <Link className="text-primary underline" to="/exams">All examinations</Link>
           <h1 className="type-h1">NEET</h1>
-          <p>Document requirements for your NEET UG application, from the official NTA bulletin.</p>
+          <p>Document requirements for NEET UG 2027 are not yet confirmed in an official NTA bulletin.</p>
         </div>
         <Link className="btn-primary" to="/tools">Independent document tools</Link>
       </div>

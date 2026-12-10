@@ -1,8 +1,43 @@
+// @vitest-environment jsdom
+
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { StaticRouter } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { MemoryRouter, StaticRouter } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { profileEntryForSlug } from '../modelB/profiles';
 import ExamProfilePage, { zipButtonLabel } from './ExamProfilePage';
+
+let container: HTMLDivElement;
+let root: Root | undefined;
+
+beforeEach(() => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  container = document.createElement('div');
+  document.body.append(container);
+});
+
+afterEach(async () => {
+  const currentRoot = root;
+  root = undefined;
+  if (currentRoot) await act(async () => currentRoot.unmount());
+  container.remove();
+  vi.unstubAllGlobals();
+});
+
+async function renderJeeProfile() {
+  const entry = profileEntryForSlug('jee-main');
+  if (!entry) throw new Error('Missing registry entry: jee-main');
+  const profileRoot = createRoot(container);
+  root = profileRoot;
+  await act(async () => {
+    profileRoot.render(
+      <MemoryRouter>
+        <ExamProfilePage entry={entry} />
+      </MemoryRouter>,
+    );
+  });
+}
 
 describe('Download button wording (owner, 2026-12-08 — the button states the count)', () => {
   it('keeps the plain label while nothing is ready', () => {
@@ -39,28 +74,110 @@ describe('IBPS PO combined page — thumb impression and declaration tool links'
   });
 });
 
-describe('Combined exam page — Independent document tools button at the top', () => {
+describe('Combined exam page — More document tools button at the top', () => {
   const entry = profileEntryForSlug('jee-main');
   if (!entry) throw new Error('Missing registry entry: jee-main');
   const html = renderToStaticMarkup(
     <StaticRouter location="/exams/jee-main"><ExamProfilePage entry={entry} /></StaticRouter>,
   );
 
-  it('renders one "Independent document tools" button linking to /tools', () => {
+  it('renders one "More document tools" button linking to /tools', () => {
     expect(html).toContain('href="/tools"');
-    expect(html.split('Independent document tools')).toHaveLength(2);
-    expect(html).toMatch(/<a[^>]*class="btn-primary"[^>]*href="\/tools"[^>]*>Independent document tools<\/a>/);
+    expect(html.split('More document tools')).toHaveLength(2);
+    expect(html).toMatch(/<a[^>]*class="btn-primary"[^>]*href="\/tools"[^>]*>More document tools<\/a>/);
   });
 
   it('places the button at the top right of the header, before "Prepare these documents"', () => {
-    const buttonAt = html.indexOf('Independent document tools');
+    const buttonAt = html.indexOf('More document tools');
     // The header is a flex row: title/purpose/progress on the left, the
     // button right-aligned at the top (owner clarification, 2026-12-07).
     const headerAt = html.indexOf('flex flex-wrap items-start justify-between');
     expect(headerAt).toBeGreaterThanOrEqual(0);
     expect(headerAt).toBeLessThan(buttonAt);
-    expect(html.indexOf('documents ready')).toBeLessThan(buttonAt);
+    expect(html.indexOf('checklist items ready')).toBeLessThan(buttonAt);
     expect(buttonAt).toBeLessThan(html.indexOf('Prepare these documents'));
+  });
+
+  it('keeps the action bar in document flow on mobile and sticky from desktop widths', () => {
+    expect(html).toContain('class="lg:sticky lg:bottom-0');
+    expect(html).toContain('space-y-4 pb-0 lg:pb-24');
+  });
+
+  it('keeps the byte-size warning and explains what file checks can and cannot confirm', () => {
+    expect(html).toContain('NTA does not say whether 1 kB means 1,000 or 1,024 bytes.');
+    expect(html).toContain('We count 1 kB as 1,000 bytes.');
+    expect(html).toContain('We check the file type, whether it can be read, and its size');
+    expect(html).toContain('Passing these checks does not guarantee NTA will accept the file.');
+  });
+
+  it('shows instructions and exact file requirements before the upload action', () => {
+    const photoInstructionsAt = html.indexOf('Use a recent colour photograph with a white background.');
+    const photoPickerAt = html.indexOf('Choose your file');
+    const sizeRequirementAt = html.indexOf('JPG/JPEG · 10–200 kB');
+    const byteWarningAt = html.indexOf('NTA does not say whether 1 kB');
+    const checkNoteAt = html.indexOf('Passing these checks does not guarantee NTA will accept the file.');
+    const fileInputAt = html.indexOf('<input class="input mt-1 block" type="file"');
+    expect(photoInstructionsAt).toBeGreaterThanOrEqual(0);
+    expect(photoInstructionsAt).toBeLessThan(photoPickerAt);
+    expect(sizeRequirementAt).toBeLessThan(fileInputAt);
+    expect(byteWarningAt).toBeLessThan(photoPickerAt);
+    expect(checkNoteAt).toBeLessThan(photoPickerAt);
+    expect(html.indexOf('Files are processed in this browser, not uploaded.')).toBeLessThan(photoPickerAt);
+  });
+
+  it('shows document instructions before upload and portal instructions before completion', () => {
+    const class10InstructionsAt = html.indexOf('Choose one legible PDF:');
+    const class10CardAt = html.indexOf('Class 10 or equivalent certificate OR marksheet');
+    const class10PickerAt = html.indexOf('Choose your file', class10CardAt);
+    expect(class10InstructionsAt).toBeLessThan(class10PickerAt);
+    const portalInstructionsAt = html.indexOf('This is separate from the scanned photograph.');
+    const portalCheckAt = html.indexOf('I completed this step on the official website');
+    expect(portalInstructionsAt).toBeGreaterThanOrEqual(0);
+    expect(portalInstructionsAt).toBeLessThan(portalCheckAt);
+    expect(html.indexOf('Enter reservation category details on the NTA portal'))
+      .toBeLessThan(html.indexOf('Are you claiming a reservation category'));
+    expect(html.indexOf('Passing these checks does not guarantee NTA will accept the file.'))
+      .toBeLessThan(html.indexOf('Check all files'));
+  });
+});
+
+describe('Exam checklist confirmations', () => {
+  it('updates a document confirmation after selecting a file', async () => {
+    await renderJeeProfile();
+    const fileInput = container.querySelector<HTMLInputElement>('input[type="file"]');
+    if (!fileInput) throw new Error('Photo file input was not rendered.');
+
+    Object.defineProperty(fileInput, 'files', {
+      configurable: true,
+      value: [new File(['synthetic image'], 'photo.jpg', { type: 'image/jpeg' })],
+    });
+    await act(async () => {
+      fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+      await Promise.resolve();
+    });
+
+    const confirmation = container.querySelector<HTMLInputElement>('input[type="checkbox"]');
+    if (!confirmation) throw new Error('Photo confirmation was not rendered.');
+    expect(confirmation.disabled).toBe(false);
+
+    await act(async () => confirmation.click());
+
+    expect(confirmation.checked).toBe(true);
+    expect(container.querySelector('h1')?.textContent).toBe('Prepare your JEE Main documents');
+  });
+
+  it('updates an official-portal confirmation', async () => {
+    await renderJeeProfile();
+    const confirmation = Array.from(container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'))
+      .find((checkbox) => checkbox.parentElement?.textContent?.includes(
+        'I completed this step on the official website (not checked here)',
+      ));
+    if (!confirmation) throw new Error('Official-portal confirmation was not rendered.');
+
+    await act(async () => confirmation.click());
+
+    expect(confirmation.checked).toBe(true);
+    expect(container.querySelector('h1')?.textContent).toBe('Prepare your JEE Main documents');
   });
 });
 
@@ -71,12 +188,11 @@ describe('SSC CHSL combined page — wired 2026-12-07 from the official notice',
     <StaticRouter location="/exams/ssc-chsl"><ExamProfilePage entry={entry} /></StaticRouter>,
   );
 
-  it('renders the one-page pattern: prepare section on top, files list below', () => {
+  it('keeps requirements and source links in the preparation cards without a duplicate list', () => {
     expect(html).toContain('Prepare your SSC CHSL 2026 documents');
-    const prepareAt = html.indexOf('Prepare these documents');
-    const filesAt = html.indexOf('Files to upload with your application');
-    expect(prepareAt).toBeGreaterThanOrEqual(0);
-    expect(filesAt).toBeGreaterThan(prepareAt);
+    expect(html).toContain('10 to 20 KB');
+    expect(html).toContain('Official source');
+    expect(html).not.toContain('Files to upload with your application');
   });
 
   it('shows the printed signature spec and the portal-only live photo step', () => {

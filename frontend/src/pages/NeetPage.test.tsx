@@ -12,6 +12,8 @@ describe('NEET page — honest waiting state (NEET UG 2027 bulletin not yet publ
 
   it('shows the NEET heading, the not-published notice and the tools button', () => {
     expect(html).toContain('>NEET</h1>');
+    expect(html).toContain('Document requirements for NEET UG 2027 are not yet confirmed in an official NTA bulletin.');
+    expect(html).not.toContain('from the official NTA bulletin');
     expect(html).toContain('The official NEET UG 2027 bulletin is not published yet.');
     expect(html).toContain('When NTA publishes it, the exact document requirements will appear here.');
     // The Independent document tools button lives at the top of the exam page.

@@ -721,7 +721,10 @@ export function AdminDashboard() {
                 <div className="mt-3 space-y-3 rounded border border-line p-3">
                   <h3 className="type-h4">Import assistant</h3>
                   <p className="text-sm text-secondary">
-                    Select an official PDF (up to 8 MB) to preview its text. Nothing is saved or published by the upload.
+                    Select an official PDF (up to 8 MB). It is sent to the configured server for
+                    text extraction. Previewing it does not create a saved notification. If you
+                    save the notification, the database stores extracted details and evidence, not
+                    the original PDF.
                     Choose the matching recruitment and enter the official source URL before saving.
                   </p>
                   <label className="label" htmlFor="notif-import-file">Official notification PDF</label>

@@ -17,6 +17,30 @@ export interface EncodeResult {
 /** Encode the current canvas contents once. `quality` is only meaningful for JPEG. */
 export type EncodeOnce = (type: string, quality?: number) => Promise<Blob>;
 
+function formatLimitBytes(bytes: number): string {
+  return `${bytes.toLocaleString('en-IN')} bytes`;
+}
+
+function configuredSizeLimit(minBytes: number | null, maxBytes: number | null): string | null {
+  if (minBytes != null && maxBytes != null) {
+    return `configured size range of ${formatLimitBytes(minBytes)}–${formatLimitBytes(maxBytes)}`;
+  }
+  if (minBytes != null) return `configured minimum of ${formatLimitBytes(minBytes)}`;
+  if (maxBytes != null) return `configured maximum of ${formatLimitBytes(maxBytes)}`;
+  return null;
+}
+
+function encodedNote(format: 'JPEG' | 'PNG', minBytes: number | null, maxBytes: number | null): string {
+  const encoded = format === 'PNG' ? 'PNG encoded losslessly' : 'JPEG encoded successfully';
+  const limit = configuredSizeLimit(minBytes, maxBytes);
+  if (!limit) {
+    return `${encoded}. No file-size limit was checked, so this does not confirm exam compliance.`;
+  }
+  if (minBytes != null && maxBytes != null) return `${encoded} within the ${limit}.`;
+  if (minBytes != null) return `${encoded} at or above the ${limit}.`;
+  return `${encoded} at or below the ${limit}.`;
+}
+
 /**
  * Encode as JPEG, searching quality so the result lands inside
  * [minBytes, maxBytes] when possible. PNG is encoded once (lossless).
@@ -31,13 +55,14 @@ export async function encodeToRangeWith(
   if (format === 'PNG') {
     const blob = await encodeOnce('image/png');
     const within = (minBytes == null || blob.size >= minBytes) && (maxBytes == null || blob.size <= maxBytes);
+    const limit = configuredSizeLimit(minBytes, maxBytes);
     return {
       blob,
       quality: null,
       withinRange: within,
       note: within
-        ? 'PNG encoded losslessly within the required size range.'
-        : 'PNG is lossless, so its size cannot be tuned. Resize the image or use JPEG if the specification allows it.',
+        ? encodedNote('PNG', minBytes, maxBytes)
+        : `PNG is lossless, so its size cannot be tuned to meet the ${limit}. Resize the image or use JPEG if the specification allows it.`,
     };
   }
 
@@ -69,11 +94,11 @@ export async function encodeToRangeWith(
 
   const withinMin = minBytes == null || best.size >= minBytes;
   const withinMax = maxBytes == null || best.size <= maxBytes;
-  let note = 'Encoded within the required size range.';
-  if (!withinMax) {
-    note = 'Even the lowest JPEG quality exceeds the maximum size. Reduce the pixel dimensions if the specification allows a range.';
-  } else if (!withinMin) {
-    note = 'The file is below the minimum size. Files are never padded with junk data; increase dimensions or quality if the specification allows.';
+  let note = encodedNote('JPEG', minBytes, maxBytes);
+  if (!withinMax && maxBytes != null) {
+    note = `Even the lowest JPEG quality exceeds the configured maximum of ${formatLimitBytes(maxBytes)}. Reduce the pixel dimensions if the specification allows a range.`;
+  } else if (!withinMin && minBytes != null) {
+    note = `The file is below the configured minimum of ${formatLimitBytes(minBytes)}. Files are never padded with junk data; increase dimensions or quality if the specification allows.`;
   }
   return { blob: best, quality: bestQuality, withinRange: withinMin && withinMax, note };
 }

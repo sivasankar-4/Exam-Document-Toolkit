@@ -38,6 +38,9 @@ describe('Model B applicant routes and session', () => {
   it('does not present an empty list as a complete checklist and keeps independent navigation without a legacy notification link', () => {
     const html = renderToStaticMarkup(<StaticRouter location="/exams"><ExamChoices exams={[]} />
       <ApplicantCategories /></StaticRouter>);
+    expect(html).toContain('Choose a category to see which exam checklists are available.');
+    expect(html).toContain('Not every exam is supported.');
+    expect(html).not.toContain('Choose an exam to find its exact document checklist.');
     expect(html).toContain('This does not mean no documents are required');
     expect(html).not.toContain('href="/exams/legacy"');
     expect(html).toContain('href="/tools"');

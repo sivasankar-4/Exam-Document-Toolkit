@@ -27,13 +27,14 @@ describe('encodeToRangeWith', () => {
     expect(result.quality).toBeNull();
     expect(result.blob.size).toBe(5000);
     expect(result.withinRange).toBe(true);
+    expect(result.note).toBe('PNG encoded losslessly within the configured size range of 1,000 bytes–10,000 bytes.');
   });
 
   it('reports PNG out-of-range honestly when the lossless size misses the range', async () => {
     const calls: { type: string; quality?: number }[] = [];
     const result = await encodeToRangeWith(linearEncoder(calls), 'PNG', null, 4000);
     expect(result.withinRange).toBe(false);
-    expect(result.note).toContain('lossless');
+    expect(result.note).toContain('configured maximum of 4,000 bytes');
   });
 
   it('binary-searches JPEG quality to fit under maxBytes', async () => {
@@ -45,6 +46,7 @@ describe('encodeToRangeWith', () => {
     expect(result.quality!).toBeLessThanOrEqual(0.5);
     expect(result.quality!).toBeGreaterThan(0.4);
     expect(result.withinRange).toBe(true);
+    expect(result.note).toBe('JPEG encoded successfully at or below the configured maximum of 6,000 bytes.');
     // 8 search iterations, no extra final encode when a fit was found.
     expect(calls).toHaveLength(8);
   });
@@ -55,7 +57,7 @@ describe('encodeToRangeWith', () => {
     const result = await encodeToRangeWith(linearEncoder(calls), 'JPEG', null, 500);
     expect(result.quality).toBe(0.05);
     expect(result.withinRange).toBe(false);
-    expect(result.note).toContain('lowest JPEG quality');
+    expect(result.note).toContain('configured maximum of 500 bytes');
     // 8 search iterations + 1 final encode at 0.05.
     expect(calls).toHaveLength(9);
   });
@@ -66,12 +68,23 @@ describe('encodeToRangeWith', () => {
     expect(calls).toHaveLength(1);
     expect(result.quality).toBe(0.92);
     expect(result.withinRange).toBe(true);
+    expect(result.note).toBe(
+      'JPEG encoded successfully. No file-size limit was checked, so this does not confirm exam compliance.',
+    );
+  });
+
+  it('states the configured minimum when encoding meets a minimum-only limit', async () => {
+    const calls: { type: string; quality?: number }[] = [];
+    const result = await encodeToRangeWith(linearEncoder(calls), 'JPEG', 2000, null);
+    expect(result.withinRange).toBe(true);
+    expect(result.note).toBe('JPEG encoded successfully at or above the configured minimum of 2,000 bytes.');
   });
 
   it('reports below-minimum honestly instead of padding', async () => {
     const calls: { type: string; quality?: number }[] = [];
     const result = await encodeToRangeWith(linearEncoder(calls), 'JPEG', 20000, null);
     expect(result.withinRange).toBe(false);
+    expect(result.note).toContain('configured minimum of 20,000 bytes');
     expect(result.note).toContain('never padded');
   });
 });

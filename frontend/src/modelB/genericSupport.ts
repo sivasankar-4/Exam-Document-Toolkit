@@ -23,13 +23,17 @@ export function portalProgressKeyFor(prefix: string): (documentKey: string) => s
 /** Plain-English format feedback line for a chosen file. */
 export function genericFormatFeedback(rule: DocumentRule, file?: File, result?: MachineResults): string {
   const format = rule.checks.find((check) => check.field === 'FORMAT' && check.kind === 'MACHINE');
-  const expected = format?.sourceValueText || 'the format stated in the official instructions';
-  if (!file) return 'Choose one file in ' + expected + ' format.';
-  if (!result || result.file !== file || result.rule !== rule) return 'File selected. Run the format check.';
+  const expected = format?.sourceValueText;
+  if (!file) return expected
+    ? `Choose a ${expected} file.`
+    : 'Choose a file type allowed by the official instructions.';
+  if (!result || result.file !== file || result.rule !== rule) return 'The file type has not been checked yet.';
   if (result.integrity === 'NEEDS_CHANGES' || (format && result.checks[format.checkKey] === 'NEEDS_CHANGES')) {
-    return 'Needs changes: choose a readable ' + expected + ' file.';
+    return expected
+      ? `Needs changes: choose a readable ${expected} file.`
+      : 'Needs changes: choose a readable file allowed by the official instructions.';
   }
   return result.integrity === 'PASS' && format && result.checks[format.checkKey] === 'PASS'
-    ? 'Format checked. This does not confirm file size or acceptance by the authority.'
-    : 'The Toolkit could not verify the format. Check the official instructions.';
+    ? 'File type checked. This does not confirm file size or acceptance by the authority.'
+    : 'We could not check the file type. Check the official instructions.';
 }

@@ -99,8 +99,8 @@ export async function listDrafts(store: DraftStore, now: number): Promise<ExamDr
   return live.sort((a, b) => b.savedAt - a.savedAt);
 }
 
-/** "{done} of {total}" progress for a My Drafts card: how many of the
- *  exam's required upload documents are in the draft. */
+/** "{done} of {total}" progress for a My Drafts card: how many required
+ *  upload files are in the draft. */
 export function draftProgress(
   draft: ExamDraft,
   requiredDocumentKeys: readonly string[],

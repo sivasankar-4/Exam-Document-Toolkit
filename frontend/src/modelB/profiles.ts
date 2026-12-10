@@ -79,6 +79,13 @@ export interface ExamProfileEntry {
   formatFeedback: (rule: DocumentRule, file?: File, result?: MachineResults) => string;
 }
 
+function buildChecksNote(documentType: string, authorityName: string, includeKbDefinition = true): string {
+  const kbNote = includeKbDefinition
+    ? ' Where a file-size range applies, we count 1 kB as 1,000 bytes.'
+    : '';
+  return `We check the file type, whether it can be read, and its size against the requirements in the official ${documentType}.${kbNote} Passing these checks does not guarantee ${authorityName} will accept the file.`;
+}
+
 const JEE_MAIN_ENTRY: ExamProfileEntry = {
   slug: 'jee-main',
   profile: JEE_MAIN_PROFILE,
@@ -97,7 +104,7 @@ const JEE_MAIN_ENTRY: ExamProfileEntry = {
   sourceDescription: 'the official NTA JEE Main 2027 Information Bulletin (Step 2) and the official NTA FAQ',
   zipFileName: 'jee-main-documents.zip',
   toolPreset: 'jee-main-2027-session-1',
-  checksNote: 'Checks cover format, readability and size against the ranges printed in the official bulletin (1 kB = 1,000 bytes). A checked file is not a guarantee of acceptance by NTA.',
+  checksNote: buildChecksNote('bulletin', 'NTA', false),
   conditionPrompts: jeeConditionPrompts,
   notSureValue: JEE_NOT_SURE,
   portalProgressKey: jeePortalProgressKey,
@@ -119,7 +126,7 @@ const SSC_CGL_ENTRY: ExamProfileEntry = {
   sourceDescription: 'the official SSC CGL 2026 examination notice',
   zipFileName: 'ssc-cgl-2026-documents.zip',
   toolPreset: 'ssc-cgl-2026',
-  checksNote: 'Checks cover format, readability and size against the ranges printed in the official notice (1 kB = 1,000 bytes where a size range is enforced). A checked file is not a guarantee of acceptance by SSC.',
+  checksNote: buildChecksNote('notice', 'SSC'),
   conditionPrompts: {
     'disability-certificate-applies': 'Do you need to upload a Certificate of Disability?',
     'thumb-impression-applies': 'Are you uploading a thumb impression instead of a signature?',
@@ -129,7 +136,7 @@ const SSC_CGL_ENTRY: ExamProfileEntry = {
   formatFeedback: genericFormatFeedback,
 };
 
-const SSC_CHECKS_NOTE = 'Checks cover format, readability and size against the ranges printed in the official notice (1 kB = 1,000 bytes where a size range is enforced). A checked file is not a guarantee of acceptance by SSC.';
+const SSC_CHECKS_NOTE = buildChecksNote('notice', 'SSC');
 const SSC_DISABILITY_PROMPT = 'Do you need to upload a Certificate of Disability?';
 const SSC_THUMB_PROMPT = 'Are you uploading a thumb impression instead of a signature?';
 
@@ -293,7 +300,7 @@ const UPSC_CDS_ENTRY: ExamProfileEntry = {
   sourceDescription: 'the official UPSC CDS (I) 2027 examination notice (No. 4/2027-CDS-I)',
   zipFileName: 'upsc-cds-1-2027-documents.zip',
   toolPreset: 'upsc-cds-1-2027',
-  checksNote: 'Checks cover format, readability and size against the ranges printed in the official notice (1 kB = 1,000 bytes where a size range is enforced). A checked file is not a guarantee of acceptance by UPSC.',
+  checksNote: buildChecksNote('notice', 'UPSC'),
   conditionPrompts: {},
   notSureValue: NOT_SURE,
   portalProgressKey: portalProgressKeyFor('upsc-cds'),
@@ -315,7 +322,7 @@ const UPSC_NDA_ENTRY: ExamProfileEntry = {
   sourceDescription: 'the official UPSC NDA & NA (I) 2027 examination notice (No. 3/2027 NDA-I)',
   zipFileName: 'upsc-nda-1-2027-documents.zip',
   toolPreset: 'upsc-nda-1-2027',
-  checksNote: 'Checks cover format, readability and size against the ranges printed in the official notice (1 kB = 1,000 bytes where a size range is enforced). A checked file is not a guarantee of acceptance by UPSC.',
+  checksNote: buildChecksNote('notice', 'UPSC'),
   conditionPrompts: {},
   notSureValue: NOT_SURE,
   portalProgressKey: portalProgressKeyFor('upsc-nda'),
@@ -337,7 +344,7 @@ const IBPS_PO_ENTRY: ExamProfileEntry = {
   sourceDescription: 'the official IBPS CRP PO/MT-XVI detailed notification (Annexure III)',
   zipFileName: 'ibps-po-documents.zip',
   toolPreset: 'ibps-po-crp-xvi',
-  checksNote: 'Checks cover format, readability and size against the ranges printed in the official notification (1 kB = 1,000 bytes where a size range is enforced). A checked file is not a guarantee of acceptance by IBPS.',
+  checksNote: buildChecksNote('notification', 'IBPS'),
   conditionPrompts: {
     'specified-disability-certificate-applies': 'Do you need to upload the specified disability certificate?',
   },
@@ -346,7 +353,7 @@ const IBPS_PO_ENTRY: ExamProfileEntry = {
   formatFeedback: genericFormatFeedback,
 };
 
-const IBPS_CHECKS_NOTE = 'Checks cover format, readability and size against the ranges printed in the official notification (1 kB = 1,000 bytes where a size range is enforced). A checked file is not a guarantee of acceptance by IBPS.';
+const IBPS_CHECKS_NOTE = buildChecksNote('notification', 'IBPS');
 const IBPS_SPECIFIED_DISABILITY_PROMPT = 'Do you need to upload the specified disability certificate?';
 
 const IBPS_CLERK_ENTRY: ExamProfileEntry = {
@@ -423,7 +430,7 @@ const IBPS_RRB_CLERK_ENTRY: ExamProfileEntry = {
   formatFeedback: genericFormatFeedback,
 };
 
-const SBI_CHECKS_NOTE = 'Checks cover format, readability and size against the ranges printed in the official advertisement (1 kB = 1,000 bytes where a size range is enforced). A checked file is not a guarantee of acceptance by SBI.';
+const SBI_CHECKS_NOTE = buildChecksNote('advertisement', 'SBI');
 
 const SBI_PO_ENTRY: ExamProfileEntry = {
   slug: 'sbi-po',
@@ -484,7 +491,7 @@ const RRB_ALP_ENTRY: ExamProfileEntry = {
   sourceDescription: 'the official RRB CEN No. 01/2026 detailed notification (Assistant Loco Pilot)',
   zipFileName: 'rrb-alp-documents.zip',
   toolPreset: 'rrb-alp-cen-01-2026',
-  checksNote: 'Checks cover format, readability and size against the ranges printed in the official notification (1 kB = 1,000 bytes where a size range is enforced). A checked file is not a guarantee of acceptance by RRB.',
+  checksNote: buildChecksNote('notification', 'RRB'),
   conditionPrompts: {
     'sc-st-certificate-applies': 'Are you an SC/ST candidate requesting a free train travel pass?',
     'photo-mismatch-annexure-applies': 'Was your live photograph not matched on the RRB portal?',
@@ -509,7 +516,7 @@ const DSSSB_ENTRY: ExamProfileEntry = {
   sourceDescription: 'the official DSSSB Advertisement No. 06/2026',
   zipFileName: 'dsssb-06-2026-documents.zip',
   toolPreset: 'dsssb-06-2026',
-  checksNote: 'Checks cover format, readability and size against the ranges printed in the official advertisement (1 kB = 1,000 bytes where a size range is enforced). A checked file is not a guarantee of acceptance by DSSSB.',
+  checksNote: buildChecksNote('advertisement', 'DSSSB'),
   conditionPrompts: {
     'scanned-id-proof-applies': 'Will you upload a scanned photo identity proof?',
   },
@@ -533,7 +540,7 @@ const APPSC_GROUP_1_ENTRY: ExamProfileEntry = {
   sourceDescription: 'the official APPSC Group-I Notification No. 07/2026',
   zipFileName: 'appsc-group-1-2026-documents.zip',
   toolPreset: 'appsc-group-1-2026',
-  checksNote: 'Checks cover format, readability and size against the ranges printed in the official notification (1 kB = 1,000 bytes where a size range is enforced). A checked file is not a guarantee of acceptance by APPSC.',
+  checksNote: buildChecksNote('notification', 'APPSC'),
   conditionPrompts: {
     'scribe-applies': 'Do you need a scribe because of a disability?',
   },

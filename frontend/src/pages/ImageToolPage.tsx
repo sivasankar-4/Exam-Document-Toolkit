@@ -76,6 +76,12 @@ export default function ImageToolPage({ variant, custom = false }: { variant: Im
       <div>
         <h1 className="type-h1">{config.title}</h1>
         <p className="mt-1 max-w-2xl text-sm text-slate-600">{config.intro}</p>
+        {variant === 'photo' && (
+          <p className="mt-1 max-w-2xl text-sm text-slate-600">
+            Starting dimensions are {config.width} × {config.height} px. Edit them to match your exam notice;
+            these values are not confirmed requirements for any exam.
+          </p>
+        )}
         {hasPresetRange && (
           <p className="card mt-3 max-w-2xl text-sm" role="status">
             We filled in the size range from the exam requirements page ({presetMinKb}–{presetMaxKb} KB,

@@ -5,8 +5,8 @@
  * (the HTML entry, the manifest and the icon). It must NEVER cache:
  *  - API responses (exam specifications come from /api/… and may be updated
  *    or corrected at any time; they are always fetched from the network), or
- *  - anything derived from a user's documents (documents never leave the
- *    device and are never written to any cache or storage).
+ *  - applicant document data. The worker does not cache document data;
+ *    explicitly saved drafts are stored separately by the app in IndexedDB.
  * Hashed JS/CSS bundles referenced by the shell are cached at runtime under
  * the same restriction: same-origin static assets only.
  */

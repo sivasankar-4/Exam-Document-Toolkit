@@ -131,6 +131,12 @@ export default function ExamDirectory() {
     <section className="space-y-4">
       {categorySlug && <Link className="text-primary underline" to="/exams">All exam categories</Link>}
       <h1 className="type-h1">{category?.label ?? 'Select an examination category'}</h1>
+      {!categorySlug && (
+        <p className="text-sm text-secondary">
+          Choose a category to see which exam checklists are available. Not every exam in a
+          category is supported.
+        </p>
+      )}
       {!categorySlug ? (
         <ul className="grid gap-3 sm:grid-cols-3">
           {EXAM_CATEGORIES.map(({ slug, label, icon: Icon }) => (

@@ -14,31 +14,27 @@ import {
 } from '../components/ToolIcons';
 
 const TOOLS = [
-  { to: '/tools/photo', title: 'Photo Maker', text: 'Crop, resize and compress a photograph to exact pixels and KB.', icon: PhotoIcon },
-  { to: '/tools/signature', title: 'Signature Maker', text: 'Clean white background, exact size, thin strokes preserved.', icon: SignatureIcon },
-  { to: '/tools/thumb', title: 'Thumb Impression Maker', text: 'Prepare a left/right thumb impression to specification.', icon: ThumbIcon },
-  { to: '/tools/declaration', title: 'Declaration Maker', text: 'Prepare a handwritten declaration image to specification.', icon: DeclarationIcon },
-  { to: '/tools/pdf', title: 'PDF Tools', text: 'Image to PDF, merge, split, rotate, inspect and compress.', icon: PdfIcon },
-  { to: '/tools/custom', title: 'Image Compression & Custom Specification', text: 'Enter the exact dimensions and KB from your notification yourself.', icon: CustomSpecIcon },
-  { to: '/tools/pdf', title: 'Check a Document', text: 'Validate a file against the recorded official rules, with reasons.', icon: CheckDocumentIcon },
+  { to: '/tools/photo', title: 'Photo Maker', text: 'Set your photo’s width, height and file size to match your exam requirements.', icon: PhotoIcon },
+  { to: '/tools/signature', title: 'Signature Maker', text: 'Set a white background and resize your signature while keeping thin lines clear.', icon: SignatureIcon },
+  { to: '/tools/thumb', title: 'Thumb Impression Maker', text: 'Prepare your left or right thumb impression to match your exam requirements.', icon: ThumbIcon },
+  { to: '/tools/declaration', title: 'Declaration Maker', text: 'Prepare a photo of your handwritten declaration to match your exam requirements.', icon: DeclarationIcon },
+  { to: '/tools/pdf', title: 'PDF Tools', text: 'Turn images into PDFs. Combine, split or rotate PDFs. Check file details or reduce file size.', icon: PdfIcon },
+  { to: '/tools/custom', title: 'Set Image Size Yourself', text: 'Enter the required width, height and file size from your exam notice.', icon: CustomSpecIcon },
+  { to: '/tools/pdf', title: 'Check a PDF', text: 'See its size and page count, and check if it opens. This does not check exam eligibility or acceptance by an exam authority.', icon: CheckDocumentIcon },
 ];
 
 const FAQS = [
   {
-    q: 'Do I need an account?',
-    a: 'No. There is no registration or login for applicants. You select your examination, prepare your documents and download them.',
+    q: 'Are files I prepare for my application uploaded?',
+    a: 'No. The applicant tools process them on this device. If you save a draft, its files and checklist confirmations are stored in this browser on this device.',
   },
   {
-    q: 'Are my documents uploaded to a server?',
-    a: 'No. Photographs, signatures and PDFs are processed entirely in your browser, on your device. Nothing is stored by default.',
+    q: 'Where do the file requirements come from?',
+    a: 'We use and review the official instructions for each exam. If a requirement has not been checked, we do not show it as an official preset.',
   },
   {
-    q: 'Where do the size and dimension rules come from?',
-    a: 'From official instructions for the exact exam, with the source recorded and the rules reviewed. Unverified specifications are never shown as official presets.',
-  },
-  {
-    q: 'Does a PASS mean the authority will accept my file?',
-    a: 'A PASS means the file satisfies the technical rules we could verify automatically (format, size, dimensions). It is not a guarantee of acceptance — always re-check the official notification.',
+    q: 'Does a pass mean the exam authority will accept my file?',
+    a: 'A pass means your file meets the checks we can make: file type, file size, and image width and height. It does not guarantee acceptance. Check the latest official notice before you apply.',
   },
 ];
 
@@ -47,23 +43,27 @@ export default function Home() {
     <div className="space-y-10">
       <section className="border-b border-line pb-10 pt-4 text-center">
         <h1 className="type-display mx-auto max-w-3xl">
-          Every Exam Document, Ready in Minutes.
+          Prepare Documents for Supported Exams
         </h1>
         <p className="type-body-lg mx-auto mt-4 max-w-2xl text-secondary">
-          Find your examination requirements, prepare your photo, signature and documents, and
-          validate everything before applying.
+          Find requirements for supported exams, prepare your photo, signature and other documents,
+          and check them before you apply.
         </p>
         <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-          <Link to="/exams" className="btn-primary">Find My Examination</Link>
-          <Link to="/tools" className="btn-secondary">Explore Document Tools</Link>
+          <Link to="/exams" className="btn-primary">Find your exam</Link>
+          <Link to="/tools" className="btn-secondary">Explore document tools</Link>
         </div>
         <p className="mt-3 text-xs text-secondary">
-          No sign-up. Your documents never leave your device.
+          No applicant account needed. Application files are processed on this device.
         </p>
       </section>
 
       <section aria-labelledby="home-categories">
         <h2 id="home-categories" className="type-h3">Examination categories</h2>
+        <p className="mt-1 text-sm text-secondary">
+          Choose a category to see which exam checklists are available. Not every exam in a
+          category is supported.
+        </p>
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
           {EXAM_CATEGORIES.map(({ slug, label, icon: Icon }) => (
             <Link
@@ -82,9 +82,9 @@ export default function Home() {
         <h2 id="home-how" className="type-h3">How it works</h2>
         <ol className="mt-3 grid gap-3 sm:grid-cols-3">
           {[
-            { title: '1. Select your examination', text: 'Pick your exam. One page shows exactly what it needs.', icon: StepFindIcon },
-            { title: '2. Prepare the required documents', text: 'Read the verified checklist and prepare the files on this device.', icon: StepPrepareIcon },
-            { title: '3. Validate and download', text: 'Every file is checked and explained. Download individually or all together as a ZIP.', icon: StepDownloadIcon },
+            { title: '1. Choose your exam', text: 'For supported exams, see the document checklist on one page.', icon: StepFindIcon },
+            { title: '2. Prepare your documents', text: 'Use the exam checklist to prepare your files on this device.', icon: StepPrepareIcon },
+            { title: '3. Check and download', text: 'See which files pass or need changes. Download files one by one or all ready files in one ZIP.', icon: StepDownloadIcon },
           ].map((step) => (
             <li key={step.title} className="card">
               <step.icon />
@@ -96,7 +96,7 @@ export default function Home() {
       </section>
 
       <section aria-labelledby="home-tools">
-        <h2 id="home-tools" className="type-h3">Independent document tools</h2>
+        <h2 id="home-tools" className="type-h3">More document tools</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {TOOLS.map((tool) => (
             <Link key={tool.title} to={tool.to} className="card transition-colors duration-150 hover:border-primary hover:bg-primary-subtle">

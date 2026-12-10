@@ -70,7 +70,7 @@ export function ApplicantCategories() {
   const { data, error, retry } = useResource('', getCategories);
   return <section className="space-y-4">
     <h1 className="type-h1">Select an examination category</h1>
-    <p className="text-secondary">Choose an exam to find its exact document checklist.</p>
+    <p className="text-secondary">Choose a category to see which exam checklists are available. Not every exam is supported.</p>
     {data ? <CategoryChoices categories={data} /> : <LoadState error={error} retry={retry} />}
     <div className="text-sm"><Link className="text-primary underline" to="/tools">Independent document tools</Link></div>
   </section>;
