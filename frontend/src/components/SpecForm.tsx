@@ -37,8 +37,8 @@ export default function SpecForm({ initial, onChange, variant = 'custom' }: Prop
   const idPrefix = `spec-${initial.key}`;
   const [width, setWidth] = useState<string>(initial.widthPx ? String(initial.widthPx) : '');
   const [height, setHeight] = useState<string>(initial.heightPx ? String(initial.heightPx) : '');
-  const [minKb, setMinKb] = useState<string>(initial.minSizeBytes ? String(Math.round(initial.minSizeBytes / 1024)) : '');
-  const [maxKb, setMaxKb] = useState<string>(initial.maxSizeBytes ? String(Math.round(initial.maxSizeBytes / 1024)) : '');
+  const [minKb, setMinKb] = useState<string>(initial.minSizeBytes ? String(Math.round(initial.minSizeBytes / 1000)) : '');
+  const [maxKb, setMaxKb] = useState<string>(initial.maxSizeBytes ? String(Math.round(initial.maxSizeBytes / 1000)) : '');
   const [format, setFormat] = useState<string>(initial.outputFormat ?? 'JPEG');
 
   function emit(next: Partial<{ width: string; height: string; minKb: string; maxKb: string; format: string }>) {
@@ -47,12 +47,20 @@ export default function SpecForm({ initial, onChange, variant = 'custom' }: Prop
     const mn = next.minKb ?? minKb;
     const mx = next.maxKb ?? maxKb;
     const f = next.format ?? format;
+    // Sizes use the toolkit convention 1 KB = 1,000 bytes (Option B), the
+    // same convention the exam pages enforce and disclose. Non-positive
+    // or non-numeric entries are treated as "not specified", never as a
+    // zero-size target.
+    const positive = (value: string) => {
+      const n = Number(value);
+      return value && Number.isFinite(n) && n > 0 ? n : null;
+    };
     onChange({
       ...initial,
-      widthPx: w ? Number(w) : null,
-      heightPx: h ? Number(h) : null,
-      minSizeBytes: mn ? Number(mn) * 1024 : null,
-      maxSizeBytes: mx ? Number(mx) * 1024 : null,
+      widthPx: positive(w),
+      heightPx: positive(h),
+      minSizeBytes: positive(mn) != null ? positive(mn)! * 1000 : null,
+      maxSizeBytes: positive(mx) != null ? positive(mx)! * 1000 : null,
       outputFormat: f,
     });
   }
@@ -64,7 +72,15 @@ export default function SpecForm({ initial, onChange, variant = 'custom' }: Prop
         {noun
           ? `Enter the ${noun} requirements from your exam notification.`
           : 'Enter the requirements from your exam notification.'}
+        {' '}Leave a field empty if your notification does not specify it.
+        Sizes are counted as 1 KB = 1,000 bytes, the same convention as the exam pages.
       </p>
+      {minKb && maxKb && Number(minKb) > Number(maxKb) && (
+        <p className="mt-2 rounded border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-text" role="alert">
+          The minimum size is larger than the maximum size. Check the values in your
+          notification — no file can satisfy both.
+        </p>
+      )}
       <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-5">
         <div>
           <label className="label" htmlFor={`${idPrefix}-width`}>Width (px)</label>

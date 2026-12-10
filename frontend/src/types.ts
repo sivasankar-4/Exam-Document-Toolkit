@@ -160,9 +160,14 @@ export const CATEGORIES = [
   'Other Competitive Examinations',
 ] as const;
 
+/**
+ * Human-readable size using the toolkit's disclosed convention
+ * (1 KB = 1,000 bytes, Option B) so displayed sizes agree with the
+ * printed ranges enforced on the exam pages.
+ */
 export function formatBytes(bytes: number | null | undefined): string {
   if (bytes === null || bytes === undefined) return '—';
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  if (bytes < 1000) return `${bytes} B`;
+  if (bytes < 1000 * 1000) return `${(bytes / 1000).toFixed(1)} KB`;
+  return `${(bytes / (1000 * 1000)).toFixed(2)} MB`;
 }

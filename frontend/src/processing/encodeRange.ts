@@ -90,6 +90,15 @@ export async function encodeToRangeWith(
   } else {
     bestQuality = 0.92;
     best = await encodeOnce('image/jpeg', bestQuality);
+    // Minimum-only limit: if 0.92 lands below the minimum, one retry at
+    // the highest quality before honestly reporting below-minimum.
+    if (minBytes != null && best.size < minBytes) {
+      const retry = await encodeOnce('image/jpeg', 0.98);
+      if (retry.size > best.size) {
+        best = retry;
+        bestQuality = 0.98;
+      }
+    }
   }
 
   const withinMin = minBytes == null || best.size >= minBytes;

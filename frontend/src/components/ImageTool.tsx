@@ -89,6 +89,28 @@ export default function ImageTool({ spec, variant, registerKey }: Props) {
   const previewRef = useRef<HTMLCanvasElement>(null);
 
   const exactSize = spec.widthPx != null && spec.heightPx != null;
+
+  // Requirement context stays live: editing the requirements form above
+  // (or arriving with an exam preset) moves the output size with it,
+  // instead of silently preparing at the dimensions from first mount.
+  useEffect(() => {
+    if (spec.widthPx != null) setTargetW(spec.widthPx);
+    if (spec.heightPx != null) setTargetH(spec.heightPx);
+  }, [spec.widthPx, spec.heightPx]);
+
+  // A prepared file matches the settings at Prepare time only. Any later
+  // edit clears the result so Download can never hand over a file that
+  // no longer matches the preview/settings on screen.
+  useEffect(() => {
+    setResult((current) => {
+      if (current) URL.revokeObjectURL(current.url);
+      return null;
+    });
+    setReport(null);
+    setEncodeNote(null);
+    if (registerKey) toolkit.removePrepared(registerKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [spec, transform, brightness, contrast, flattenWhite, targetW, targetH]);
   const outFormat: 'JPEG' | 'PNG' = spec.outputFormat?.toUpperCase() === 'PNG' ? 'PNG' : 'JPEG';
 
   useEffect(() => {
@@ -251,7 +273,13 @@ export default function ImageTool({ spec, variant, registerKey }: Props) {
             type="file"
             accept="image/jpeg,image/png"
             className="file-picker-input sr-only"
-            onChange={(e) => void onFileChosen(e.target.files?.[0])}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              // Reset so choosing the same file again (retry after an
+              // error) still fires onChange.
+              e.target.value = '';
+              void onFileChosen(file);
+            }}
           />
           <label
             htmlFor={`file-${spec.key}`}
@@ -291,12 +319,14 @@ export default function ImageTool({ spec, variant, registerKey }: Props) {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
             <div>
               <p className="label">Before (original)</p>
-              {originalUrl && <img src={originalUrl} alt="Original upload" className="max-h-64 w-full rounded-lg border border-slate-200 object-contain" />}
+              {originalUrl && <img src={originalUrl} alt={`Your original ${FILE_NOUNS[variant]}, before cropping`} className="max-h-64 w-full rounded-lg border border-slate-200 object-contain" />}
               <p className="mt-1 text-xs text-slate-500">{img.naturalWidth} × {img.naturalHeight} px</p>
             </div>
             <div>
               <p className="label">After (crop preview)</p>
-              <canvas ref={previewRef} className="max-h-64 w-full rounded-lg border border-brand-200 bg-white object-contain" />
+              <canvas ref={previewRef} role="img"
+                aria-label={`Crop preview of your ${FILE_NOUNS[variant]} at the output size ${targetW} by ${targetH} pixels`}
+                className="max-h-64 w-full rounded-lg border border-brand-200 bg-white object-contain" />
               <p className="mt-1 text-xs text-slate-500">Output: {targetW} × {targetH} px · {outFormat}</p>
             </div>
           </div>
@@ -307,37 +337,37 @@ export default function ImageTool({ spec, variant, registerKey }: Props) {
             </summary>
           <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
             <div>
-              <label className="label">Zoom: {transform.zoom.toFixed(2)}×</label>
-              <input type="range" aria-label="Zoom" min={1} max={3} step={0.01} value={transform.zoom} className="w-full"
+              <label className="label" htmlFor={`tool-zoom-${spec.key}`}>Zoom: {transform.zoom.toFixed(2)}×</label>
+              <input type="range" id={`tool-zoom-${spec.key}`} aria-label="Zoom" min={1} max={3} step={0.01} value={transform.zoom} className="w-full"
                 onChange={(e) => setTransform({ ...transform, zoom: Number(e.target.value) })} />
             </div>
             <div>
-              <label className="label">Rotation: {transform.rotationDeg}°</label>
-              <input type="range" aria-label="Rotation" min={-45} max={45} step={1} value={transform.rotationDeg} className="w-full"
+              <label className="label" htmlFor={`tool-rotation-${spec.key}`}>Rotation: {transform.rotationDeg}°</label>
+              <input type="range" id={`tool-rotation-${spec.key}`} aria-label="Rotation" min={-45} max={45} step={1} value={transform.rotationDeg} className="w-full"
                 onChange={(e) => setTransform({ ...transform, rotationDeg: Number(e.target.value) })} />
             </div>
             <div>
-              <label className="label">Move left / right</label>
-              <input type="range" aria-label="Move left / right" min={-Math.round(img.naturalWidth / 2)} max={Math.round(img.naturalWidth / 2)} step={1}
+              <label className="label" htmlFor={`tool-move-x-${spec.key}`}>Move left / right</label>
+              <input type="range" id={`tool-move-x-${spec.key}`} aria-label="Move left / right" min={-Math.round(img.naturalWidth / 2)} max={Math.round(img.naturalWidth / 2)} step={1}
                 value={transform.offsetX} className="w-full"
                 onChange={(e) => setTransform({ ...transform, offsetX: Number(e.target.value) })} />
             </div>
             <div>
-              <label className="label">Move up / down</label>
-              <input type="range" aria-label="Move up / down" min={-Math.round(img.naturalHeight / 2)} max={Math.round(img.naturalHeight / 2)} step={1}
+              <label className="label" htmlFor={`tool-move-y-${spec.key}`}>Move up / down</label>
+              <input type="range" id={`tool-move-y-${spec.key}`} aria-label="Move up / down" min={-Math.round(img.naturalHeight / 2)} max={Math.round(img.naturalHeight / 2)} step={1}
                 value={transform.offsetY} className="w-full"
                 onChange={(e) => setTransform({ ...transform, offsetY: Number(e.target.value) })} />
             </div>
             {defaults.showAdjust && (
               <>
                 <div>
-                  <label className="label">Brightness: {brightness}</label>
-              <input type="range" aria-label="Brightness" min={-60} max={60} step={1} value={brightness} className="w-full"
+                  <label className="label" htmlFor={`tool-brightness-${spec.key}`}>Brightness: {brightness}</label>
+              <input type="range" id={`tool-brightness-${spec.key}`} aria-label="Brightness" min={-60} max={60} step={1} value={brightness} className="w-full"
                     onChange={(e) => setBrightness(Number(e.target.value))} />
                 </div>
                 <div>
-                  <label className="label">Contrast: {contrast}</label>
-              <input type="range" aria-label="Contrast" min={-60} max={60} step={1} value={contrast} className="w-full"
+                  <label className="label" htmlFor={`tool-contrast-${spec.key}`}>Contrast: {contrast}</label>
+              <input type="range" id={`tool-contrast-${spec.key}`} aria-label="Contrast" min={-60} max={60} step={1} value={contrast} className="w-full"
                     onChange={(e) => setContrast(Number(e.target.value))} />
                 </div>
               </>
@@ -348,13 +378,13 @@ export default function ImageTool({ spec, variant, registerKey }: Props) {
 
           <div className="flex flex-wrap items-end gap-3">
             <div>
-              <label className="label">Output width (px)</label>
-              <input type="number" min={1} max={8000} value={targetW} disabled={exactSize} className="input w-32"
+              <label className="label" htmlFor={`tool-out-w-${spec.key}`}>Output width (px)</label>
+              <input id={`tool-out-w-${spec.key}`} type="number" min={1} max={8000} value={targetW} disabled={exactSize} className="input w-32"
                 onChange={(e) => setTargetW(Math.max(1, Number(e.target.value) || 1))} />
             </div>
             <div>
-              <label className="label">Output height (px)</label>
-              <input type="number" min={1} max={8000} value={targetH} disabled={exactSize} className="input w-32"
+              <label className="label" htmlFor={`tool-out-h-${spec.key}`}>Output height (px)</label>
+              <input id={`tool-out-h-${spec.key}`} type="number" min={1} max={8000} value={targetH} disabled={exactSize} className="input w-32"
                 onChange={(e) => setTargetH(Math.max(1, Number(e.target.value) || 1))} />
             </div>
             {variant !== 'photo' && (
@@ -381,6 +411,26 @@ export default function ImageTool({ spec, variant, registerKey }: Props) {
               }}
             >
               Reset edits
+            </button>
+            <button
+              type="button"
+              className="btn-ghost"
+              disabled={busy}
+              onClick={() => {
+                if (originalUrl) URL.revokeObjectURL(originalUrl);
+                if (result) URL.revokeObjectURL(result.url);
+                setImg(null);
+                setOriginalUrl(null);
+                setSelectedInfo(null);
+                setResult(null);
+                setReport(null);
+                setEncodeNote(null);
+                setError(null);
+                setFileError(null);
+                setTransform(DEFAULT_TRANSFORM);
+              }}
+            >
+              Remove image
             </button>
             {result && (
               <button type="button" className="btn-secondary" onClick={() => downloadBlob(result.blob, downloadName)}>

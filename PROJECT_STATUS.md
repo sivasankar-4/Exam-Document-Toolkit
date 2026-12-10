@@ -1116,3 +1116,74 @@ Read-only requirements/checklist audit delivered first (`PHASE2_PROMPT2_REQUIREM
 - **Regression tests:** `frontend/src/pages/ExamProfilePage.checklist.test.tsx` (42 tests) — all 19 profiles render their definitions with portal/upload separation; every conditional question through unanswered/Applies/Doesn't apply/Not sure/change/clear with progress totals; D-1 disclosure, confirmation wording invariant across all 21 affected rules, UPSC and DSSSB end-to-end ready-but-not-verified, policy-level readiness/ZIP eligibility; mandatory failure still blocks; preferred failure never blocks (24 banking rules); portal tick updates counts. Three existing tests that asserted the old permanent-block behaviour were updated to the owner policy (`policy.test.ts`, `jeeSessionOne.test.tsx`).
 
 Verification (this machine, 2026-12-10): full frontend suite 298/298 across 28 files, `tsc --noEmit` clean, production build passed, `git diff --check` clean. No live-browser verification in this pass (jsdom interaction tests with a stubbed image decoder; real decoding remains browser behaviour). No commit, push or deployment performed — delivered to the owner as a patch against `local-work-2026-12-10` at `879fd57`.
+
+### Phase 2 Task 3 — document preparation tools audit and fixes (2026-12-10)
+
+Audited the image preparation tools (Photo/Signature/Thumb/Declaration
+makers, SpecForm, exam-preset hand-off), the shared crop/encode pipeline
+(cropMath, renderCore, encodeRange, worker + main-thread paths) and the
+PDF toolkit size check. No profile or official requirement data changed;
+mandatory/preferred/not-verified distinctions preserved; no tool claims
+official acceptance (validation disclaimer unchanged).
+
+Defects fixed:
+
+- **Byte-convention mismatch:** the tools converted KB at 1 KB = 1,024
+  bytes while exam pages enforce and disclose 1 KB = 1,000 bytes
+  (Option B), so a maker file could pass its own validation yet fail the
+  checklist (e.g. 204,800 bytes against a printed 200 KB maximum).
+  SpecForm, the exam-preset hand-off, PDF inspect and `formatBytes` now
+  all use 1 KB = 1,000 bytes; SpecForm states the convention.
+- **Stale requirement context:** editing dimensions in the requirements
+  form did not move the tool's output size (initialised once at mount).
+  Output width/height now follow the specification.
+- **Stale prepared file:** changing crop/settings/specification after
+  Prepare left the old file downloadable, no longer matching the preview.
+  Any edit now clears the prepared result, its validation report and its
+  dashboard registration; the applicant prepares again.
+- **Retry:** choosing the same file again after an error did not fire
+  (input value retained). The file input now resets after each choice.
+- **Remove image** added (clears image, result, report and errors) for
+  cancel/retry and to drop retained file data on request.
+- **Specification form validation:** non-positive/non-numeric entries are
+  treated as "not specified" (never a zero target); minimum larger than
+  maximum shows an inline warning; empty-field meaning is stated.
+- **Unconfirmed starting dimensions** disclaimer now appears on all four
+  makers, not only Photo Maker — defaults are never presented as exam
+  requirements.
+- **Accessibility:** slider and output-size labels are associated with
+  their inputs; the crop preview canvas and original image carry
+  descriptive labels.
+- **Minimum-only JPEG encoding** retries once at the highest quality
+  before honestly reporting below-minimum; files are still never padded.
+
+Follow-up review (same day) found the six slider labels' `htmlFor`
+values carried a stray `$` (`tool-$zoom-…`) and did not match their
+input ids; fixed, with a regression test asserting every slider label
+resolves to its input and no label in the tool dangles. The same review
+traced the preview/export pipeline: preview and Prepare both call the
+shared painter (`renderCore.paintCropped`) with identical options
+(target size, crop aspect, transform, flatten, brightness/contrast);
+the preview copies that render to the visible canvas. A deterministic
+jsdom test records the paint-operation sequence and dimensions issued
+for the final preview render and for the prepared export under
+non-default zoom/rotation/offset/brightness and asserts they are
+identical. That verifies issued geometry, not rendered pixels.
+
+Verified: 310/310 tests across 29 files (12 new in
+`frontend/src/components/ImageTool.test.tsx`: requirement sync, preset
+KB conversion, formatBytes convention, unconfirmed-defaults wording,
+spec-form validation, stale-result clearing, reset/remove/retry,
+PDF/unknown/oversized handling, crop geometry/aspect, encode byte
+boundaries), `tsc --noEmit` clean, production build passed.
+
+Limitations: tests stub canvas/Image primitives in jsdom. Tested:
+issued crop geometry/dimensions/paint operations (preview vs export),
+encode byte-boundary logic, label association, file-type/size guards.
+Not verified and not claimed: real pixel-level output, EXIF orientation
+handling, worker-vs-main-thread output equivalence, drag-and-drop, and
+actual downloaded-file contents — these still need manual browser
+testing on a real device.
+Rotation is limited to ±45° (fine straightening); a sideways photo
+relies on browser EXIF auto-orientation. Zoom is cover-crop only
+(no fit-with-letterbox mode), by existing design.

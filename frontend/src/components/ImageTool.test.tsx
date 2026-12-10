@@ -1,0 +1,350 @@
+// @vitest-environment jsdom
+/**
+ * Document preparation tool regression tests (Phase 2 Task 3):
+ * requirement-context sync, stale-result clearing, invalid files and
+ * retry, remove/reset, KB convention, and unspecified-spec honesty.
+ * Canvas primitives are stubbed; the tool, encoder and validation are real.
+ */
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { DocumentSpec } from '../types';
+import { formatBytes } from '../types';
+import { ToolkitProvider } from '../state/ToolkitContext';
+import ImageTool from './ImageTool';
+import SpecForm, { blankSpec } from './SpecForm';
+import ImageToolPage from '../pages/ImageToolPage';
+import { encodeToRangeWith } from '../processing/encodeRange';
+import { computeRenderPlan, DEFAULT_TRANSFORM } from '../processing/cropMath';
+
+let container: HTMLDivElement;
+let root: Root | undefined;
+
+function stubBrowserImageApis() {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  if (typeof Blob.prototype.arrayBuffer !== 'function') {
+    Blob.prototype.arrayBuffer = function arrayBuffer(this: Blob) {
+      return new Promise<ArrayBuffer>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result as ArrayBuffer);
+        reader.onerror = () => reject(reader.error);
+        reader.readAsArrayBuffer(this);
+      });
+    };
+  }
+  URL.createObjectURL = vi.fn(() => 'blob:stub');
+  URL.revokeObjectURL = vi.fn();
+  vi.stubGlobal('createImageBitmap', async () => ({ width: 800, height: 1000, close() {} }));
+  class StubImage {
+    naturalWidth = 800;
+    naturalHeight = 1000;
+    onload: (() => void) | null = null;
+    onerror: (() => void) | null = null;
+    set src(_value: string) {
+      queueMicrotask(() => this.onload?.());
+    }
+  }
+  vi.stubGlobal('Image', StubImage);
+  // Recording 2D context: every paint operation is logged on its canvas
+  // so tests can compare preview vs export geometry deterministically.
+  // This verifies the operation sequence and dimensions the code issues;
+  // it does not verify real browser pixels.
+  HTMLCanvasElement.prototype.getContext = function getContext(this: HTMLCanvasElement) {
+    const canvas = this as HTMLCanvasElement & { __ops?: unknown[][]; __ctx?: unknown };
+    if (!canvas.__ctx) {
+      canvas.__ops = [];
+      const registry = globalThis as { __canvases?: HTMLCanvasElement[] };
+      registry.__canvases = [...(registry.__canvases ?? []), this];
+      const record = (name: string) => (...args: unknown[]) => {
+        canvas.__ops!.push([name, ...args.filter((a) => typeof a === 'number')]);
+      };
+      canvas.__ctx = {
+        fillStyle: '', filter: '',
+        fillRect: record('fillRect'), save: record('save'), restore: record('restore'),
+        translate: record('translate'), scale: record('scale'), rotate: record('rotate'),
+        drawImage: record('drawImage'),
+      };
+    }
+    return canvas.__ctx;
+  } as never;
+  HTMLCanvasElement.prototype.toBlob = function toBlob(
+    this: HTMLCanvasElement,
+    callback: (blob: Blob | null) => void,
+    type?: string,
+    quality?: number,
+  ) {
+    (globalThis as { __exports?: unknown[] }).__exports = [
+      ...((globalThis as { __exports?: unknown[] }).__exports ?? []),
+      { width: this.width, height: this.height, ops: (this as HTMLCanvasElement & { __ops?: unknown[][] }).__ops ?? [] },
+    ];
+    // Deterministic size: grows with quality and pixel count.
+    const size = Math.round(this.width * this.height * (quality ?? 0.9) * 0.5) + 100;
+    callback(new Blob([new Uint8Array(size)], { type: type ?? 'image/jpeg' }));
+  } as never;
+}
+
+beforeEach(() => {
+  stubBrowserImageApis();
+  container = document.createElement('div');
+  document.body.append(container);
+});
+afterEach(async () => {
+  const current = root;
+  root = undefined;
+  if (current) await act(async () => current.unmount());
+  container.remove();
+  vi.unstubAllGlobals();
+});
+
+async function render(node: React.ReactNode) {
+  const pageRoot = createRoot(container);
+  root = pageRoot;
+  await act(async () => {
+    pageRoot.render(<ToolkitProvider>{node}</ToolkitProvider>);
+  });
+}
+function photoSpec(overrides: Partial<DocumentSpec> = {}): DocumentSpec {
+  return {
+    ...blankSpec('custom-photo', 'PHOTOGRAPH', 'Photograph', 350, 450),
+    minSizeBytes: 10_000,
+    maxSizeBytes: 200_000,
+    ...overrides,
+  };
+}
+function jpegFile(name = 'photo.jpg', bytes = 50_000): File {
+  const data = new Uint8Array(bytes);
+  data.set([0xff, 0xd8, 0xff, 0xe0]);
+  return new File([data], name, { type: 'image/jpeg' });
+}
+async function choose(input: HTMLInputElement, file: File) {
+  Object.defineProperty(input, 'files', { value: [file], configurable: true });
+  await act(async () => {
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    await new Promise((resolve) => setTimeout(resolve, 30));
+  });
+}
+function button(text: string): HTMLButtonElement | undefined {
+  return [...container.querySelectorAll('button')]
+    .find((b) => b.textContent?.includes(text)) as HTMLButtonElement | undefined;
+}
+async function setInputValue(input: HTMLInputElement, value: string) {
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+  await act(async () => {
+    setter.call(input, value);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+}
+
+describe('requirement context and output size', () => {
+  it('output size follows requirement-form dimension edits', async () => {
+    const spec = photoSpec();
+    let current = spec;
+    await render(
+      <>
+        <SpecForm initial={spec} variant="photo" onChange={(next) => { current = next; }} />
+      </>,
+    );
+    // Re-render tool with the edited spec, as ImageToolPage does.
+    const widthInput = container.querySelector('#spec-custom-photo-width') as HTMLInputElement;
+    await setInputValue(widthInput, '200');
+    expect(current.widthPx).toBe(200);
+    await render(<ImageTool spec={current} variant="photo" />);
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    await choose(input, jpegFile());
+    expect(container.textContent).toContain('Output: 200 × 450 px');
+  });
+
+  it('exam preset KB range converts at 1 KB = 1,000 bytes', async () => {
+    await render(
+      <MemoryRouter initialEntries={['/tools/photo?preset=jee-main&minKb=10&maxKb=200']}>
+        <ImageToolPage variant="photo" />
+      </MemoryRouter>,
+    );
+    expect(container.textContent).toContain('10–200 KB');
+    // Spec summary shows the byte range under the same convention.
+    expect(container.textContent).toContain('10.0 KB – 200.0 KB');
+    const maxInput = container.querySelector('#spec-custom-photo-max-size-kb') as HTMLInputElement;
+    expect(maxInput.value).toBe('200');
+  });
+
+  it('formatBytes uses the disclosed 1 KB = 1,000 bytes convention', () => {
+    expect(formatBytes(200_000)).toBe('200.0 KB');
+    expect(formatBytes(10_000)).toBe('10.0 KB');
+    expect(formatBytes(999)).toBe('999 B');
+    expect(formatBytes(1_500_000)).toBe('1.50 MB');
+  });
+
+  it('starting dimensions are labelled unconfirmed for every variant', async () => {
+    for (const variant of ['signature', 'thumb', 'declaration'] as const) {
+      const current = root;
+      root = undefined;
+      if (current) await act(async () => current.unmount());
+      await render(
+        <MemoryRouter>
+          <ImageToolPage variant={variant} />
+        </MemoryRouter>,
+      );
+      expect(container.textContent, variant).toContain(
+        'these values are not confirmed requirements for any exam',
+      );
+    }
+  });
+
+  it('SpecForm warns when minimum exceeds maximum and ignores non-positive values', async () => {
+    let current: DocumentSpec | null = null;
+    await render(
+      <SpecForm initial={photoSpec()} variant="photo" onChange={(next) => { current = next; }} />,
+    );
+    await setInputValue(container.querySelector('#spec-custom-photo-min-size-kb') as HTMLInputElement, '300');
+    expect(container.textContent).toContain('minimum size is larger than the maximum');
+    await setInputValue(container.querySelector('#spec-custom-photo-width') as HTMLInputElement, '0');
+    expect(current!.widthPx).toBeNull();
+  });
+});
+
+describe('prepare, stale results, reset and remove', () => {
+  it('prepared download clears when settings change afterwards', async () => {
+    await render(<ImageTool spec={photoSpec()} variant="photo" />);
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    await choose(input, jpegFile());
+    await act(async () => { button('Prepare file')!.click(); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+    expect(button('Download')).toBeTruthy();
+    const zoom = container.querySelector('input[aria-label="Zoom"]') as HTMLInputElement;
+    await setInputValue(zoom, '1.5');
+    expect(button('Download')).toBeUndefined();
+  });
+
+  it('reset edits and remove image return to a clean state', async () => {
+    await render(<ImageTool spec={photoSpec()} variant="photo" />);
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    await choose(input, jpegFile());
+    expect(container.textContent).toContain('After (crop preview)');
+    await act(async () => { button('Remove image')!.click(); });
+    expect(container.textContent).not.toContain('After (crop preview)');
+    expect(container.textContent).toContain('Drop your photo here');
+    // Choosing again after removal works (retry path).
+    const input2 = container.querySelector('input[type="file"]') as HTMLInputElement;
+    await choose(input2, jpegFile());
+    expect(container.textContent).toContain('After (crop preview)');
+    await act(async () => { button('Reset edits')!.click(); });
+    const zoom = container.querySelector('input[aria-label="Zoom"]') as HTMLInputElement;
+    expect(zoom.value).toBe('1');
+  });
+});
+
+describe('invalid, unsupported and oversized files', () => {
+  it('PDF, unknown and oversized files get plain-English errors; same file can be retried', async () => {
+    await render(<ImageTool spec={photoSpec()} variant="photo" />);
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    const pdf = new File([new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d])], 'doc.pdf', { type: 'application/pdf' });
+    await choose(input, pdf);
+    expect(container.textContent).toContain('This file cannot be used');
+    expect(container.textContent).toContain('is a PDF');
+    // Input value was reset, so the same selection fires again.
+    expect(input.value).toBe('');
+    await choose(input, new File(['not an image'], 'x.jpg', { type: 'image/jpeg' }));
+    expect(container.textContent).toContain('could not open your file as an image');
+    const big = jpegFile('big.jpg', 26 * 1024 * 1024);
+    await choose(input, big);
+    expect(container.textContent).toContain('too large');
+    // A valid file afterwards recovers.
+    await choose(input, jpegFile());
+    expect(container.textContent).toContain('After (crop preview)');
+    expect(container.textContent).not.toContain('This file cannot be used');
+  });
+});
+
+describe('crop/resize geometry and encode boundaries', () => {
+  it('output dimensions are exact and aspect is never silently stretched', () => {
+    const plan = computeRenderPlan(800, 1000, {
+      targetWidth: 350, targetHeight: 450, cropAspect: 350 / 450,
+      transform: DEFAULT_TRANSFORM, flattenWhite: false,
+    });
+    expect(plan.outW).toBe(350);
+    expect(plan.outH).toBe(450);
+    expect(plan.cropW / plan.cropH).toBeCloseTo(350 / 450, 10);
+    const zoomed = computeRenderPlan(800, 1000, {
+      targetWidth: 350, targetHeight: 450, cropAspect: 350 / 450,
+      transform: { ...DEFAULT_TRANSFORM, zoom: 2 }, flattenWhite: false,
+    });
+    expect(zoomed.cropW).toBeCloseTo(plan.cropW / 2, 10);
+    expect(zoomed.outW).toBe(350);
+  });
+
+  it('JPEG encode respects byte boundaries and never pads to a minimum', async () => {
+    const encode = async (_type: string, quality = 0.9) =>
+      new Blob([new Uint8Array(Math.round(100_000 * quality))]);
+    const within = await encodeToRangeWith(encode, 'JPEG', 10_000, 50_000);
+    expect(within.withinRange).toBe(true);
+    expect(within.blob.size).toBeLessThanOrEqual(50_000);
+    expect(within.blob.size).toBeGreaterThanOrEqual(10_000);
+    const belowMin = await encodeToRangeWith(encode, 'JPEG', 99_000, null);
+    expect(belowMin.withinRange).toBe(false);
+    expect(belowMin.note).toContain('never padded');
+    // Minimum-only retry at highest quality can reach a reachable minimum.
+    const reached = await encodeToRangeWith(encode, 'JPEG', 95_000, null);
+    expect(reached.withinRange).toBe(true);
+    expect(reached.quality).toBe(0.98);
+  });
+});
+
+
+describe('slider label association (Task 3 follow-up)', () => {
+  it('every slider label htmlFor exactly matches its input id', async () => {
+    await render(<ImageTool spec={photoSpec()} variant="signature" />);
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    await choose(input, jpegFile('sign.jpg'));
+    for (const name of ['Zoom', 'Rotation', 'Move left / right', 'Move up / down', 'Brightness', 'Contrast']) {
+      const slider = container.querySelector(`input[aria-label="${name}"]`) as HTMLInputElement;
+      expect(slider, name).toBeTruthy();
+      expect(slider.id, name).not.toBe('');
+      const label = container.querySelector(`label[for="${slider.id}"]`);
+      expect(label, `${name} label for=${slider.id}`).toBeTruthy();
+      expect(label!.textContent).toContain(name.split(':')[0]);
+    }
+    // No dangling labels anywhere in the tool.
+    for (const label of container.querySelectorAll('label[for]')) {
+      const target = document.getElementById(label.getAttribute('for')!);
+      expect(target, `label for=${label.getAttribute('for')}`).toBeTruthy();
+    }
+  });
+});
+
+describe('preview and export use identical crop geometry', () => {
+  it('preview canvas and prepared output share dimensions and paint operations', async () => {
+    const spec = { ...blankSpec('custom-signature', 'SIGNATURE', 'Signature', 280, 120), minSizeBytes: null, maxSizeBytes: null };
+    await render(<ImageTool spec={spec} variant="signature" />);
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    await choose(input, jpegFile('sign.jpg'));
+    await setInputValue(container.querySelector('input[aria-label="Zoom"]') as HTMLInputElement, '1.5');
+    await setInputValue(container.querySelector('input[aria-label="Rotation"]') as HTMLInputElement, '10');
+    await setInputValue(container.querySelector('input[aria-label="Move left / right"]') as HTMLInputElement, '20');
+    await setInputValue(container.querySelector('input[aria-label="Brightness"]') as HTMLInputElement, '15');
+
+    const preview = container.querySelector('canvas') as HTMLCanvasElement;
+    expect(preview.width).toBe(280);
+    expect(preview.height).toBe(120);
+    // The preview effect renders the crop on a temporary canvas with the
+    // same painter, then copies it to the visible preview canvas. The
+    // most recent temporary canvas is the final preview render.
+    const canvases = (globalThis as { __canvases?: Array<HTMLCanvasElement & { __ops?: unknown[][] }> }).__canvases!;
+    const previewRender = [...canvases].reverse().find((c) => c !== preview && (c.__ops?.length ?? 0) >= 8)!;
+    expect(previewRender.width).toBe(280);
+    expect(previewRender.height).toBe(120);
+    const lastPreviewPaint = previewRender.__ops!.slice(-8);
+
+    (globalThis as { __exports?: unknown[] }).__exports = [];
+    await act(async () => { button('Prepare file')!.click(); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+    const exports_ = (globalThis as { __exports?: Array<{ width: number; height: number; ops: unknown[][] }> }).__exports!;
+    expect(exports_.length).toBeGreaterThan(0);
+    const exported = exports_[exports_.length - 1];
+    expect(exported.width).toBe(preview.width);
+    expect(exported.height).toBe(preview.height);
+    expect(exported.ops).toEqual(lastPreviewPaint);
+    expect(button('Download')).toBeTruthy();
+  });
+});

@@ -686,8 +686,8 @@ function RequirementsAndSourcesEditor({
                 <option value="PDF">PDF</option>
               </select>
             </div>
-            <TextField label="Minimum size (bytes)" value={reqForm.minSizeBytes} onChange={(v) => setReqForm({ ...reqForm, minSizeBytes: v })} numeric hint={reqForm.minSizeBytes ? `= ${formatBytes(numOrNull(reqForm.minSizeBytes))}` : 'Exact bytes, e.g. 10240 for 10 KB.'} />
-            <TextField label="Maximum size (bytes)" value={reqForm.maxSizeBytes} onChange={(v) => setReqForm({ ...reqForm, maxSizeBytes: v })} numeric hint={reqForm.maxSizeBytes ? `= ${formatBytes(numOrNull(reqForm.maxSizeBytes))}` : 'Exact bytes, e.g. 51200 for 50 KB.'} />
+            <TextField label="Minimum size (bytes)" value={reqForm.minSizeBytes} onChange={(v) => setReqForm({ ...reqForm, minSizeBytes: v })} numeric hint={reqForm.minSizeBytes ? `= ${formatBytes(numOrNull(reqForm.minSizeBytes))}` : 'Exact bytes, e.g. 10000 for 10 KB (1 KB = 1,000 bytes).'} />
+            <TextField label="Maximum size (bytes)" value={reqForm.maxSizeBytes} onChange={(v) => setReqForm({ ...reqForm, maxSizeBytes: v })} numeric hint={reqForm.maxSizeBytes ? `= ${formatBytes(numOrNull(reqForm.maxSizeBytes))}` : 'Exact bytes, e.g. 50000 for 50 KB (1 KB = 1,000 bytes).'} />
             <TextField label="Display order" value={reqForm.displayOrder} onChange={(v) => setReqForm({ ...reqForm, displayOrder: v })} numeric />
             <TextField label="Exact width (px)" value={reqForm.widthPx} onChange={(v) => setReqForm({ ...reqForm, widthPx: v })} numeric />
             <TextField label="Exact height (px)" value={reqForm.heightPx} onChange={(v) => setReqForm({ ...reqForm, heightPx: v })} numeric />

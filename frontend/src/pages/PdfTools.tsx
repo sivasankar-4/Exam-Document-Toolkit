@@ -81,7 +81,7 @@ export default function PdfTools() {
         ? {
             key: 'pdf-inspect', documentTypeCode: 'CERTIFICATE', documentTypeName: 'PDF document',
             mandatory: true, acceptedInputFormats: ['PDF'], outputFormat: 'PDF',
-            minSizeBytes: null, maxSizeBytes: Number(maxKb) * 1024,
+            minSizeBytes: null, maxSizeBytes: Number(maxKb) * 1000,
             widthPx: null, heightPx: null, minWidthPx: null, maxWidthPx: null,
             minHeightPx: null, maxHeightPx: null, aspectRatio: null, backgroundRule: null,
             additionalInstructions: null, sourceReference: 'Entered by you', needsReview: false,
