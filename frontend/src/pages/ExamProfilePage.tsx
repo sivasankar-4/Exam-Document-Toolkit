@@ -6,7 +6,7 @@ import {
 } from '../modelB/draftProfile';
 import type { ExamProfileEntry } from '../modelB/profiles';
 import {
-  buildEligibleZip, confirmationKey, evaluateChecklist, publicFileName, validateDocument,
+  buildEligibleZip, confirmationKey, downloadMimeFor, evaluateChecklist, publicFileName, validateDocument,
   technicalUnverifiedAspects,
   type CheckOutcome, type MachineResults, type RuleResult,
 } from '../modelB/policy';
@@ -550,18 +550,16 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
     });
   }
 
-  function downloadOne(rule: DocumentRule) {
+  async function downloadOne(rule: DocumentRule) {
     const file = files[rule.documentKey];
     if (!file) return;
     // Meaningful name (owner, 2026-12-08): "{exam-slug}-{document-key}.{ext}".
-    const mime = validations[rule.documentKey]?.mime ?? (file.type || null);
+    // The extension comes from the detected format, never the original
+    // filename: JPEG bytes named scan.pdf download as .jpg. Bytes are
+    // handed over unchanged; unknown formats get no invented extension.
+    const mime = await downloadMimeFor(file, validations[rule.documentKey]?.mime);
     const named = mime ? publicFileName(entry.slug, rule.documentKey, mime) : null;
-    if (named) {
-      downloadBlob(file, named);
-      return;
-    }
-    const extension = /\.([a-z0-9]{1,8})$/i.exec(file.name)?.[0] ?? '';
-    downloadBlob(file, `${entry.slug}-${rule.documentKey}${extension.toLowerCase()}`);
+    downloadBlob(file, named ?? `${entry.slug}-${rule.documentKey}`);
   }
 
   function answerQuestion(key: string, value: string) {
@@ -727,7 +725,7 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
                     })}
                     {file && (
                       <p className="flex flex-wrap gap-2">
-                        <button type="button" className="btn-secondary" onClick={() => downloadOne(rule)}>
+                        <button type="button" className="btn-secondary" onClick={() => void downloadOne(rule)}>
                           Download {rule.label}
                         </button>
                         <button type="button" className="btn-ghost" onClick={() => removeFile(rule)}>

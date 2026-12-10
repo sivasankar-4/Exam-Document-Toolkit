@@ -6,6 +6,7 @@ import {
 } from '../modelB/api';
 import {
   confirmationKey, downloadReadyZip, evaluateChecklist, OTHER_CONDITION_ANSWER, validateDocument,
+  downloadMimeFor,
 } from '../modelB/policy';
 import { isJeeSessionOne, jeeConditionPrompts, jeeFormatFeedback, jeePortalProgressKey, JEE_NOT_SURE } from '../modelB/jeeSessionOne';
 import { downloadBlob } from '../processing/image';
@@ -395,7 +396,7 @@ export function PinnedChecklist({ session }: { session: ApplicantSession }) {
         {jeePreparationOnly && !portal && !notApplicable && !unanswered &&
           <p>{jeeFormatFeedback(rule, file, session.validations[rule.documentKey])}</p>}
         {!portal && file && <div><p className="text-sm">Kept in this tab: {file.name}</p>
-          <button type="button" className="btn-secondary" onClick={() => ordinaryDownload(file, rule.documentKey)}>Download ordinary copy of {rule.label}</button></div>}
+          <button type="button" className="btn-secondary" onClick={() => void ordinaryDownload(file, rule.documentKey)}>Download ordinary copy of {rule.label}</button></div>}
         <p className="font-semibold">{OUTCOME[row?.status ?? 'CHECK_OFFICIAL_INSTRUCTIONS']}</p>
         {row?.mandatoryReady && row.status !== 'PASS' && row.status !== 'CONFIRMED' &&
           <p className="text-sm">Mandatory checks are met. The outstanding preferred checks still need attention.</p>}
@@ -421,7 +422,7 @@ export function PinnedChecklist({ session }: { session: ApplicantSession }) {
       </article>;
     })}
     {removed.length > 0 && <aside className="card"><h3 className="type-h4">Files kept from your previous checklist</h3>
-      {removed.map(([key, file]) => <p key={key}><button type="button" className="btn-secondary" onClick={() => ordinaryDownload(file, key)}>Download ordinary copy of {file.name}</button></p>)}
+      {removed.map(([key, file]) => <p key={key}><button type="button" className="btn-secondary" onClick={() => void ordinaryDownload(file, key)}>Download ordinary copy of {file.name}</button></p>)}
     </aside>}
     {profile.sources.length > 0 && <section className="card"><h3 className="type-h4">Official source references</h3>
       <ul>{profile.sources.map((source) => <li key={source.key}>
@@ -444,10 +445,12 @@ export function PinnedChecklist({ session }: { session: ApplicantSession }) {
   </div>;
 }
 
-function ordinaryDownload(file: File, key: string) {
+async function ordinaryDownload(file: File, key: string) {
   const base = key.replace(/[^a-z0-9-]/gi, '-').slice(0, 70) || 'file';
-  const extension = /\.([a-z0-9]{1,8})$/i.exec(file.name)?.[0] ?? '';
-  downloadBlob(file, `ordinary-${base}${extension.toLowerCase()}`);
+  // Extension from the detected format, never the original filename.
+  const mime = await downloadMimeFor(file);
+  const ext = mime === 'image/jpeg' ? '.jpg' : mime === 'image/png' ? '.png' : mime === 'application/pdf' ? '.pdf' : '';
+  downloadBlob(file, `ordinary-${base}${ext}`);
 }
 function safePublicUrl(value: string) {
   try {

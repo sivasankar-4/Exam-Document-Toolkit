@@ -1309,3 +1309,46 @@ Limitations: jsdom stubs image decoding; real browser decoding and
 actual ZIP file contents remain manual-verification items. Unanswered
 conditional items remaining in the denominator is the existing
 transparent behaviour, retained deliberately.
+
+### Phase 2 Prompt 6 — individual & ZIP downloads (2026-12-10)
+
+Audited individual downloads, ZIP assembly, filenames, readiness
+consistency (Prompt 5 logic reused, no parallel calculation), and
+object-URL cleanup. Confirmed already correct: individual downloads
+hand over the exact uploaded bytes under "{exam-slug}-{document-key}"
+names from the detected format; ZIP contains exactly the
+readiness-eligible files (blocked/unconfirmed excluded, confirmed
+technically-unverified included, preferred guidance never blocks),
+with safe unique deterministic entry names, duplicate/unsafe-entry
+rejection, per-file and total size caps, empty-ZIP prevention, and
+predictable "{exam}-documents.zip" filenames; confirmations clear on
+replace/remove; processing stays local, object URLs are revoked after
+download handoff.
+
+Finding fixed (low severity): when the detected format was unknown,
+the individual-download fallback carried any extension from the
+original filename onto the file (e.g. "jee-main-photo.exe").
+Correction (same day, owner review): the extension is now derived
+from the validated/detected MIME type via `downloadMimeFor`, which
+detects the format from the file's actual bytes when no validated
+result exists — the original filename and browser-supplied type are
+never trusted, so JPEG bytes named scan.pdf download as .jpg and PDF
+bytes named photo.jpg download as .pdf, bytes unchanged, and unknown
+formats get no invented extension. Applied on the exam page and the
+legacy applicant journey's ordinary downloads; ZIP behaviour
+unchanged.
+
+Verified: 344/344 tests across 32 files (8 new: policy-level ZIP
+contents/extracted bytes identical to uploads, empty/duplicate/unsafe
+ZIP rejection, unconfirmed-unverified excluded vs confirmed included;
+page-level individual download exact bytes + safe name + object-URL
+revocation, mislabelled-extension correction (JPEG-as-.pdf and
+PDF-as-.jpg, bytes unchanged, unknown format gets no extension),
+exam-page ZIP containing only the
+ready document with the unconfirmed one excluded), `tsc --noEmit`
+clean, production build passed, `git diff --check` clean.
+
+Limitations: downloads are captured at the anchor/object-URL boundary
+in jsdom and ZIP extraction is verified with JSZip in-process; a real
+browser download and extraction with an OS archive tool remain manual
+verification items.

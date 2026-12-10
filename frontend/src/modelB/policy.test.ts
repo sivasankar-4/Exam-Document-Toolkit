@@ -332,3 +332,50 @@ describe('OPTIONAL ZIP eligibility (Prompt 5 correction)', () => {
     expect(p.computed.eligibleFiles).toHaveLength(1);
   });
 });
+
+describe('ZIP contents and integrity (Prompt 6)', () => {
+  it('ZIP contains exactly the eligible files with safe names and identical bytes', async () => {
+    const r = rule({ checks: [
+      check({ checkKey: 'format', field: 'FORMAT', value: ['image/jpeg'], sourceValueText: 'JPEG' }),
+      check({ checkKey: 'size', value: { unit: 'B', min: 1, minInclusive: true }, sourceValueText: 'size' }),
+    ] });
+    const p = await prepared(r);
+    const zipBlob = await buildEligibleZip(p.computed.eligibleFiles, 'jee-main');
+    const zip = await JSZip.loadAsync(await zipBlob.arrayBuffer());
+    expect(Object.keys(zip.files)).toEqual(['jee-main-photo.jpg']);
+    const extracted = await zip.file('jee-main-photo.jpg')!.async('uint8array');
+    expect([...extracted]).toEqual([255, 216, 255, 224]);
+  });
+
+  it('empty ZIP is prevented and duplicate or unsafe entries are rejected', async () => {
+    await expect(buildEligibleZip([], 'jee-main')).rejects.toThrow('No ready files');
+    const entry = { documentKey: 'photo', file: photo, mime: 'image/jpeg' };
+    await expect(buildEligibleZip([entry, entry], 'jee-main')).rejects.toThrow('Duplicate');
+    await expect(buildEligibleZip([{ ...entry, documentKey: '../evil' }], 'jee-main'))
+      .rejects.toThrow('Unsafe');
+    await expect(buildEligibleZip([{ ...entry, mime: 'application/x-msdownload' }], 'jee-main'))
+      .rejects.toThrow('Unsafe');
+    await expect(buildEligibleZip([entry], 'Bad Slug!')).rejects.toThrow('Unsafe');
+  });
+
+  it('blocked and unconfirmed files are excluded; confirmed unverified files are included', async () => {
+    // Technically unverified rule: no format/size machine checks, only a
+    // mandatory applicant confirmation (Prompt 2 policy).
+    const unverified = rule({
+      documentKey: 'certificate',
+      checks: [check({ checkKey: 'review', field: 'TEXT', kind: 'APPLICANT_CONFIRMATION',
+        value: 'Confirm checked.', sourceValueText: 'review' })],
+    });
+    withDecoder();
+    const result = await validateDocument(unverified, photo);
+    const unconfirmed = evaluateChecklist([unverified], {}, { certificate: photo },
+      { certificate: result }, {});
+    expect(unconfirmed.eligibleFiles).toHaveLength(0);
+    const confirmed = evaluateChecklist([unverified], {}, { certificate: photo },
+      { certificate: result }, { [confirmationKey('certificate', 'review')]: true });
+    expect(confirmed.eligibleFiles).toHaveLength(1);
+    const zip = await JSZip.loadAsync(
+      await (await buildEligibleZip(confirmed.eligibleFiles, 'upsc-cds')).arrayBuffer());
+    expect(Object.keys(zip.files)).toEqual(['upsc-cds-certificate.jpg']);
+  });
+});

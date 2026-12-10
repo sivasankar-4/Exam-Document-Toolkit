@@ -355,6 +355,23 @@ export async function buildReadyZip(readiness: Readiness): Promise<Blob> {
  * "jee-main-photo.jpg". Returns null when the slug, key or detected
  * format is not safe to put in a file name.
  */
+/**
+ * MIME type for naming an individual download, derived from the file's
+ * actual bytes (or an already-validated detected MIME) — never from the
+ * original filename or the browser-supplied type, both of which can
+ * mislabel the content (JPEG bytes named scan.pdf). Unknown formats
+ * return null so no extension is invented.
+ */
+export async function downloadMimeFor(file: Blob, knownMime?: string | null): Promise<string | null> {
+  if (knownMime && EXT.has(knownMime)) return knownMime;
+  try {
+    const format = detectFormat(new Uint8Array(await file.slice(0, 8).arrayBuffer()));
+    return MIME.get(format) ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export function publicFileName(examSlug: string, documentKey: string, mime: string): string | null {
   const ext = EXT.get(mime);
   if (!SAFE_KEY.test(examSlug) || examSlug.length > 80 || !SAFE_KEY.test(documentKey)
