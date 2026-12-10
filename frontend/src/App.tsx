@@ -8,7 +8,7 @@ import { browserScrollEnvironment, createScrollManager } from './scrollManager';
 import { About, Contact, HowItWorks, Privacy, Terms } from './pages/StaticPages';
 import ThankYouPage from './pages/ThankYouPage';
 import NeetPage from './pages/NeetPage';
-import { EXAM_PROFILE_ENTRIES } from './modelB/profiles';
+import { EXAM_PROFILE_META } from './modelB/profileMeta';
 
 // Route-level code splitting: the heavy pages — the dashboard (jszip), the
 // PDF toolkit and the validation path (pdf-lib) and the admin platform —
@@ -246,14 +246,14 @@ export function AppRoutes() {
             historic /requirements and /prepare URLs render the same page.
             These exact routes win over the gated dynamic route below; remove
             an entry when a Model B profile for its scope is activated. */}
-        {EXAM_PROFILE_ENTRIES.map((entry) => (
-          <Route key={entry.slug} path={`/exams/${entry.slug}`} element={<ExamProfilePage entry={entry} />} />
+        {EXAM_PROFILE_META.map((entry) => (
+          <Route key={entry.slug} path={`/exams/${entry.slug}`} element={<ExamProfilePage slug={entry.slug} />} />
         ))}
-        {EXAM_PROFILE_ENTRIES.map((entry) => (
-          <Route key={`${entry.slug}-requirements`} path={`/exams/${entry.slug}/requirements`} element={<ExamProfilePage entry={entry} />} />
+        {EXAM_PROFILE_META.map((entry) => (
+          <Route key={`${entry.slug}-requirements`} path={`/exams/${entry.slug}/requirements`} element={<ExamProfilePage slug={entry.slug} />} />
         ))}
-        {EXAM_PROFILE_ENTRIES.map((entry) => (
-          <Route key={`${entry.slug}-prepare`} path={`/exams/${entry.slug}/prepare`} element={<ExamProfilePage entry={entry} />} />
+        {EXAM_PROFILE_META.map((entry) => (
+          <Route key={`${entry.slug}-prepare`} path={`/exams/${entry.slug}/prepare`} element={<ExamProfilePage slug={entry.slug} />} />
         ))}
         {applicantJourneyEnabled() && <Route path="/exams/:examSlug/requirements" element={<ApplicantRequirements />} />}
         <Route path="/exams/legacy" element={<Navigate to="/exams" replace />} />
@@ -313,7 +313,7 @@ export function titleForPath(pathname: string): string {
   // share it (Phase 2, D5).
   const profileMatch = pathname.match(/^\/exams\/([\w-]+)(?:\/(?:requirements|prepare))?\/?$/);
   if (profileMatch) {
-    const entry = EXAM_PROFILE_ENTRIES.find((candidate) => candidate.slug === profileMatch[1]);
+    const entry = EXAM_PROFILE_META.find((candidate) => candidate.slug === profileMatch[1]);
     if (entry) {
       return `${entry.examName} Documents — Requirements & Preparation — Exam Document Toolkit`;
     }

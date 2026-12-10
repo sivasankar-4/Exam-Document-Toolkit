@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router-dom';
-import { EXAM_PROFILE_ENTRIES } from '../modelB/profiles';
+import { EXAM_PROFILE_META } from '../modelB/profileMeta';
 import {
   BankingIcon,
   JeeIcon,
@@ -128,7 +128,7 @@ export const PENDING_CATEGORY_EXAMS: Readonly<Record<string, ReadonlyArray<{ lab
 export function categoryHasChecklists(slug: string): boolean {
   if (slug in DIRECT_CATEGORY_PAGES) return true;
   if ((PENDING_CATEGORY_EXAMS[slug] ?? []).length > 0) return true;
-  return EXAM_PROFILE_ENTRIES.some((entry) => entry.categoryPath === examCategoryPath(slug));
+  return EXAM_PROFILE_META.some((entry) => entry.categoryPath === examCategoryPath(slug));
 }
 
 // This directory never fetches notification-backed data or claims an exam is supported.
@@ -138,7 +138,7 @@ export default function ExamDirectory() {
   // Exams with a researched requirement profile in this category, from the
   // registry (modelB/profiles.ts) — never hardcoded per category.
   const categoryEntries = category
-    ? EXAM_PROFILE_ENTRIES.filter((entry) => entry.categoryPath === examCategoryPath(category.slug))
+    ? EXAM_PROFILE_META.filter((entry) => entry.categoryPath === examCategoryPath(category.slug))
     : [];
   const pendingEntries = category ? PENDING_CATEGORY_EXAMS[category.slug] ?? [] : [];
 

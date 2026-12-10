@@ -1752,3 +1752,28 @@ Audit review corrections (evidence, 2026-12-11):
   exist. Touch targets: .btn-primary/.btn-secondary/.btn-ghost/
   .input/.chip all min-h-[44px] in index.css:110-160 (verified in
   source, attribution not assumed).
+### Phase 4 Prompt 2 — bundle optimization (2026-12-11)
+
+M1: new modelB/profileMeta.ts (slug/scopeLabel/examName/
+categoryPath/sourceDescription for 19 exams, sync test vs full
+profiles). App.tsx routes/titles and ExamDirectory use metadata;
+ExamProfilePage takes slug and dynamic-imports profiles.ts only
+when an exam opens (loading + failure states; entry prop kept for
+tests). Measured: main chunk 616.84 kB/126.11 gzip ->
+295.87 kB/92.52 gzip (-52% raw, -27% gzip). profiles chunk
+321.00 kB/33.41 gzip now loads only on exam pages (all 19 profiles
+together; per-exam splitting remains a future opportunity).
+M2: pdf-lib already dynamic in validation/validate.ts:445 and
+static only in lazy PdfTools route; es chunk (438.16/181.20 gzip)
+not in initial HTML and not needed for ordinary exam browsing —
+no change made, per evidence.
+No LCP/INP/CLS claims without browser measurement.
+Corrections: metadata labels verified literal '&' (no HTML
+entities; guard test added). Unknown slug now shows not-found
+state instead of indefinite loading; import failure shows same
+clear message. Loading behaviour from build output only (browser
+Network unverified): index.html loads main chunk only; exam page
+adds ExamProfilePage + profiles chunks (all 19 profiles together,
+321.00 kB/33.41 gzip); pdf-lib es chunk is dynamic-imported on PDF
+validation and static in lazy PdfTools — not in initial HTML.
+Import-rejection regression test added (controlled vi.doMock).

@@ -307,7 +307,33 @@ function NavigationBlocker({ dirty }: { dirty: boolean }) {
   return null;
 }
 
-export default function ExamProfilePage({ entry, store = draftStore() }: { entry: ExamProfileEntry; store?: DraftStore }) {
+export default function ExamProfilePage(props: { entry?: ExamProfileEntry; slug?: string; store?: DraftStore }) {
+  const [loaded, setLoaded] = useState<ExamProfileEntry | null>(props.entry ?? null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  useEffect(() => {
+    if (props.entry || !props.slug) return;
+    let cancelled = false;
+    import('../modelB/profiles')
+      .then((m) => {
+        if (cancelled) return;
+        const found = m.profileEntryForSlug(props.slug!);
+        if (found) setLoaded(found);
+        else setLoadFailed(true);
+      })
+      .catch(() => { if (!cancelled) setLoadFailed(true); });
+    return () => { cancelled = true; };
+  }, [props.entry, props.slug]);
+  if (!loaded) {
+    return (
+      <section className="space-y-4">
+        <p role="status">{loadFailed ? 'This exam page could not be found or loaded. Check the link, or refresh to try again.' : 'Loading exam requirements…'}</p>
+      </section>
+    );
+  }
+  return <ExamProfilePageInner entry={loaded} store={props.store} />;
+}
+
+function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProfileEntry; store?: DraftStore }) {
   const navigate = useNavigate();
   const profile = entry.profile;
   const [answers, setAnswers] = useState<Answers>({});
