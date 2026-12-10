@@ -283,3 +283,52 @@ describe('Model B readiness', () => {
     expect(handoff).toHaveBeenCalledWith(expect.any(Blob), 'exam-documents.zip');
   });
 });
+
+
+describe('OPTIONAL ZIP eligibility (Prompt 5 correction)', () => {
+  // No current exam profile contains OPTIONAL rules; synthetic rules only.
+  const optionalRule = (mandatoryMax: number) => rule({
+    requiredness: 'OPTIONAL',
+    checks: [
+      check({ checkKey: 'format', field: 'FORMAT', value: ['image/jpeg'], sourceValueText: 'JPEG' }),
+      check({ checkKey: 'size', value: { unit: 'B', min: 1, minInclusive: true, max: mandatoryMax, maxInclusive: true }, sourceValueText: 'size' }),
+      check({ checkKey: 'width', field: 'WIDTH_PX', enforcement: 'PREFERRED',
+        value: { unit: 'px', min: 200, minInclusive: true, max: 200, maxInclusive: true }, sourceValueText: '200 pixels (preferred)' }),
+    ],
+  });
+
+  it('mandatory pass + preferred failure remains ZIP-eligible, not a blocker', async () => {
+    // Stub decoder reports 100px wide; preferred width is 200px.
+    const p = await prepared(optionalRule(1000));
+    expect(p.result.checks.width).toBe('NEEDS_CHANGES');
+    expect(p.computed.rows[0].mandatoryReady).toBe(true);
+    expect(p.computed.rows[0].preferredWarning).toBe(true);
+    expect(p.computed.eligibleFiles).toHaveLength(1);
+    expect(p.computed.ready).toBe(true);
+  });
+
+  it('mandatory failure is not ZIP-eligible', async () => {
+    const p = await prepared(optionalRule(2)); // photo blob is 4 bytes
+    expect(p.result.checks.size).toBe('NEEDS_CHANGES');
+    expect(p.computed.rows[0].mandatoryReady).toBe(false);
+    expect(p.computed.eligibleFiles).toHaveLength(0);
+  });
+
+  it('preferred AWAITING_CONFIRMATION warns but does not block readiness', async () => {
+    const r = rule({
+      checks: [
+        check({ checkKey: 'format', field: 'FORMAT', value: ['image/jpeg'], sourceValueText: 'JPEG' }),
+        check({ checkKey: 'size', value: { unit: 'B', min: 1, minInclusive: true }, sourceValueText: 'size' }),
+        check({ checkKey: 'preferred-review', field: 'TEXT', kind: 'APPLICANT_CONFIRMATION',
+          enforcement: 'PREFERRED', value: 'Confirm the preferred guidance.', sourceValueText: 'Preferred guidance' }),
+      ],
+    });
+    const p = await prepared(r);
+    expect(p.computed.rows[0].checks.find((c) => c.checkKey === 'preferred-review')?.outcome)
+      .toBe('AWAITING_CONFIRMATION');
+    expect(p.computed.rows[0].mandatoryReady).toBe(true);
+    expect(p.computed.rows[0].preferredWarning).toBe(true);
+    expect(p.computed.rows[0].preferredConfirmationOutstanding).toBe(true);
+    expect(p.computed.eligibleFiles).toHaveLength(1);
+  });
+});

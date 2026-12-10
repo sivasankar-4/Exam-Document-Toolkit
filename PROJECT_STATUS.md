@@ -1249,3 +1249,63 @@ real browser decoding, EXIF orientation, actual PDF parsing of real
 certificates, drag-and-drop (not offered on exam cards), and object-URL
 lifecycle in a real browser remain manual-verification items. Exam
 cards create no object URLs; downloads revoke theirs after handoff.
+
+### Phase 2 Prompt 5 — readiness calculation (2026-12-10)
+
+Traced readiness from validation + conditional answers through
+`evaluateChecklist` to the displayed progress count, card status text
+and ZIP button, across all 19 profiles. Model confirmed: required
+ready/blocked, conditional unanswered (stays in the denominator with
+"Answer the question first" on its card — transparent, never silently
+counted ready), not-applicable (excluded from the denominator),
+technically unverified + applicant-confirmed (ready, labelled as not
+verified), preferred guidance (never blocks). No OPTIONAL-requiredness
+rules exist in the 19 profiles; "preferred" exists at check level
+(banking dimensions). Partial-download behaviour unchanged; readiness
+wording never implies official eligibility or acceptance (the
+not-a-guarantee disclosure stays on every exam page).
+
+Inconsistencies found and fixed:
+
+- **Card/count/ZIP disagreement on preferred failures:** a banking
+  document whose mandatory checks passed but whose preferred dimensions
+  differed counted as ready and enabled the ZIP, yet its card read
+  "Needs changes". `RuleResult` now carries `preferredWarning`, and a
+  ready card reads "Ready — a preferred size differs. Open Details to
+  see the guidance." The same applied to preferred checks that could
+  not be checked, which previously fell through to "We could not check
+  this file" on a ready document.
+- **Optional-document ZIP gating:** ZIP eligibility for OPTIONAL rules
+  required every check (including preferred) to pass, contradicting
+  "preferred never blocks". It now gates on mandatory checks only. No
+  current profile has OPTIONAL rules, so this is a latent-consistency
+  fix with no visible change today.
+
+Verified: 336/336 tests across 31 files (8 new in
+`frontend/src/pages/ExamProfilePage.readiness.test.tsx`, asserting
+displayed counts/status/ZIP state: all-19 initial denominator equals
+rule count with zero ready and ZIP disabled; no-conditional profile
+(SBI PO); preferred failure ready-with-warning + count + ZIP; mandatory
+failure blocks card, count and ZIP together; unverified-confirmed
+ready only after confirmation and un-readies immediately when cleared;
+replacement with a failing file and removal both drop readiness
+immediately; not-a-guarantee disclosure present), `tsc --noEmit`
+clean, production build passed, `git diff --check` clean.
+
+Focused corrections (same day): synthetic OPTIONAL-rule policy tests
+cover the ZIP-gating branch no catalogue profile exercises (mandatory
+pass + preferred failure stays ZIP-eligible and is not a blocker;
+mandatory failure is not eligible). Preferred AWAITING_CONFIRMATION is
+unreachable in the current catalogue — all 48 preferred checks are
+banking WIDTH_PX/HEIGHT_PX machine guidance — but reachable in the
+model via a preferred applicant-confirmation check; `preferredWarning`
+now includes that outcome, with `preferredConfirmationOutstanding`
+driving the specific card text "Ready — preferred guidance needs
+confirmation. Open Details." instead of silently plain "Ready", covered
+by synthetic policy and displayed-card tests. No OPTIONAL or preferred-
+confirmation rules were added to the catalogue.
+
+Limitations: jsdom stubs image decoding; real browser decoding and
+actual ZIP file contents remain manual-verification items. Unanswered
+conditional items remaining in the denominator is the existing
+transparent behaviour, retained deliberately.

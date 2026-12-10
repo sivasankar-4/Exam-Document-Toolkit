@@ -25,6 +25,15 @@ export interface RuleResult {
    * 2026-12-10), but it must never be described as technically validated.
    */
   technicalUnverified: boolean;
+  /**
+   * True when a preferred check failed or could not be checked. Preferred
+   * guidance never blocks readiness or ZIP eligibility; this flag lets the
+   * UI show "Ready" with a warning instead of a misleading failure.
+   */
+  preferredWarning: boolean;
+  /** True when the preferred warning is an outstanding applicant
+   *  confirmation, so the card can say so specifically. */
+  preferredConfirmationOutstanding: boolean;
   checks: {checkKey: string; outcome: CheckOutcome}[];
 }
 
@@ -286,10 +295,15 @@ export function evaluateChecklist(
     else if (preferred.some(c => c.outcome === 'AWAITING_CONFIRMATION')) status = 'AWAITING_CONFIRMATION';
     else if (checks.some(c => c.outcome === 'CONFIRMED')) status = 'CONFIRMED';
     else status = 'PASS';
-    rows.push({ documentKey, applicability, status, mandatoryReady, technicalUnverified, checks });
+    const preferredWarning = preferred.some(c => c.outcome === 'NEEDS_CHANGES' || c.outcome === 'CHECK_OFFICIAL_INSTRUCTIONS' || c.outcome === 'AWAITING_CONFIRMATION');
+    const preferredConfirmationOutstanding = preferred.some(c => c.outcome === 'AWAITING_CONFIRMATION');
+    rows.push({ documentKey, applicability, status, mandatoryReady, technicalUnverified, preferredWarning, preferredConfirmationOutstanding, checks });
     if (applicability === 'UNANSWERED' || (applicability === 'REQUIRED' && !mandatoryReady)) blocker = true;
+    // Preferred guidance never blocks ZIP eligibility, including for
+    // optional documents; only mandatory checks gate it.
     const optionalChecksPassed = applicability !== 'OPTIONAL'
-      || checks.every((check, index) => rule.checks[index].kind === 'UNRESOLVED' || satisfied(check));
+      || checks.every((check, index) => rule.checks[index].kind === 'UNRESOLVED'
+        || rule.checks[index].enforcement !== 'MANDATORY' || satisfied(check));
     if (mandatoryReady && optionalChecksPassed && file && validation?.mime && EXT.has(validation.mime)) {
       eligibleFiles.push({ documentKey, file, mime: validation.mime });
     }

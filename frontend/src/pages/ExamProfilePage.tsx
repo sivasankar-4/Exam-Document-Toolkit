@@ -135,10 +135,16 @@ function statusText(entry: ExamProfileEntry, rule: DocumentRule, row: RuleResult
   if (rule.fulfillment === 'OFFICIAL_PORTAL') return `Complete this step on the official ${entry.authorityName} portal.`;
   if (!file) return emptyStateText(rule);
   if (validating) return 'Checking your file…';
-  if (row?.status === 'NEEDS_CHANGES') return 'Needs changes — open Details to see what to fix.';
-  if (row?.mandatoryReady && row.technicalUnverified) {
-    return 'Ready — technical compliance not verified by this toolkit.';
+  // A ready document stays "Ready" even when preferred guidance differs:
+  // preferred checks never block readiness or the ZIP, so the card must
+  // agree with the progress count and the download button.
+  if (row?.mandatoryReady) {
+    if (row.technicalUnverified) return 'Ready — technical compliance not verified by this toolkit.';
+    if (row.preferredConfirmationOutstanding) return 'Ready — preferred guidance needs confirmation. Open Details.';
+    if (row.preferredWarning) return 'Ready — a preferred size differs. Open Details to see the guidance.';
+    return 'Ready.';
   }
+  if (row?.status === 'NEEDS_CHANGES') return 'Needs changes — open Details to see what to fix.';
   if (row?.status === 'PASS' || row?.status === 'CONFIRMED') return 'Ready.';
   if (row?.status === 'AWAITING_CONFIRMATION') {
     return 'Checks passed. Tick the confirmation below to finish.';
