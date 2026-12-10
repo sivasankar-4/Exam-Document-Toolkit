@@ -42,7 +42,7 @@ describe('Privacy page', () => {
     expect(privacyHtml).toContain('External sites you choose to visit may use their own cookies.');
     expect(privacyHtml).toContain('Public requests can include the exam search text or exam IDs');
     expect(privacyHtml).toContain('Share options send a pre-written message and the toolkit link');
-    expect(privacyHtml).toContain("Admin sign-in details are kept in this browser tab's session storage");
+    expect(privacyHtml).toContain("Admin sign-in details are kept in this browser tab&#x27;s session storage");
     expect(privacyHtml).toContain('sent to the configured server with admin requests');
     expect(privacyHtml).toContain('sends an official notification PDF to the configured server');
     expect(privacyHtml).toContain('stores extracted details and evidence, not the original PDF');

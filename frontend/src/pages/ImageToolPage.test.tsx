@@ -23,7 +23,7 @@ describe('Photo Maker default dimensions', () => {
     }
     expect(html).toContain('for="file-custom-photo"');
     expect(html).toContain('id="file-custom-photo"');
-    expect(html).toContain('>Choose photo</label>');
+    expect(html).toContain('>Choose image</label>');
     expect(html).toContain('value="350"');
     expect(html).toContain('value="450"');
   });

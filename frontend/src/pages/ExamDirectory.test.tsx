@@ -19,7 +19,7 @@ describe('homepage hero (owner fixes 2026-12-07)', () => {
 
   it('uses everyday wording without hiding important check limits', () => {
     const home = renderToStaticMarkup(<StaticRouter location="/"><Home /></StaticRouter>);
-    expect(home).toContain('check everything before you apply');
+    expect(home).toContain('check them before you apply');
     expect(home).toContain('Set your photo’s width, height and file size');
     expect(home).toContain('A pass means your file meets the checks we can make');
     expect(home).toContain('It does not guarantee acceptance.');
