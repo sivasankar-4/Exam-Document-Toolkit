@@ -1397,3 +1397,266 @@ Limitations: structural/jsdom checks only. Real-device layout,
 screen-reader announcements, keyboard-only completion in a real
 browser, and zoom/reflow behaviour remain manual verification items
 and are not claimed as verified.
+
+
+### Phase 3 Prompt 1 — IndexedDB transaction reliability (2026-12-11)
+
+Root cause of the false-success bug: draft writes resolved on
+individual request success, not transaction commit. A request can
+succeed and the transaction still abort (quota, commit failure), so
+the page could report "Draft saved on this device." for a write that
+never committed, and the connection closed before commit was known.
+
+Fix in `frontend/src/drafts/drafts.ts`: `withStore` now settles with
+the transaction — resolves on `tx.oncomplete`, rejects on
+`tx.onerror`/`tx.onabort` with the actual `tx.error` propagated
+(QuotaExceededError stays identifiable by name). Reads still return
+their request result but reject on transaction failure instead of
+silently returning. The database connection closes only after the
+transaction settles. `createIndexedDbDraftStore` accepts an injectable
+`openDb` (default unchanged) so tests can drive events
+deterministically; the DraftStore interface is unchanged.
+
+Review correction (same day): the request is now created
+synchronously in the same task as the transaction, with no await
+between transaction creation and request scheduling, so the
+transaction cannot go inactive before the request is scheduled. The
+result is captured from the request success event; the operation
+still settles only on transaction completion; a request failure is
+captured and rejects with the original request error once the
+transaction settles, so the connection never closes mid-transaction.
+`tx.onerror` likewise only captures: a request error bubbles through
+the transaction before the abort event, so settling on `tx.onerror`
+would close the connection early; only `oncomplete`/`onabort` settle.
+
+Regression tests (8 new in `drafts.test.ts`, fake IndexedDB with
+explicit event ordering): resolve only after commit (event order
+asserted, close last); request-success-then-abort rejects; transaction
+error rejects; QuotaExceededError propagates; delete and clear
+failures reject; request failure rejects; database open failure
+rejects for read and write. Event order asserted: request created
+synchronously, then request success, transaction complete, close.
+
+Remaining limitations: mocked-event tests only — real-browser
+IndexedDB commit/quota/private-browsing behaviour is not verified.
+Corrupt-record handling, conditional-answer persistence, and detailed
+user-facing storage errors are later Phase 3 prompts, not done here.
+
+### Phase 3 Prompt 2 — corrupt draft record validation (2026-12-11)
+
+Audit finding: stored draft records were trusted as typed. A malformed
+record (older schema, partial write, tampering) could crash My Drafts
+rendering (`draftProgress`/`Object.keys` on missing `files`), be
+silently ignored on restore, or never expire (non-numeric `savedAt`).
+
+Fix: one shared runtime validator, `isValidDraftRecord` in
+`drafts.ts`, applied on every read path (`loadDraft` for exam-page
+restore, `listDrafts` for My Drafts — the only two consumers of
+`get`/`all`). Rules: non-null non-array object; non-empty string
+`slug`; string `label`; finite numeric `savedAt`; `files` a plain
+object whose every entry has a real `Blob` and non-empty string
+`name`; `confirmations` a plain object with boolean values only.
+
+Policy: a corrupt record is never presented, never partially restored,
+and is removed from storage so it cannot break future loads; other
+valid drafts remain accessible. If removal fails, the failure is
+logged (console.warn) and the record stays excluded — the page never
+crashes and valid drafts are never deleted because another record is
+corrupt. Malformed data is never converted into a valid-looking draft.
+
+Tests: 24 new in `drafts.test.ts` (21 corrupt shapes, incl.
+Date/Blob/Map as `files`/`confirmations` and out-of-range timestamp; rejected +
+removed + not restored; valid-alongside-corrupt listing; removal
+failure tolerated with warning; valid draft loads normally).
+Prompt 1 transaction tests preserved.
+
+Remaining limitations: synthetic fixtures against the in-memory store;
+real-browser IndexedDB corruption behaviour not verified. Corrupt
+records with missing or non-string slugs are excluded from results
+but cannot be removed through the current key-based DraftStore API;
+corrupt records with any string slug, including an empty string, have
+cleanup attempted; cleanup failure does not prevent valid drafts from
+being listed. Restore race and conditional-answer persistence remain
+later prompts.
+
+### Phase 3 Prompt 3 — draft restore race condition (2026-12-11)
+
+Root cause (traced, real): the restore effect assigned restored files
+wholesale — `filesRef.current = restoredFiles; setFiles(restoredFiles);
+setConfirmations(draft.confirmations)` — when the async load
+completed. A file chosen while the draft was still loading was
+overwritten and lost; only validations were merged.
+
+Fix in `ExamProfilePage.tsx`: restore now merges, guided by an
+explicit touched-keys set recorded by the file choose/remove and
+confirmation handlers since mount. Touched documents/confirmations
+are newer than the restore and win; only untouched ones are restored.
+Dirty is cleared only when nothing was touched, and validation runs
+only for restored files that were actually kept. The page accepts an injectable `store` prop (default
+the shared draft store) so restoration timing is testable
+deterministically. No schema, transaction, or validation changes —
+Prompt 1 and Prompt 2 behaviour intact.
+
+Regression tests (7 new in `ExamProfilePage.restore.test.tsx`,
+controlled-promise store, microtask-flush synchronization — no
+sleeps): normal restore; file selected during restore wins; replacing
+a file during restore keeps the replacement; partial interaction
+(modified preserved, untouched restored); confirmation changed during
+restore not overwritten by saved false; restore failure leaves user
+files intact; repeated renders during restore do not duplicate or
+overwrite.
+
+Remaining limitations: jsdom with stubbed image decoding; real-browser
+restore timing not verified. Conditional-answer persistence is
+Prompt 4, not done here.
+
+### Phase 3 Prompt 4 — persist conditional answers in drafts (2026-12-11)
+
+Root cause: drafts stored files and confirmations only; conditional
+answers (`Record<string, boolean | string>`, true/false or the exam's
+not-sure sentinel) lived in page state and were lost on leaving.
+
+Data model: `ExamDraft.answers?` added, optional for backward
+compatibility — older drafts without answers load normally and restore
+files/confirmations with default answer state. Explicit Save Draft
+now stores the current answers with files and confirmations (same
+transaction guarantees); one draft per exam unchanged; no autosave.
+
+Validation policy: a malformed answers field (non-plain-object, or
+values other than boolean / the '__not-sure__' sentinel shared by
+every profile — arbitrary strings are malformed) is dropped on read by
+`sanitizeDraftAnswers`, preserving valid files and confirmations;
+malformed values are never treated as valid answers and never crash
+restore or My Drafts. Core record validation (Prompt 2) unchanged.
+
+Restore: answers merge per field; `answerQuestion` records
+`answer:{key}` in the touched set, so an answer changed during
+restoration wins and untouched answers restore. Dirty is not cleared
+after user interaction. Restored answers drive conditional
+requirements/readiness through the existing evaluation.
+
+Tests: 4 new draft tests (persist/restore exact values + re-save
+updates one draft; older draft without answers; boolean/sentinel
+valid, unsupported string dropped; malformed answers dropped, other
+drafts survive) and 4 new restore tests (saved answers update
+requirements; changed answer wins while untouched restores;
+answers-only draft restores; dirty remains set after interaction
+during restoration, proven by the leave-confirmation prompt).
+Deterministic, no sleeps.
+
+Remaining limitations: jsdom with stubbed decoding; real-browser
+IndexedDB round-trip not verified.
+
+### Phase 3 Prompt 5 — storage error handling & save-state reliability (2026-12-11)
+
+Issues confirmed: save had no in-progress state and no duplicate
+guard (double-click ran concurrent writes); every save failure showed
+one generic note; My Drafts load failure rendered as "No drafts yet";
+delete/delete-all failures were unhandled rejections with no message.
+
+Changes:
+- `storageErrorMessage(error, action)` in `drafts.ts` classifies
+  quota (storage full, free space, retry), unavailable/blocked
+  (InvalidState/Security/NotSupported/open failure), and generic
+  save/load/delete failures into safe actionable messages. Raw
+  exception text never reaches the UI; originals are console-logged.
+- Exam page save: "Saving draft…" note + disabled "Saving…" button
+  while in flight, ref guard prevents concurrent saves, success only
+  after commit (Prompt 1), failure keeps dirty + all work and allows
+  retry.
+- My Drafts: load failure shows an alert + Try again (never the empty
+  state); failed delete/delete-all keeps drafts visible with an error;
+  list updates only after deletion succeeds. Confirmation and focus
+  behaviour unchanged.
+
+Correction: a user-change revision counter (bumped by every
+file/confirmation/answer handler) is captured at save start; success
+clears dirty only if the revision is unchanged, so edits made during
+an in-flight save keep the page dirty. Editing is not disabled while
+saving.
+
+Tests: error classification unit test; save progress/duplicate-block/
+success-after-commit; quota failure keeps work, retry succeeds;
+answer/file edit during in-flight save keeps dirty (leave prompt
+fires), clean save clears it; My
+Drafts load-failure-not-empty + retry, failed delete, failed
+delete-all. Deterministic controlled promises, no sleeps.
+
+Remaining limitations: mocked stores; real-browser quota/private-mode
+behaviour not verified.
+
+### Phase 3 Prompt 6 — IndexedDB lifecycle reliability (2026-12-11)
+
+Inspection: every operation opened a fresh connection and closed it
+after its transaction; `onblocked` and `onversionchange` were
+unhandled, so a blocked open could wait forever with no feedback.
+
+Changes in `drafts.ts`: `createDatabaseOpener` caches one shared
+connection promise — concurrent callers share a single opening. A
+blocked open rejects with `DraftStorageBlockedError` (identifiable by
+name) and clears the cache, so retry after the blocking tab
+closes/refreshes succeeds; the UI message says exactly that (Prompt 5
+error handling, new blocked category). A failed open never leaves a
+rejected promise cached. `onversionchange` closes the connection and
+clears the cache; the next operation reopens. Schema/version
+unchanged, no migrations. Transactions still settle per Prompt 1;
+the connection now closes on versionchange rather than after each
+operation, never mid-transaction.
+
+Attempt identity guards the blocked race: rejecting the promise does
+not cancel the underlying open request, so a late success from a
+blocked attempt closes its connection immediately instead of leaking
+an orphan, and late events never clear a newer retry's cache.
+
+Tests: 6 new lifecycle tests (shared/cached opening; blocked rejects
++ retry succeeds; failed open not cached + retry; versionchange
+closes + reopen; late success after blocked closes orphan, retry
+unaffected; late error does not clear retry cache). Prompt 1 event-order tests updated for the cached
+connection (no per-operation close).
+
+Remaining limitations: fake request/connection tests; real multi-tab
+blocked/versionchange behaviour not verified in a browser.
+
+### Phase 3 Prompt 7 — unsaved-changes navigation protection (2026-12-11)
+
+Root cause: the app used BrowserRouter (not a data router), so
+useBlocker was unavailable; only beforeunload and anchor clicks were
+guarded. Back/Forward and programmatic navigation could silently
+discard unsaved work.
+
+Approach: main.tsx now creates a data router
+(createBrowserRouter with a catch-all route rendering App; the
+existing Routes tree is unchanged). ExamProfilePage uses useBlocker
+(dirty) when inside a data router — covering Back, Forward, links and
+programmatic navigation through one mechanism — prompting with the
+existing confirmation; Stay resets the blocker (page and work
+intact), Leave proceeds exactly once. Anchor interception remains as
+fallback outside a data router; beforeunload unchanged; dirty
+mechanism unchanged (Prompt 5 revision behaviour preserved).
+
+Tests: 5 new in ExamProfilePage.navigation.test.tsx through a real
+createMemoryRouter data router (clean programmatic navigation without
+prompt; dirty Back Stay/Leave; Forward/programmatic Stay/Leave; link
+blocked on Stay; failed save keeps guard, successful save clears it).
+A minimal Request stub works around jsdom/Node AbortSignal mismatch.
+
+Remaining limitations: jsdom + memory history, not real-browser
+history; production data-router behaviour needs manual browser
+verification (Back/Forward buttons, refresh, deep links).
+
+Review corrections (2026-12-11): blocker refactored into a
+NavigationBlocker component rendered only inside a data router,
+calling useBlocker unconditionally (no conditional hook, no lint
+suppression). Forward test now uses a genuine history sequence
+(future entry, Back clean, dirty, navigate(1) Stay, navigate(1)
+Leave); programmatic navigation tested separately. Repeated-attempt
+test: three cancelled navigations keep page/work, later Leave
+proceeds, one Back returns (no duplicate entries). Note: native
+window.confirm is synchronous/modal, so a second navigation attempt
+while a confirmation is pending cannot occur in a real browser; the
+router-level repeated-attempt behaviour above is the closest
+meaningful coverage. 7 navigation tests.
+Beforeunload regression test added: guard inactive when clean,
+preventDefault while dirty, inactive again after successful save
+(returnValue setter spy asserts '' plus defaultPrevented).
+8 navigation tests.

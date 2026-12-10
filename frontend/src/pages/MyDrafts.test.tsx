@@ -177,3 +177,65 @@ describe('My Drafts delete confirmation focus', () => {
     expect(document.activeElement).toBe(container.querySelector('h1'));
   });
 });
+
+describe('My Drafts storage failures', () => {
+  async function renderPage(store: DraftStore) {
+    const pageRoot = createRoot(container);
+    root = pageRoot;
+    await act(async () => {
+      pageRoot.render(<MemoryRouter><MyDraftsPage store={store} /></MemoryRouter>);
+    });
+    for (let i = 0; i < 50 && container.textContent?.includes('Loading your drafts'); i += 1) {
+      await act(async () => { await Promise.resolve(); });
+    }
+  }
+  const button = (label: string) => [...container.querySelectorAll('button')]
+    .find((b) => b.textContent === label) as HTMLButtonElement;
+
+  it('loading failure is not an empty list and retry works', async () => {
+    let fail = true;
+    const inner = createMemoryDraftStore();
+    await inner.put(jeeDraft());
+    const store: DraftStore = {
+      ...inner,
+      all: async () => { if (fail) throw new Error('IndexedDB could not be opened.'); return inner.all(); },
+    };
+    await renderPage(store);
+    expect(container.textContent).toContain('unavailable');
+    expect(container.textContent).not.toContain('No drafts yet');
+    fail = false;
+    await act(async () => { button('Try again').click(); });
+    for (let i = 0; i < 50 && !container.textContent?.includes('JEE Main 2027'); i += 1) {
+      await act(async () => { await Promise.resolve(); });
+    }
+    expect(container.textContent).toContain('JEE Main 2027');
+  });
+
+  it('failed deletion keeps the draft visible with an error', async () => {
+    const inner = createMemoryDraftStore();
+    await inner.put(jeeDraft());
+    const store: DraftStore = { ...inner, remove: async () => { throw new Error('nope'); } };
+    await renderPage(store);
+    await act(async () => { button('Delete').click(); });
+    await act(async () => { button('Yes, delete').click(); });
+    for (let i = 0; i < 50 && !container.textContent?.includes('could not be deleted'); i += 1) {
+      await act(async () => { await Promise.resolve(); });
+    }
+    expect(container.textContent).toContain('could not be deleted');
+    expect(container.textContent).toContain('JEE Main 2027');
+  });
+
+  it('failed delete-all keeps the list', async () => {
+    const inner = createMemoryDraftStore();
+    await inner.put(jeeDraft());
+    const store: DraftStore = { ...inner, clear: async () => { throw new Error('nope'); } };
+    await renderPage(store);
+    await act(async () => { button('Delete all drafts').click(); });
+    await act(async () => { button('Yes, delete all').click(); });
+    for (let i = 0; i < 50 && !container.textContent?.includes('could not be deleted'); i += 1) {
+      await act(async () => { await Promise.resolve(); });
+    }
+    expect(container.textContent).toContain('JEE Main 2027');
+    expect(container.textContent).not.toContain('No drafts yet');
+  });
+});

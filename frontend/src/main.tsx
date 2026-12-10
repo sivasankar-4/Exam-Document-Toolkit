@@ -1,15 +1,18 @@
 import '@fontsource-variable/inter';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import { BrowserRouter } from 'react-router-dom';
+import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import App from './App';
 import './index.css';
 
+// Data router (Phase 3 Prompt 7): enables useBlocker so Back, Forward,
+// link and programmatic navigation all pass through the unsaved-changes
+// guard. The app's own <Routes> tree renders inside the catch-all route.
+const router = createBrowserRouter([{ path: '*', element: <App /> }]);
+
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <BrowserRouter>
-      <App />
-    </BrowserRouter>
+    <RouterProvider router={router} />
   </React.StrictMode>,
 );
 

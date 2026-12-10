@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   draftDaysRemaining, draftExpiryDate, draftProgress, draftStore, formatDraftDate,
-  isDraftExpiringSoon, listDrafts,
+  isDraftExpiringSoon, listDrafts, storageErrorMessage,
   type DraftStore, type ExamDraft,
 } from '../drafts/drafts';
 import { EXAM_PROFILE_ENTRIES } from '../modelB/profiles';
@@ -123,6 +123,9 @@ export function DraftCard({
 
 export default function MyDraftsPage({ store = draftStore() }: { store?: DraftStore } = {}) {
   const [drafts, setDrafts] = useState<ExamDraft[] | null>(null);
+  const [loadError, setLoadError] = useState('');
+  const [actionError, setActionError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
   const [now] = useState(() => Date.now());
   const [confirmingAll, setConfirmingAll] = useState(false);
   const [focusAfterDelete, setFocusAfterDelete] = useState<
@@ -139,15 +142,17 @@ export default function MyDraftsPage({ store = draftStore() }: { store?: DraftSt
     let cancelled = false;
     listDrafts(store, Date.now())
       .then((loaded) => {
-        if (!cancelled) setDrafts(loaded);
+        if (!cancelled) { setDrafts(loaded); setLoadError(''); }
       })
-      .catch(() => {
-        if (!cancelled) setDrafts([]);
+      .catch((error) => {
+        // Loading failure is not an empty list.
+        console.warn('Draft list failed to load.', error);
+        if (!cancelled) setLoadError(storageErrorMessage(error, 'load'));
       });
     return () => {
       cancelled = true;
     };
-  }, [store]);
+  }, [store, reloadKey]);
 
   useEffect(() => {
     if (!focusAfterDelete) return;
@@ -161,13 +166,28 @@ export default function MyDraftsPage({ store = draftStore() }: { store?: DraftSt
     const nextDraft = index < 0
       ? undefined
       : drafts?.[index + 1] ?? drafts?.[index - 1];
-    await store.remove(slug);
+    try {
+      await store.remove(slug);
+    } catch (error) {
+      console.warn('Draft delete failed.', error);
+      setActionError(storageErrorMessage(error, 'delete'));
+      return;
+    }
+    setActionError('');
     setDrafts((current) => (current ? current.filter((draft) => draft.slug !== slug) : current));
     setFocusAfterDelete(nextDraft ? { type: 'draft', slug: nextDraft.slug } : { type: 'heading' });
   }
 
   async function removeAll() {
-    await store.clear();
+    try {
+      await store.clear();
+    } catch (error) {
+      console.warn('Delete all drafts failed.', error);
+      setActionError(storageErrorMessage(error, 'delete'));
+      setConfirmingAll(false);
+      return;
+    }
+    setActionError('');
     setDrafts([]);
     setConfirmingAll(false);
   }
@@ -177,7 +197,21 @@ export default function MyDraftsPage({ store = draftStore() }: { store?: DraftSt
       <h1 ref={headingRef} tabIndex={-1} className="type-h1">My Drafts</h1>
       <p>Drafts you saved on this device. Open one to carry on where you left off.</p>
 
-      {drafts === null ? (
+      {actionError && <p role="alert" className="text-sm font-semibold">{actionError}</p>}
+      {loadError ? (
+        <>
+          <p role="alert">{loadError}</p>
+          <p>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => { setLoadError(''); setDrafts(null); setReloadKey((k) => k + 1); }}
+            >
+              Try again
+            </button>
+          </p>
+        </>
+      ) : drafts === null ? (
         <p role="status">Loading your drafts…</p>
       ) : drafts.length === 0 ? (
         <p role="status">No drafts yet. Open an exam and save your progress.</p>

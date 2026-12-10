@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type ChangeEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useContext, useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { Link, UNSAFE_DataRouterContext, useBlocker, useNavigate } from 'react-router-dom';
 import type { ActiveProfile, Answer, DocumentCheck, DocumentRule } from '../modelB/api';
 import {
   parsePrintedKbBounds, printedFormat, printedSizeRange, sizeBoundaryWarning, sourcesForRule,
@@ -11,8 +11,8 @@ import {
   type CheckOutcome, type MachineResults, type RuleResult,
 } from '../modelB/policy';
 import {
-  draftStore, formatDraftDate, loadDraft, saveDraft,
-  type DraftFile,
+  draftStore, formatDraftDate, loadDraft, saveDraft, storageErrorMessage,
+  type DraftFile, type DraftStore,
 } from '../drafts/drafts';
 import { downloadBlob } from '../processing/image';
 import { THANK_YOU_CHECKLIST_KEY, type ThankYouChecklist } from './ThankYouPage';
@@ -290,7 +290,24 @@ function formatFileSize(bytes: number): string {
   return `${(bytes / (1000 * 1000)).toFixed(2)} MB`;
 }
 
-export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) {
+/**
+ * Data-router navigation blocker. Rendered only inside a data router,
+ * so useBlocker is called unconditionally here (Rules of Hooks).
+ */
+function NavigationBlocker({ dirty }: { dirty: boolean }) {
+  const blocker = useBlocker(dirty);
+  useEffect(() => {
+    if (blocker.state !== 'blocked') return;
+    if (window.confirm('You have unsaved changes. Leave without saving your draft?')) {
+      blocker.proceed();
+    } else {
+      blocker.reset();
+    }
+  }, [blocker]);
+  return null;
+}
+
+export default function ExamProfilePage({ entry, store = draftStore() }: { entry: ExamProfileEntry; store?: DraftStore }) {
   const navigate = useNavigate();
   const profile = entry.profile;
   const [answers, setAnswers] = useState<Answers>({});
@@ -299,6 +316,15 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
   // state captured when validation starts does not yet contain the file
   // just chosen, so checking it there discarded every first validation.
   const filesRef = useRef<Files>({});
+  // Documents/confirmations the applicant has touched since mount.
+  // Draft restoration must never overwrite these: they are newer than
+  // the saved draft. Explicit tracking, not inferred from state shape.
+  const touchedRef = useRef<Set<string>>(new Set());
+  // User-change revision: bumped by every file/confirmation/answer
+  // handler. A save captures it at start; on success the page is clean
+  // only if the revision is unchanged — edits during the save keep it
+  // dirty, because they are not in the saved snapshot.
+  const revisionRef = useRef(0);
   const [validations, setValidations] = useState<Validations>({});
   const [confirmations, setConfirmations] = useState<Confirmations>({});
   const [checking, setChecking] = useState(false);
@@ -310,6 +336,13 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
   // the page differ from the last save (or restore) of this exam's draft.
   const [dirty, setDirty] = useState(false);
   const [draftNote, setDraftNote] = useState('');
+  const [saving, setSaving] = useState(false);
+  // Navigation guard (Phase 3 Prompt 7): the data router's blocker
+  // covers Back, Forward, link and programmatic navigation. Outside a
+  // data router (unit tests) the anchor interception below is the
+  // fallback. Context presence is stable for the page's lifetime.
+  const inDataRouter = useContext(UNSAFE_DataRouterContext) !== null;
+  const savingRef = useRef(false);
 
   const readiness = evaluateChecklist(profile.rules, answers, files, validations, confirmations);
   const rowFor = (key: string) => readiness.rows.find((row) => row.documentKey === key);
@@ -353,21 +386,46 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
     let cancelled = false;
     (async () => {
       try {
-        const draft = await loadDraft(draftStore(), entry.slug, Date.now());
+        const draft = await loadDraft(store, entry.slug, Date.now());
         if (cancelled || !draft) return;
         const restoredFiles: Files = {};
         for (const [key, stored] of Object.entries(draft.files)) {
           restoredFiles[key] = new File([stored.blob], stored.name, { type: stored.blob.type });
         }
-        if (Object.keys(restoredFiles).length === 0 && Object.keys(draft.confirmations).length === 0) return;
-        filesRef.current = restoredFiles;
-        setFiles(restoredFiles);
-        setConfirmations(draft.confirmations);
-        setDirty(false);
+        if (Object.keys(restoredFiles).length === 0 && Object.keys(draft.confirmations).length === 0
+          && Object.keys(draft.answers ?? {}).length === 0) return;
+        // Merge, never overwrite: a file the applicant chose while the
+        // draft was loading is newer than the restore and wins; only
+        // untouched documents are restored. Confirmations merge the
+        // same way, and dirty stays set if the applicant already acted.
+        const mergedFiles: Files = { ...filesRef.current };
+        for (const [key, file] of Object.entries(restoredFiles)) {
+          if (!touchedRef.current.has(key)) mergedFiles[key] = file;
+        }
+        filesRef.current = mergedFiles;
+        setFiles(mergedFiles);
+        setConfirmations((current) => {
+          const next = { ...current };
+          for (const [key, value] of Object.entries(draft.confirmations)) {
+            if (!touchedRef.current.has(key)) next[key] = value;
+          }
+          return next;
+        });
+        if (draft.answers) {
+          setAnswers((current) => {
+            const next = { ...current };
+            for (const [key, value] of Object.entries(draft.answers!)) {
+              if (!touchedRef.current.has(`answer:${key}`)) next[key] = value;
+            }
+            return next;
+          });
+        }
+        if (touchedRef.current.size === 0) setDirty(false);
         setDraftNote(`Draft restored — saved ${formatDraftDate(draft.savedAt)}.`);
         const results: Validations = {};
         for (const rule of profile.rules) {
-          const file = restoredFiles[rule.documentKey];
+          const file = mergedFiles[rule.documentKey] === restoredFiles[rule.documentKey]
+            ? restoredFiles[rule.documentKey] : undefined;
           if (file && rule.fulfillment !== 'OFFICIAL_PORTAL') {
             results[rule.documentKey] = await validateDocument(rule, file);
           }
@@ -394,11 +452,11 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entry.slug]);
 
-  // Leaving safeguards while there are unsaved changes: a best-effort
-  // browser warning on tab close, and a confirmation when an in-app link
-  // is clicked. (useBlocker needs a data router; this app uses
-  // BrowserRouter, so link clicks are intercepted directly.) Every
-  // prompt lets the applicant leave and discard — never a trap.
+  // Leaving safeguards while there are unsaved changes: beforeunload
+  // for tab close/refresh, the data-router blocker above for Back,
+  // Forward, links and programmatic navigation, and anchor-click
+  // interception as fallback outside a data router. Every prompt lets
+  // the applicant leave and discard — never a trap.
   useEffect(() => {
     if (!dirty) return;
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
@@ -418,30 +476,41 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
       }
     };
     window.addEventListener('beforeunload', onBeforeUnload);
-    document.addEventListener('click', onLinkClick, true);
+    if (!inDataRouter) document.addEventListener('click', onLinkClick, true);
     return () => {
       window.removeEventListener('beforeunload', onBeforeUnload);
       document.removeEventListener('click', onLinkClick, true);
     };
-  }, [dirty]);
+  }, [dirty, inDataRouter]);
 
   async function saveDraftHere() {
+    if (savingRef.current) return; // one save at a time; no duplicates
+    savingRef.current = true;
+    const savedRevision = revisionRef.current;
+    setSaving(true);
+    setDraftNote('Saving draft…');
     const draftFiles: Record<string, DraftFile> = {};
     for (const [key, file] of Object.entries(files)) {
       draftFiles[key] = { blob: file, name: file.name };
     }
     try {
-      await saveDraft(draftStore(), {
+      await saveDraft(store, {
         slug: entry.slug,
         label: entry.examName,
         savedAt: Date.now(),
         files: draftFiles,
         confirmations,
+        answers,
       });
-      setDirty(false);
+      if (revisionRef.current === savedRevision) setDirty(false);
       setDraftNote('Draft saved on this device.');
-    } catch {
-      setDraftNote('Draft could not be saved in this browser.');
+    } catch (error) {
+      // Failure: dirty stays set, work stays on the page, retry allowed.
+      console.warn('Draft save failed.', error);
+      setDraftNote(storageErrorMessage(error, 'save'));
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
     }
   }
 
@@ -466,6 +535,8 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
 
   function removeFile(rule: DocumentRule) {
     setDirty(true);
+    touchedRef.current.add(rule.documentKey);
+    revisionRef.current += 1;
     const nextFiles = { ...filesRef.current };
     delete nextFiles[rule.documentKey];
     filesRef.current = nextFiles;
@@ -502,6 +573,8 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
     event.currentTarget.value = '';
     if (!file) return;
     setDirty(true);
+    touchedRef.current.add(rule.documentKey);
+    revisionRef.current += 1;
     filesRef.current = { ...filesRef.current, [rule.documentKey]: file };
     setFiles((current) => ({ ...current, [rule.documentKey]: file }));
     setValidations((current) => {
@@ -564,6 +637,8 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
 
   function answerQuestion(key: string, value: string) {
     setDirty(true);
+    touchedRef.current.add(`answer:${key}`);
+    revisionRef.current += 1;
     setAnswers((current) => {
       const next = { ...current };
       if (!value) delete next[key];
@@ -600,6 +675,8 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
   }
 
   return (
+    <>
+      {inDataRouter && <NavigationBlocker dirty={dirty} />}
     <section className="space-y-4 pb-0 lg:pb-24">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-4">
@@ -715,6 +792,8 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
                             onChange={(event) => {
                               const checked = event.currentTarget.checked;
                               setDirty(true);
+                              touchedRef.current.add(key);
+                              revisionRef.current += 1;
                               setConfirmations((current) => ({
                                 ...current, [key]: checked,
                               }));
@@ -779,6 +858,8 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
                           onChange={(event) => {
                             const checked = event.currentTarget.checked;
                             setDirty(true);
+                            touchedRef.current.add(progressKey);
+                            revisionRef.current += 1;
                             setConfirmations((current) => ({
                               ...current, [progressKey]: checked,
                             }));
@@ -820,8 +901,13 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
           )}
           {draftNote && <span className="text-sm" role="status">{draftNote}</span>}
           <div className="ml-auto flex gap-3">
-            <button type="button" className="btn-secondary" onClick={() => void saveDraftHere()}>
-              Save Draft
+            <button
+              type="button"
+              className="btn-secondary"
+              disabled={saving}
+              onClick={() => void saveDraftHere()}
+            >
+              {saving ? 'Saving…' : 'Save Draft'}
             </button>
           </div>
         </div>
@@ -838,5 +924,6 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
         </p>
       </footer>
     </section>
+    </>
   );
 }
