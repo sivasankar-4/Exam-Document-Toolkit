@@ -1,0 +1,328 @@
+// @vitest-environment jsdom
+/**
+ * Checklist interaction regression tests (Phase 2 Prompt 2 fixes,
+ * owner policy 2026-12-10): conditional questions, N/A counts, all 19
+ * profiles rendering their definitions, portal separation, and consistent
+ * handling of unspecified technical requirements (D-1/D-2).
+ */
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { EXAM_PROFILE_ENTRIES, profileEntryForSlug, type ExamProfileEntry } from '../modelB/profiles';
+import {
+  evaluateChecklist, technicalUnverifiedAspects, type MachineResults,
+} from '../modelB/policy';
+import type { DocumentRule } from '../modelB/api';
+import ExamProfilePage from './ExamProfilePage';
+
+let container: HTMLDivElement;
+let root: Root | undefined;
+
+beforeEach(() => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  // jsdom's Blob has no arrayBuffer(); the validation path needs it.
+  if (typeof Blob.prototype.arrayBuffer !== 'function') {
+    Blob.prototype.arrayBuffer = function arrayBuffer(this: Blob) {
+      return new Promise<ArrayBuffer>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result as ArrayBuffer);
+        reader.onerror = () => reject(reader.error);
+        reader.readAsArrayBuffer(this);
+      });
+    };
+  }
+  vi.stubGlobal('createImageBitmap', async () => ({ width: 413, height: 531, close() {} }));
+  container = document.createElement('div');
+  document.body.append(container);
+});
+afterEach(async () => {
+  const current = root;
+  root = undefined;
+  if (current) await act(async () => current.unmount());
+  container.remove();
+  vi.unstubAllGlobals();
+});
+
+async function renderEntry(entry: ExamProfileEntry) {
+  const pageRoot = createRoot(container);
+  root = pageRoot;
+  await act(async () => {
+    pageRoot.render(
+      <MemoryRouter>
+        <ExamProfilePage entry={entry} />
+      </MemoryRouter>,
+    );
+  });
+  await act(async () => { await Promise.resolve(); });
+}
+
+function progress(): { ready: number; total: number } {
+  const match = container.textContent?.match(/(\d+) of (\d+) checklist items ready/);
+  if (!match) throw new Error('progress line not found');
+  return { ready: Number(match[1]), total: Number(match[2]) };
+}
+function cards(): HTMLElement[] {
+  return [...container.querySelectorAll('article, li.card')] as HTMLElement[];
+}
+function cardFor(label: string): HTMLElement {
+  const card = cards().find((c) => c.textContent?.includes(label));
+  if (!card) throw new Error(`card not found: ${label}`);
+  return card;
+}
+async function setSelect(select: HTMLSelectElement, value: string) {
+  const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!;
+  await act(async () => {
+    setter.call(select, value);
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+}
+async function chooseFile(input: HTMLInputElement, file: File) {
+  Object.defineProperty(input, 'files', { value: [file], configurable: true });
+  await act(async () => {
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  });
+}
+function jpegFile(name = 'photo.jpg', bytes = 30_000): File {
+  const data = new Uint8Array(bytes);
+  data.set([0xff, 0xd8, 0xff, 0xe0]);
+  return new File([data], name, { type: 'image/jpeg' });
+}
+
+describe('all 19 profiles render their defined requirements', () => {
+  it('registry holds exactly 19 profiles', () => {
+    expect(EXAM_PROFILE_ENTRIES).toHaveLength(19);
+  });
+  for (const entry of EXAM_PROFILE_ENTRIES) {
+    it(`${entry.slug}: every rule rendered, portal never an upload`, async () => {
+      await renderEntry(entry);
+      expect(cards()).toHaveLength(entry.profile.rules.length);
+      for (const rule of entry.profile.rules) {
+        const card = cardFor(rule.label);
+        if (rule.fulfillment === 'OFFICIAL_PORTAL') {
+          expect(card.querySelector('input[type="file"]')).toBeNull();
+        }
+        if (rule.requiredness === 'REQUIRED' && rule.fulfillment !== 'OFFICIAL_PORTAL') {
+          expect(card.querySelector('input[type="file"]')).toBeTruthy();
+          if (rule.instructions) expect(card.textContent).toContain(rule.instructions.slice(0, 60));
+        }
+        if (rule.requiredness === 'CONDITIONAL') {
+          expect(card.querySelector('input[type="file"]')).toBeNull();
+          expect(card.textContent).toContain('Answer the question first.');
+        }
+      }
+      const questions = new Set(
+        entry.profile.rules.map((r) => r.condition?.questionKey).filter(Boolean),
+      );
+      expect(container.querySelectorAll('select')).toHaveLength(questions.size);
+      expect(progress().total).toBe(entry.profile.rules.length);
+    });
+  }
+});
+
+describe('conditional questions: unanswered, applies, N/A, not sure, change, clear', () => {
+  for (const entry of EXAM_PROFILE_ENTRIES) {
+    const conditional = entry.profile.rules.filter((r) => r.requiredness === 'CONDITIONAL');
+    if (!conditional.length) continue;
+    it(`${entry.slug}: full answer cycle updates checklist and totals`, async () => {
+      await renderEntry(entry);
+      const initial = progress();
+      const selects = [...container.querySelectorAll('select')] as HTMLSelectElement[];
+      for (const select of selects) {
+        await setSelect(select, 'not-sure');
+        expect(container.textContent).toContain('Answer the question first.');
+        expect(progress().total).toBe(entry.profile.rules.length);
+        await setSelect(select, 'yes');
+        await setSelect(select, 'no');
+        expect(container.textContent).toMatch(/Doesn.t apply to you/);
+        await setSelect(select, 'yes');
+        expect(container.textContent).not.toMatch(/Doesn.t apply to you — nothing to prepare/);
+      }
+      expect(progress().total).toBe(entry.profile.rules.length);
+      // N/A on everything: conditional items leave the total.
+      for (const select of [...container.querySelectorAll('select')] as HTMLSelectElement[]) {
+        await setSelect(select, 'no');
+      }
+      expect(progress().total).toBe(entry.profile.rules.length - conditional.length);
+      // Clearing restores the initial unanswered state exactly.
+      for (const select of [...container.querySelectorAll('select')] as HTMLSelectElement[]) {
+        await setSelect(select, '');
+      }
+      expect(progress()).toEqual(initial);
+      expect(container.textContent).toContain('Answer the question first.');
+    });
+  }
+});
+
+describe('D-1: unspecified technical requirements, one consistent policy', () => {
+  it('every technically unverified rule in the 19 profiles requires explicit official-instructions confirmation', () => {
+    let exercised = 0;
+    for (const entry of EXAM_PROFILE_ENTRIES) {
+      for (const rule of entry.profile.rules) {
+        if (!technicalUnverifiedAspects(rule).length) continue;
+        exercised++;
+        const confirmations = rule.checks.filter(
+          (c) => c.kind === 'APPLICANT_CONFIRMATION' && c.enforcement === 'MANDATORY',
+        );
+        expect(confirmations.length, `${entry.slug}/${rule.documentKey}`).toBeGreaterThan(0);
+        expect(
+          confirmations.some((c) => typeof c.value === 'string'
+            && c.value.includes('checked the official instructions')),
+          `${entry.slug}/${rule.documentKey} confirmation wording`,
+        ).toBe(true);
+      }
+    }
+    // UPSC x4, RRB ALP x2, SSC x10, DSSSB x2, APPSC x3.
+    expect(exercised).toBe(21);
+  });
+
+  it('UPSC photo: disclosure shown, no resize-to-target wording (D-2)', async () => {
+    await renderEntry(profileEntryForSlug('upsc-cds')!);
+    const card = cardFor('Photograph');
+    expect(card.textContent).toContain(
+      'The official notice does not specify the format and file size for this document.',
+    );
+    expect(card.textContent).toContain('Technical compliance is not verified by this toolkit');
+    expect(card.textContent).not.toContain('Resize your photo here');
+    expect(card.textContent).toContain('Prepare your photo here.');
+    // Photo Maker stays available without implying a validated target.
+    expect(card.textContent).toContain('Open Photo Maker');
+  });
+
+  it('UPSC photo: readable file + confirmation reaches ready, marked not verified', async () => {
+    await renderEntry(profileEntryForSlug('upsc-cds')!);
+    const card = cardFor('Photograph');
+    const input = card.querySelector('input[type="file"]') as HTMLInputElement;
+    await chooseFile(input, jpegFile());
+    // Not ready before explicit confirmation.
+    expect(progress().ready).toBe(0);
+    const box = card.querySelector('input[type="checkbox"]') as HTMLInputElement;
+    await act(async () => { box.click(); });
+    expect(progress().ready).toBe(1);
+    expect(card.textContent).toContain(
+      'Ready — technical compliance not verified by this toolkit.',
+    );
+    expect(card.textContent).not.toContain('Ready. Technical');
+  });
+
+  it('DSSSB photo: same policy as UPSC (previously inconsistent)', async () => {
+    await renderEntry(profileEntryForSlug('dsssb')!);
+    const entry = profileEntryForSlug('dsssb')!;
+    const photoRule = entry.profile.rules.find((r) => r.documentKey === 'photo')!;
+    const card = cardFor(photoRule.label);
+    expect(card.textContent).toContain('Technical compliance is not verified by this toolkit');
+    const input = card.querySelector('input[type="file"]') as HTMLInputElement;
+    await chooseFile(input, jpegFile());
+    const box = card.querySelector('input[type="checkbox"]') as HTMLInputElement;
+    await act(async () => { box.click(); });
+    expect(card.textContent).toContain(
+      'Ready — technical compliance not verified by this toolkit.',
+    );
+  });
+
+  it('policy: unverified + readable + confirmed is ready and ZIP-eligible; unconfirmed is not', () => {
+    for (const slug of ['upsc-cds', 'upsc-nda', 'rrb-alp', 'dsssb', 'appsc-group-1', 'ssc-cgl']) {
+      const entry = profileEntryForSlug(slug)!;
+      for (const rule of entry.profile.rules) {
+        if (!technicalUnverifiedAspects(rule).length) continue;
+        const file = new Blob(['x']);
+        const outcomes: Record<string, string> = {};
+        const confirmations: Record<string, boolean> = {};
+        for (const check of rule.checks) {
+          outcomes[check.checkKey] = check.kind === 'APPLICANT_CONFIRMATION' ? 'CONFIRMED' : 'PASS';
+          if (check.kind === 'APPLICANT_CONFIRMATION') {
+            confirmations[`${rule.documentKey}:${check.checkKey}`] = true;
+          }
+        }
+        const validation: MachineResults = {
+          file, rule, mime: 'image/jpeg', integrity: 'PASS',
+          checks: outcomes as MachineResults['checks'],
+        };
+        const answers = rule.condition
+          ? { [rule.condition.questionKey]: rule.condition.value } : {};
+        const confirmed = evaluateChecklist(
+          [rule], answers, { [rule.documentKey]: file },
+          { [rule.documentKey]: validation }, confirmations,
+        );
+        expect(confirmed.rows[0].technicalUnverified, `${slug}/${rule.documentKey}`).toBe(true);
+        expect(confirmed.rows[0].mandatoryReady, `${slug}/${rule.documentKey}`).toBe(true);
+        expect(confirmed.eligibleFiles).toHaveLength(1);
+
+        const unconfirmed = evaluateChecklist(
+          [rule], answers, { [rule.documentKey]: file },
+          { [rule.documentKey]: validation }, {},
+        );
+        expect(unconfirmed.rows[0].mandatoryReady, `${slug}/${rule.documentKey} unconfirmed`).toBe(false);
+        expect(unconfirmed.eligibleFiles).toHaveLength(0);
+      }
+    }
+  });
+});
+
+describe('specified mandatory and preferred checks keep their behaviour', () => {
+  it('a genuinely failing mandatory check still blocks readiness', async () => {
+    await renderEntry(profileEntryForSlug('jee-main')!);
+    const entry = profileEntryForSlug('jee-main')!;
+    const photoRule = entry.profile.rules.find((r) => r.documentKey === 'photo')!;
+    const card = cardFor(photoRule.label);
+    const input = card.querySelector('input[type="file"]') as HTMLInputElement;
+    // 5 kB is below the printed 10–200 kB mandatory range.
+    await chooseFile(input, jpegFile('photo.jpg', 5_000));
+    const box = card.querySelector('input[type="checkbox"]') as HTMLInputElement | null;
+    if (box) await act(async () => { box.click(); });
+    expect(progress().ready).toBe(0);
+    expect(card.textContent).toMatch(/Needs changes/);
+  });
+
+  it('preferred failures never block readiness or ZIP eligibility (banking)', () => {
+    let exercised = 0;
+    for (const entry of EXAM_PROFILE_ENTRIES) {
+      for (const rule of entry.profile.rules) {
+        if (rule.fulfillment === 'OFFICIAL_PORTAL') continue;
+        if (!rule.checks.some((c) => c.enforcement === 'PREFERRED')) continue;
+        const file = new Blob(['x']);
+        const outcomes: Record<string, string> = {};
+        const confirmations: Record<string, boolean> = {};
+        for (const check of rule.checks) {
+          outcomes[check.checkKey] = check.enforcement === 'PREFERRED' ? 'NEEDS_CHANGES'
+            : check.kind === 'APPLICANT_CONFIRMATION' ? 'CONFIRMED' : 'PASS';
+          if (check.kind === 'APPLICANT_CONFIRMATION') {
+            confirmations[`${rule.documentKey}:${check.checkKey}`] = true;
+          }
+        }
+        const validation: MachineResults = {
+          file, rule, mime: 'image/jpeg', integrity: 'PASS',
+          checks: outcomes as MachineResults['checks'],
+        };
+        const answers = rule.condition
+          ? { [rule.condition.questionKey]: rule.condition.value } : {};
+        const result = evaluateChecklist(
+          [rule], answers, { [rule.documentKey]: file },
+          { [rule.documentKey]: validation }, confirmations,
+        );
+        expect(result.rows[0].mandatoryReady, `${entry.slug}/${rule.documentKey}`).toBe(true);
+        expect(result.eligibleFiles, `${entry.slug}/${rule.documentKey}`).toHaveLength(1);
+        exercised++;
+      }
+    }
+    expect(exercised).toBe(24);
+  });
+
+  it('portal steps: ticking updates ready count, never a file upload', async () => {
+    await renderEntry(profileEntryForSlug('ssc-cpo')!);
+    const entry = profileEntryForSlug('ssc-cpo')!;
+    const portal = entry.profile.rules.find((r) => r.fulfillment === 'OFFICIAL_PORTAL')!;
+    const card = cardFor(portal.label);
+    expect(card.querySelector('input[type="file"]')).toBeNull();
+    const before = progress();
+    const box = card.querySelector('input[type="checkbox"]') as HTMLInputElement;
+    await act(async () => { box.click(); });
+    expect(progress().ready).toBe(before.ready + 1);
+    await act(async () => { box.click(); });
+    expect(progress()).toEqual(before);
+  });
+});
+
+// Referenced so the DocumentRule type import stays honest if helpers change.
+export type { DocumentRule };

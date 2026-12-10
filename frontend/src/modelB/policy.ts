@@ -17,7 +17,30 @@ export interface RuleResult {
   applicability: Applicability;
   status: RuleStatus;
   mandatoryReady: boolean;
+  /**
+   * True when the official notice does not specify this upload's format
+   * and/or file size, so technical compliance cannot be verified here.
+   * Such a file can still be ready (readable + explicit confirmation that
+   * the applicant checked the official instructions — owner policy
+   * 2026-12-10), but it must never be described as technically validated.
+   */
+  technicalUnverified: boolean;
   checks: {checkKey: string; outcome: CheckOutcome}[];
+}
+
+/**
+ * Which technical aspects of an upload the official notice leaves
+ * unspecified: 'format' and/or 'file size'. An aspect is unspecified when
+ * there is no MACHINE check for it (absent from the definition, or present
+ * only as UNRESOLVED because the notice prints no verifiable value).
+ * Portal steps are not uploads and always return [].
+ */
+export function technicalUnverifiedAspects(rule: DocumentRule): string[] {
+  if (rule.fulfillment === 'OFFICIAL_PORTAL') return [];
+  const aspects: string[] = [];
+  if (!rule.checks.some(c => c.field === 'FORMAT' && c.kind === 'MACHINE')) aspects.push('format');
+  if (!rule.checks.some(c => c.field === 'FILE_BYTES' && c.kind === 'MACHINE')) aspects.push('file size');
+  return aspects;
 }
 export interface EligibleFile { documentKey: string; file: Blob; mime: string }
 export interface Readiness { ready: boolean; rows: RuleResult[]; eligibleFiles: EligibleFile[] }
@@ -228,28 +251,45 @@ export function evaluateChecklist(
       }
       return { checkKey: check.checkKey, outcome };
     });
-    const mandatory = checks.filter((_, index) => rule.checks[index].enforcement === 'MANDATORY');
+    const mandatory = checks.filter((_, index) => rule.checks[index].enforcement === 'MANDATORY'
+      && rule.checks[index].kind !== 'UNRESOLVED');
     const preferred = checks.filter((_, index) => rule.checks[index].enforcement === 'PREFERRED');
     const satisfied = (check: { outcome: CheckOutcome }) => check.outcome === 'PASS' || check.outcome === 'CONFIRMED';
+    const technicalUnverified = technicalUnverifiedAspects(rule).length > 0;
+    // Owner policy 2026-12-10 (Prompt 2 D-1): an upload whose format/size
+    // the notice does not specify is not permanently blocked. It is ready
+    // when the file is readable, every genuinely specified mandatory check
+    // passes, and the applicant explicitly confirms they checked the
+    // official instructions. UNRESOLVED checks therefore never block, but
+    // an unverified rule without a satisfied confirmation is not ready.
+    const hasConfirmation = rule.checks.some(c => c.kind === 'APPLICANT_CONFIRMATION');
+    const confirmationSatisfied = checks.some((check, index) =>
+      rule.checks[index].kind === 'APPLICANT_CONFIRMATION' && check.outcome === 'CONFIRMED');
+    // Every technically unverified rule in the 19 researched profiles
+    // carries a mandatory confirmation check (regression-tested); the
+    // hasConfirmation guard keeps synthetic rules without one usable.
     const mandatoryReady = (applicability === 'REQUIRED' || applicability === 'OPTIONAL')
-      && rule.fulfillment !== 'OFFICIAL_PORTAL' && validation?.integrity === 'PASS' && mandatory.every(satisfied);
+      && rule.fulfillment !== 'OFFICIAL_PORTAL' && validation?.integrity === 'PASS'
+      && mandatory.every(satisfied)
+      && (!technicalUnverified || !hasConfirmation || confirmationSatisfied);
     let status: RuleStatus;
     if (applicability === 'NOT_APPLICABLE') status = 'NOT_APPLICABLE';
     else if (applicability === 'UNANSWERED' || rule.fulfillment === 'OFFICIAL_PORTAL') status = 'CHECK_OFFICIAL_INSTRUCTIONS';
-    else if (rule.checks.some(c => c.kind === 'UNRESOLVED' && c.enforcement === 'MANDATORY')) status = 'CHECK_OFFICIAL_INSTRUCTIONS';
     else if (!file || validation?.integrity === 'NEEDS_CHANGES') status = 'NEEDS_CHANGES';
     else if (validation?.integrity !== 'PASS' || mandatory.some(c => c.outcome === 'CHECK_OFFICIAL_INSTRUCTIONS'))
       status = 'CHECK_OFFICIAL_INSTRUCTIONS';
     else if (mandatory.some(c => c.outcome === 'NEEDS_CHANGES')) status = 'NEEDS_CHANGES';
-    else if (mandatory.some(c => c.outcome === 'AWAITING_CONFIRMATION')) status = 'AWAITING_CONFIRMATION';
+    else if (mandatory.some(c => c.outcome === 'AWAITING_CONFIRMATION')
+      || (technicalUnverified && hasConfirmation && !confirmationSatisfied)) status = 'AWAITING_CONFIRMATION';
     else if (preferred.some(c => c.outcome === 'CHECK_OFFICIAL_INSTRUCTIONS')) status = 'CHECK_OFFICIAL_INSTRUCTIONS';
     else if (preferred.some(c => c.outcome === 'NEEDS_CHANGES')) status = 'NEEDS_CHANGES';
     else if (preferred.some(c => c.outcome === 'AWAITING_CONFIRMATION')) status = 'AWAITING_CONFIRMATION';
     else if (checks.some(c => c.outcome === 'CONFIRMED')) status = 'CONFIRMED';
     else status = 'PASS';
-    rows.push({ documentKey, applicability, status, mandatoryReady, checks });
+    rows.push({ documentKey, applicability, status, mandatoryReady, technicalUnverified, checks });
     if (applicability === 'UNANSWERED' || (applicability === 'REQUIRED' && !mandatoryReady)) blocker = true;
-    const optionalChecksPassed = applicability !== 'OPTIONAL' || checks.every(satisfied);
+    const optionalChecksPassed = applicability !== 'OPTIONAL'
+      || checks.every((check, index) => rule.checks[index].kind === 'UNRESOLVED' || satisfied(check));
     if (mandatoryReady && optionalChecksPassed && file && validation?.mime && EXT.has(validation.mime)) {
       eligibleFiles.push({ documentKey, file, mime: validation.mime });
     }

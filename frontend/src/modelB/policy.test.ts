@@ -172,7 +172,7 @@ describe('Model B readiness', () => {
     expect(evaluateChecklist([r], {}, { photo: photo.slice() }, { photo: result }, confirmations).ready).toBe(false);
   });
 
-  it('blocks unanswered conditions, required portal capture, unresolved mandatory files and empty lists', async () => {
+  it('blocks unanswered conditions, required portal capture and empty lists; unresolved specs do not permanently block (owner policy 2026-12-10)', async () => {
     const { r, result } = await prepared();
     const conditional = rule({ documentKey: 'certificate', requiredness: 'CONDITIONAL',
       condition: { questionKey: 'needs-certificate', operator: 'EQ', value: true } });
@@ -183,20 +183,27 @@ describe('Model B readiness', () => {
     expect(evaluateChecklist([r, conditional], { 'needs-certificate': true }, { photo }, { photo: result }, {}).ready).toBe(false);
     expect(evaluateChecklist([r, portal], {}, { photo, 'live-photo': photo }, { photo: result }, {}).ready).toBe(false);
     expect((await validateDocument(portal, photo)).mime).toBeNull();
-    expect(evaluateChecklist([r, unresolved], {}, { photo }, { photo: result }, {}).rows[1].status).toBe('CHECK_OFFICIAL_INSTRUCTIONS');
+    const unresolvedRow = evaluateChecklist([r, unresolved], {}, { photo }, { photo: result }, {}).rows[1];
+    // No file yet: needs changes, flagged technically unverified, not ready.
+    expect(unresolvedRow.status).toBe('NEEDS_CHANGES');
+    expect(unresolvedRow.technicalUnverified).toBe(true);
+    expect(unresolvedRow.mandatoryReady).toBe(false);
     expect(evaluateChecklist([], {}, {}, {}, {}).ready).toBe(false);
   });
 
   it('creates a ZIP containing only valid files with safe rule-based names', async () => {
     const { r, result } = await prepared();
     const optional = rule({ documentKey: 'optional', requiredness: 'OPTIONAL',
-      checks: [check({ kind: 'UNRESOLVED', value: null })] });
+      checks: [check({ kind: 'UNRESOLVED', value: null }),
+        check({ checkKey: 'review', field: 'TEXT', kind: 'APPLICANT_CONFIRMATION', value: 'Confirm' })] });
     const optionalResult = await validateDocument(optional, photo);
     const portal = rule({ documentKey: 'optional-portal', requiredness: 'OPTIONAL',
       fulfillment: 'OFFICIAL_PORTAL', preparationMethod: 'OFFICIAL_PORTAL' });
     const ready = evaluateChecklist([r, optional, portal], {}, { photo, optional: photo, 'optional-portal': photo },
       { photo: result, optional: optionalResult }, {});
-    expect(ready.rows[1].status).toBe('CHECK_OFFICIAL_INSTRUCTIONS');
+    // Unverified + unconfirmed: awaiting confirmation, excluded from the ZIP.
+    expect(ready.rows[1].status).toBe('AWAITING_CONFIRMATION');
+    expect(ready.rows[1].technicalUnverified).toBe(true);
     expect(ready.ready).toBe(true);
     const archive = await buildReadyZip(ready);
     const zip = await JSZip.loadAsync(await archive.arrayBuffer());

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { ActiveProfile, Answer, DocumentCheck, DocumentRule } from '../modelB/api';
 import {
@@ -7,6 +7,7 @@ import {
 import type { ExamProfileEntry } from '../modelB/profiles';
 import {
   buildEligibleZip, confirmationKey, evaluateChecklist, publicFileName, validateDocument,
+  technicalUnverifiedAspects,
   type CheckOutcome, type MachineResults, type RuleResult,
 } from '../modelB/policy';
 import {
@@ -120,7 +121,7 @@ function emptyStateText(rule: DocumentRule): string {
   const printedFmt = printedFormat(rule);
   const format = printedFmt && !/not stated/i.test(printedFmt) ? printedFmt : null;
   const maker = MAKER_SHORT_NAME[rule.preparationMethod];
-  if (maker) return range ? `Resize your ${maker} here to ${range}.` : `Resize your ${maker} here.`;
+  if (maker) return range ? `Resize your ${maker} here to ${range}.` : `Prepare your ${maker} here.`;
   const spec = [format, range].filter(Boolean).join(' · ');
   const tail = spec ? ` — ${spec}.` : '.';
   return rule.fulfillment === 'TOOLKIT'
@@ -134,6 +135,9 @@ function statusText(entry: ExamProfileEntry, rule: DocumentRule, row: RuleResult
   if (rule.fulfillment === 'OFFICIAL_PORTAL') return `Complete this step on the official ${entry.authorityName} portal.`;
   if (!file) return emptyStateText(rule);
   if (row?.status === 'NEEDS_CHANGES') return 'Needs changes — open Details to see what to fix.';
+  if (row?.mandatoryReady && row.technicalUnverified) {
+    return 'Ready — technical compliance not verified by this toolkit.';
+  }
   if (row?.status === 'PASS' || row?.status === 'CONFIRMED') return 'Ready.';
   if (row?.status === 'AWAITING_CONFIRMATION') {
     return 'Checks passed. Tick the confirmation below to finish.';
@@ -208,7 +212,11 @@ function CardDetails({
               return (
                 <li key={check.checkKey}>
                   {checkRowLabel(check)}:{' '}
-                  <span className="font-semibold">{outcome ? OUTCOME_TEXT[outcome] : 'Not checked yet'}</span>
+                  <span className="font-semibold">
+                    {check.kind === 'UNRESOLVED'
+                      ? 'Not verified by this toolkit'
+                      : outcome ? OUTCOME_TEXT[outcome] : 'Not checked yet'}
+                  </span>
                 </li>
               );
             })}
@@ -265,6 +273,10 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
   const profile = entry.profile;
   const [answers, setAnswers] = useState<Answers>({});
   const [files, setFiles] = useState<Files>({});
+  // Latest chosen files, for async validation completion: the `files`
+  // state captured when validation starts does not yet contain the file
+  // just chosen, so checking it there discarded every first validation.
+  const filesRef = useRef<Files>({});
   const [validations, setValidations] = useState<Validations>({});
   const [confirmations, setConfirmations] = useState<Confirmations>({});
   const [checking, setChecking] = useState(false);
@@ -323,6 +335,7 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
           restoredFiles[key] = new File([stored.blob], stored.name, { type: stored.blob.type });
         }
         if (Object.keys(restoredFiles).length === 0 && Object.keys(draft.confirmations).length === 0) return;
+        filesRef.current = restoredFiles;
         setFiles(restoredFiles);
         setConfirmations(draft.confirmations);
         setDirty(false);
@@ -400,7 +413,8 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
   async function validateOne(rule: DocumentRule, file: File) {
     try {
       const result = await validateDocument(rule, file);
-      setValidations((current) => (current[rule.documentKey]?.file === file || files[rule.documentKey] === file
+      setValidations((current) => (current[rule.documentKey]?.file === file
+        || filesRef.current[rule.documentKey] === file
         ? { ...current, [rule.documentKey]: result } : current));
     } catch {
       setNote('One file could not be checked. Try choosing it again.');
@@ -426,6 +440,7 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
     event.currentTarget.value = '';
     if (!file) return;
     setDirty(true);
+    filesRef.current = { ...filesRef.current, [rule.documentKey]: file };
     setFiles((current) => ({ ...current, [rule.documentKey]: file }));
     setValidations((current) => {
       const next = { ...current };
@@ -582,6 +597,14 @@ export default function ExamProfilePage({ entry }: { entry: ExamProfileEntry }) 
             <h3 className="type-h4">{rule.label}</h3>
             {!notApplicable && rule.instructions && (
               <p className="text-sm">{rule.instructions}</p>
+            )}
+            {!notApplicable && technicalUnverifiedAspects(rule).length > 0 && (
+              <p className="text-sm font-semibold" role="note">
+                The official notice does not specify the{' '}
+                {technicalUnverifiedAspects(rule).join(' and ')} for this document.
+                Technical compliance is not verified by this toolkit — check the
+                official instructions before you apply.
+              </p>
             )}
             {ownsQuestion(rule) && questionControl(rule.condition!.questionKey)}
             {notApplicable ? (

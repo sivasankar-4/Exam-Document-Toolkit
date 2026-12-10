@@ -310,7 +310,7 @@
           "field": "TEXT",
           "kind": "APPLICANT_CONFIRMATION",
           "sourceValueText": "Correct, legible document",
-          "value": "Confirm this is the applicable Certificate of Disability and is legible."
+          "value": "Confirm this is the applicable Certificate of Disability and is legible. Also confirm you have checked the official instructions for this document — this toolkit cannot verify its format or size."
         }
       ],
       "condition": {

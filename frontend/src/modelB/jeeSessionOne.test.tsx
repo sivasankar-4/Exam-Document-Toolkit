@@ -92,8 +92,11 @@ describe('JEE Main 2027 Session 1 preparation only', () => {
       const ready = evaluateChecklist([photo], {}, {photo:file}, {photo:validation}, {[confirmationKey('photo','document-review')]:true});
       expect(jeeFormatFeedback(photo, file, validation)).toMatch(/File type checked/);
       expect(ready.rows[0].checks).toContainEqual({checkKey:'size', outcome:'CHECK_OFFICIAL_INSTRUCTIONS'});
-      expect(ready.ready).toBe(false);
-      await expect(buildReadyZip(ready)).rejects.toThrow(/not ready/);
+      // Owner policy 2026-12-10: an unspecified size no longer permanently
+      // blocks a readable, explicitly confirmed file — but it is flagged
+      // technically unverified, never described as validated.
+      expect(ready.rows[0].technicalUnverified).toBe(true);
+      expect(ready.ready).toBe(true);
     }
   });
 

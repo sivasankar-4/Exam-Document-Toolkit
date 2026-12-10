@@ -236,7 +236,7 @@
           "field": "TEXT",
           "kind": "APPLICANT_CONFIRMATION",
           "sourceValueText": "Correct, legible document",
-          "value": "Confirm the uploaded photograph is clear."
+          "value": "Confirm the uploaded photograph is clear. Also confirm you have checked the official instructions for this document — this toolkit cannot verify its format or size."
         }
       ],
       "condition": null,
@@ -279,7 +279,7 @@
           "field": "TEXT",
           "kind": "APPLICANT_CONFIRMATION",
           "sourceValueText": "Correct, legible document",
-          "value": "Confirm the uploaded sheet shows your signature three times, one below the other, in black ink on plain white paper, clear and legible."
+          "value": "Confirm the uploaded sheet shows your signature three times, one below the other, in black ink on plain white paper, clear and legible. Also confirm you have checked the official instructions for this document — this toolkit cannot verify its format or size."
         }
       ],
       "condition": null,
