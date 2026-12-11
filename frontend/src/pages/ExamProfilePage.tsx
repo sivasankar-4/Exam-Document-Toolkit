@@ -358,6 +358,7 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
   // running must read as "Checking…", never as a failed check.
   const [validating, setValidating] = useState<Record<string, boolean>>({});
   const [note, setNote] = useState('');
+  const [downloadNote, setDownloadNote] = useState('');
   // Drafts (owner, 2026-12-08): "dirty" means the files/confirmations on
   // the page differ from the last save (or restore) of this exam's draft.
   const [dirty, setDirty] = useState(false);
@@ -659,6 +660,7 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
     const mime = await downloadMimeFor(file, validations[rule.documentKey]?.mime);
     const named = mime ? publicFileName(entry.slug, rule.documentKey, mime) : null;
     downloadBlob(file, named ?? `${entry.slug}-${rule.documentKey}`);
+    setDownloadNote(`${rule.label} download started. Check your downloads folder.`);
   }
 
   function answerQuestion(key: string, value: string) {
@@ -922,6 +924,7 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
             </p>
           )}
           {note && <p role="alert" className="text-sm">{note}</p>}
+          {downloadNote && <p role="status" className="text-sm">{downloadNote}</p>}
           {dirty && (
             <span className="text-sm font-semibold" role="status">Unsaved changes</span>
           )}

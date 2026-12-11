@@ -1794,3 +1794,14 @@ fixed; navigation/dialogs/sticky: bar desktop-sticky only, 44px
 targets verified. Contrast: --color-text-muted #5f6b7a used for
 input placeholders; 5.43:1 white, 5.11:1 subtle, 4.83:1 tinted —
 AA on all actual backgrounds. SpecForm inputMode test added.
+
+### Phase 4 Prompt 4 — accessibility (2026-12-11)
+Audit (source inspection): focus-visible outline global
+(index.css:44), main landmark + skip link, labelled navs/file
+inputs, role=status readiness/save, role=alert errors, status not
+colour-only (text labels). Finding (medium): individual download
+completion was not announced. Fix: downloadNote role=status
+message on individual download. ZIP navigates to thank-you page.
+No WCAG compliance claimed; screen-reader/device testing manual.
+Download announcement regression test added (downloads suite 6/6).
+Announcement test refined: vi.waitFor, asserts document label.

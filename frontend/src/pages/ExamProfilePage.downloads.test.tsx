@@ -112,6 +112,22 @@ describe('individual downloads', () => {
     }
   });
 
+  it('announces individual download start via role=status', async () => {
+    await renderJee();
+    const photo = cardFor('passport-size photograph');
+    await chooseFile(photo.querySelector('input[type="file"]')!, jpegFile('photo.jpg', 50_000));
+    const button = [...photo.querySelectorAll('button')]
+      .find((b) => b.textContent?.startsWith('Download'))!;
+    await act(async () => { button.click(); });
+    await vi.waitFor(() => {
+      const status = [...container.querySelectorAll('[role="status"]')]
+        .find((el) => el.textContent?.includes('download started'));
+      expect(status).toBeTruthy();
+      expect(status!.textContent).toContain('passport-size photograph');
+      expect(status!.textContent).toContain('download started. Check your downloads folder.');
+    }, { timeout: 5000, interval: 10 });
+  });
+
   it('JPEG bytes named .pdf download as .jpg with bytes unchanged', async () => {
     await renderJee();
     const photo = cardFor('passport-size photograph');
