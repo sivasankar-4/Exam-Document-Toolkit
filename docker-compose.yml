@@ -1,3 +1,7 @@
+# LOCAL DEVELOPMENT ONLY. Default credentials/origins below are
+# dev-only and must never be used in production. Production
+# requires explicit env values and an explicit HTTPS
+# VITE_API_BASE_URL build arg (see frontend/Dockerfile).
 services:
   mysql:
     image: mysql:8.0

@@ -1819,3 +1819,14 @@ profiles (metadata sync + profile tests), drafts, downloads/ZIP,
 PDF/image tools, navigation, accessibility; tsc clean; build OK.
 Remaining: physical-device workflow pass, TalkBack, iOS
 VoiceOver, Lighthouse on deployed URL.
+
+## Milestone 2 — CORS hardening verification (2026-12-11)
+CORS hardening implementation + automated verification: COMPLETED.
+Focused: CorsSecurityTest 7 passed, CorsValidationTest 6 passed,
+AdminSecurityTest included — 18 tests, 0 failures/errors/skipped.
+Full backend suite: 83 run, 0 failures, 0 errors, 18 skipped,
+BUILD SUCCESS. The 18 skipped are MySQL integration tests,
+skipped in this run (previously passed 18/18 in the isolated
+MySQL 8.0.44 run on 2026-12-11; not re-executed here).
+Production deployment validation NOT performed — passing tests
+do not prove production configuration. Docker build unverified.
