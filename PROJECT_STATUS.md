@@ -1805,3 +1805,17 @@ message on individual download. ZIP navigates to thank-you page.
 No WCAG compliance claimed; screen-reader/device testing manual.
 Download announcement regression test added (downloads suite 6/6).
 Announcement test refined: vi.waitFor, asserts document label.
+
+### Phase 4 Prompt 5 — final regression (2026-12-11)
+Verdict: PARTIALLY COMPLETE. No physical Android/iOS device,
+TalkBack/VoiceOver, or Lighthouse measurement was available in
+this environment — real-device, screen-reader and CWV criteria
+are NOT verified and Phase 4 is not marked complete.
+Verified: Prompt 2 lazy loading intact (main 295.87 kB/92.52
+gzip, profiles chunk separate), Prompt 3 inputMode/safe-area/
+contrast intact, Prompt 4 download announcement intact.
+Automated regression: 431/431 tests (38 files) covering all 19
+profiles (metadata sync + profile tests), drafts, downloads/ZIP,
+PDF/image tools, navigation, accessibility; tsc clean; build OK.
+Remaining: physical-device workflow pass, TalkBack, iOS
+VoiceOver, Lighthouse on deployed URL.
