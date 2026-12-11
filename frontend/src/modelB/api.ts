@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../api/config';
 export type Availability = 'VERIFIED_SUPPORTED' | 'NOT_YET_VERIFIED' | 'NOT_SUPPORTED';
 export interface Category { slug: string; label: string }
 export interface Exam { slug: string; displayName: string; availability: Availability }
@@ -53,7 +54,7 @@ export class ModelBApiError extends Error {
   }
 }
 
-const BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? 'http://localhost:8080/api';
+const BASE_URL = API_BASE_URL;
 const ROOT = '/public';
 const AVAILABILITY = ['VERIFIED_SUPPORTED', 'NOT_YET_VERIFIED', 'NOT_SUPPORTED'] as const;
 const METHODS = ['PHOTO', 'SIGNATURE', 'THUMB_IMPRESSION', 'DECLARATION', 'PDF',

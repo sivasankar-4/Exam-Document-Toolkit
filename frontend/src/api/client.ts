@@ -1,3 +1,4 @@
+import { API_BASE_URL } from './config';
 import type {
   Authority,
   DocumentSpec,
@@ -23,7 +24,7 @@ export function isConflict(error: unknown): boolean {
   return error instanceof ApiError && error.status === 409;
 }
 
-const BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? 'http://localhost:8080/api';
+const BASE_URL = API_BASE_URL;
 const TIMEOUT_MS = 4000;
 
 async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
