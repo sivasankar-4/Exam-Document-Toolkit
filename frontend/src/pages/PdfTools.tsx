@@ -44,6 +44,7 @@ export default function PdfTools() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const [result, setResult] = useState<{ blob: Blob; filename: string } | null>(null);
 
   // inspect
   const [info, setInfo] = useState<PdfInfo | null>(null);
@@ -63,10 +64,17 @@ export default function PdfTools() {
     setBusy(true);
     setError(null);
     setNote(null);
+    setResult(null);
     try {
       await fn();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'The operation failed. The file may be damaged or encrypted.');
+      setResult(null);
+      console.error('PDF operation failed:', err);
+      setError(
+        err instanceof Error && (err.message.startsWith('This PDF could not be opened') || err.message.startsWith('Enter a page range') || err.message.startsWith('Invalid page range') || err.message.startsWith('Pages must be') || err.message.includes('could not be opened'))
+          ? err.message
+          : 'The operation failed. Please try again with the original PDF file.',
+      );
     } finally {
       setBusy(false);
     }
@@ -107,7 +115,7 @@ export default function PdfTools() {
           <button
             key={t.id}
             type="button"
-            onClick={() => { setTab(t.id); setError(null); setNote(null); }}
+            onClick={() => { setTab(t.id); setError(null); setNote(null); setResult(null); }}
             aria-pressed={tab === t.id}
             className={`chip gap-1.5 ${tab === t.id ? 'border-primary bg-primary text-white' : 'border-line-strong bg-surface text-ink'}`}
           >
@@ -119,7 +127,12 @@ export default function PdfTools() {
 
       {busy && <Spinner label="Working on your PDF. This happens on your device and may take a moment for large files." />}
       {error && <div className="rounded-lg border border-danger bg-danger-subtle px-3 py-2 text-sm text-danger" role="alert">{error}</div>}
-      {note && <div className="rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-sm text-brand-900">{note}</div>}
+      {note && <div className="rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-sm text-brand-900" role="status">{note}</div>}
+      {result && (
+        <button type="button" className="btn-primary" onClick={() => downloadBlob(result.blob, result.filename)}>
+          Download {result.filename} ({formatBytes(result.blob.size)})
+        </button>
+      )}
 
       <div className="card space-y-4">
         {tab === 'inspect' && (
@@ -153,8 +166,9 @@ export default function PdfTools() {
             <button type="button" className="btn-primary" disabled={busy || images.length === 0}
               onClick={() => void run(async () => {
                 const blob = await imagesToPdf(images);
-                downloadBlob(blob, 'images-combined.pdf');
-                setNote(`Created a ${await inspectPdf(blob).then((i) => i.pageCount)}-page PDF (${formatBytes(blob.size)}).`);
+                const pages = (await inspectPdf(blob)).pageCount;
+                setResult({ blob, filename: 'images-combined.pdf' });
+                setNote(`Created a ${pages}-page PDF (${formatBytes(blob.size)}). Use the Download button below to save it.`);
               })}>
               {busy ? 'Working…' : 'Create PDF'}
             </button>
@@ -172,8 +186,9 @@ export default function PdfTools() {
             <button type="button" className="btn-primary" disabled={busy || pdfs.length < 2}
               onClick={() => void run(async () => {
                 const blob = await mergePdfs(pdfs);
-                downloadBlob(blob, 'merged.pdf');
-                setNote(`Merged into one PDF (${formatBytes(blob.size)}).`);
+                const pages = (await inspectPdf(blob)).pageCount;
+                setResult({ blob, filename: 'merged.pdf' });
+                setNote(`Merged into one ${pages}-page PDF (${formatBytes(blob.size)}). Use the Download button below to save it.`);
               })}>
               {busy ? 'Working…' : 'Merge PDFs'}
             </button>
@@ -197,8 +212,9 @@ export default function PdfTools() {
                 const infoSingle = await inspectPdf(single);
                 const indices = parsePageRange(range, infoSingle.pageCount);
                 const blob = await extractPages(single, indices);
-                downloadBlob(blob, 'extracted-pages.pdf');
-                setNote(`Extracted ${indices.length} page(s) into a new PDF (${formatBytes(blob.size)}).`);
+                await inspectPdf(blob);
+                setResult({ blob, filename: 'extracted-pages.pdf' });
+                setNote(`Extracted ${indices.length} page(s) into a new PDF (${formatBytes(blob.size)}). Use the Download button below to save it.`);
               })}>
               {busy ? 'Working…' : 'Extract pages'}
             </button>
@@ -224,8 +240,9 @@ export default function PdfTools() {
               onClick={() => void run(async () => {
                 if (!single) return;
                 const blob = await rotatePages(single, angle);
-                downloadBlob(blob, 'rotated.pdf');
-                setNote(`Rotated all pages by ${angle}° (${formatBytes(blob.size)}).`);
+                const pages = (await inspectPdf(blob)).pageCount;
+                setResult({ blob, filename: 'rotated.pdf' });
+                setNote(`Rotated all ${pages} page(s) by ${angle}° (${formatBytes(blob.size)}). Use the Download button below to save it.`);
               })}>
               {busy ? 'Working…' : 'Rotate PDF'}
             </button>
@@ -249,7 +266,10 @@ export default function PdfTools() {
               onClick={() => void run(async () => {
                 if (!single) return;
                 const { blob, note: compressNote } = await bestEffortCompress(single);
-                if (blob.size < single.size) downloadBlob(blob, 'compressed.pdf');
+                if (blob.size < single.size) {
+                  await inspectPdf(blob);
+                  setResult({ blob, filename: 'compressed.pdf' });
+                }
                 setNote(`${compressNote} Original: ${formatBytes(single.size)} · Result: ${formatBytes(blob.size)}.`);
               })}>
               {busy ? 'Working…' : 'Compress (best effort)'}

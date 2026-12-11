@@ -43,3 +43,53 @@ describe('bestEffortCompress wording', () => {
     expect(result.note).not.toMatch(/rasterising engine|object streams/i);
   });
 });
+
+import {
+  PDF_UNREADABLE_MESSAGE,
+  extractPages,
+  imagesToPdf,
+  inspectPdf,
+  mergePdfs,
+  rotatePages,
+} from './pdf';
+
+async function makePdf(pages: number): Promise<Blob> {
+  const doc = await PDFDocument.create();
+  for (let i = 0; i < pages; i++) doc.addPage([300, 400]);
+  const bytes = await doc.save();
+  return new Blob([bytes.buffer as ArrayBuffer], { type: 'application/pdf' });
+}
+const corruptPdf = () => new Blob(['%PDF-1.4 garbage not a pdf'], { type: 'application/pdf' });
+
+describe('corrupt PDF handling (Task 3)', () => {
+  it.each([
+    ['inspect', (f: Blob) => inspectPdf(f)],
+    ['merge', async (f: Blob) => mergePdfs([await makePdf(1), f])],
+    ['extract', (f: Blob) => extractPages(f, [0])],
+    ['rotate', (f: Blob) => rotatePages(f, 90)],
+    ['compress', (f: Blob) => bestEffortCompress(f)],
+  ])('%s rejects corrupt PDF with friendly message', async (_name, fn) => {
+    await expect(fn(corruptPdf())).rejects.toThrow(PDF_UNREADABLE_MESSAGE);
+  });
+  it('inspect rejects empty PDF', async () => {
+    await expect(inspectPdf(new Blob([], { type: 'application/pdf' }))).rejects.toThrow(PDF_UNREADABLE_MESSAGE);
+  });
+});
+
+describe('valid PDF operations (Task 3)', () => {
+  it('merge combines page counts', async () => {
+    expect((await inspectPdf(await mergePdfs([await makePdf(2), await makePdf(1)]))).pageCount).toBe(3);
+  });
+  it('extract returns requested pages', async () => {
+    expect((await inspectPdf(await extractPages(await makePdf(3), [1]))).pageCount).toBe(1);
+  });
+  it('rotate applies rotation', async () => {
+    const out = await rotatePages(await makePdf(2), 90);
+    const doc = await PDFDocument.load(new Uint8Array(await out.arrayBuffer()));
+    expect(doc.getPageCount()).toBe(2);
+    expect(doc.getPage(0).getRotation().angle).toBe(90);
+  });
+  it('imagesToPdf rejects corrupt image friendly', async () => {
+    await expect(imagesToPdf([new Blob(['not an image'])])).rejects.toThrow(/could not be opened/);
+  });
+});

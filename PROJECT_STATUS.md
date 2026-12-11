@@ -1830,3 +1830,29 @@ skipped in this run (previously passed 18/18 in the isolated
 MySQL 8.0.44 run on 2026-12-11; not re-executed here).
 Production deployment validation NOT performed — passing tests
 do not prove production configuration. Docker build unverified.
+
+## Post-Deployment Validation Task 3 (2026-12-11)
+- Corrupt PDF root cause: pdf-lib parses lazily; corrupt files load, then
+  throw raw errors on first page access. `loadPdf` in processing/pdf.ts now
+  forces page-count validation and throws one friendly message for
+  malformed/empty/encrypted PDFs across inspect/merge/extract/rotate/
+  compress; corrupt images in Images-to-PDF also friendly.
+- PDF outputs now use an explicit Download button with filename, size and
+  page count in the note (previously silent auto-download).
+- Signature drawing mode does not exist in source or spec; Task 1 report
+  observation was erroneous. No feature added.
+- Tests: 451/451 frontend (10 new), tsc clean, production build pass.
+  Not deployed; awaiting owner review/push.
+- Task 3 final hardening: output page-count validation runs BEFORE
+  setResult for images/merge/split/rotate/compress; run() clears result
+  on error, so no stale/apparent-success download. Post-load pdf-lib
+  errors (copyPages/save) converted to friendly message via guardPdf,
+  original logged to console for diagnostics. Tests added: truncated
+  PDF, encryption-declaring PDF, no-Download-on-validation-failure
+  component test. Encrypted fixture is a minimal /Encrypt-declaring
+  PDF, not a real password-encrypted file (limitation).
+- Error classification: only known pdf-lib parsing/structural/encryption
+  errors become the friendly message; unexpected errors rethrow unchanged
+  (UI shows generic failure, original logged). Encryption fixture
+  exercises pdf-lib's encrypted-document rejection message path; it is
+  not a real password-encrypted PDF.
