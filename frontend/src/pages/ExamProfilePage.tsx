@@ -903,7 +903,7 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
         </>
       )}
 
-      <div className="lg:sticky lg:bottom-0 z-10 -mx-4 border-t border-line bg-surface px-4 py-3 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+      <div className="lg:sticky lg:bottom-0 z-10 -mx-4 border-t border-line bg-surface px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
         <div className="mx-auto flex w-full max-w-content flex-wrap items-center gap-3">
           <button type="button" className="btn-secondary" disabled={checking} onClick={() => void validateAll()}>
             {checking ? 'Checking…' : 'Check all files'}

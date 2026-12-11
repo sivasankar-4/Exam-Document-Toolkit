@@ -1777,3 +1777,20 @@ adds ExamProfilePage + profiles chunks (all 19 profiles together,
 321.00 kB/33.41 gzip); pdf-lib es chunk is dynamic-imported on PDF
 validation and static in lazy PdfTools — not in initial HTML.
 Import-rejection regression test added (controlled vi.doMock).
+### Phase 4 Prompt 3 — mobile UX (2026-12-11)
+Audit-backed fixes only: muted text #98a2b3 (2.58:1) -> #5f6b7a
+(AA); inputs text-base on mobile (prevents iOS focus zoom), text-sm
+from sm up; SpecForm numeric fields inputMode="numeric";
+viewport-fit=cover + safe-area bottom padding on action bar.
+Touch targets already 44px (index.css). No layout redesign.
+Device verification (320-390px, iOS/Android) still manual.
+Audit evidence (source/CSS inspection only; NO browser viewport
+emulation or physical-device testing at 320/360/375/390px):
+Home/directory (Home.tsx, ExamDirectory.tsx) no issue found;
+exam profile/forms (ExamProfilePage) input zoom + safe-area fixed;
+upload/selected-file no issue found; readiness/downloads no issue
+found; MyDrafts no issue found; Image/PDF tools numeric keyboard
+fixed; navigation/dialogs/sticky: bar desktop-sticky only, 44px
+targets verified. Contrast: --color-text-muted #5f6b7a used for
+input placeholders; 5.43:1 white, 5.11:1 subtle, 4.83:1 tinted —
+AA on all actual backgrounds. SpecForm inputMode test added.

@@ -14,7 +14,7 @@
   --color-navy: #172b46;
   --color-text: #172033;
   --color-text-secondary: #667085;
-  --color-text-muted: #98a2b3;
+  --color-text-muted: #5f6b7a; /* AA contrast on white/subtle (Phase 4 Prompt 3) */
   --color-bg: #ffffff;
   --color-bg-subtle: #f7f8fa;
   --color-surface: #ffffff;
@@ -146,7 +146,7 @@
   }
 
   .input {
-    @apply min-h-[44px] w-full rounded-sm border border-line-strong bg-surface px-3 py-2.5 text-sm text-ink placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-subtle;
+    @apply min-h-[44px] w-full rounded-sm border border-line-strong bg-surface px-3 py-2.5 text-base text-ink placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-subtle sm:text-sm;
   }
   select.input {
     @apply pr-8;

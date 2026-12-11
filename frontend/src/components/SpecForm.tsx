@@ -84,22 +84,22 @@ export default function SpecForm({ initial, onChange, variant = 'custom' }: Prop
       <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-5">
         <div>
           <label className="label" htmlFor={`${idPrefix}-width`}>Width (px)</label>
-          <input id={`${idPrefix}-width`} type="number" min={1} value={width} className="input"
+          <input id={`${idPrefix}-width`} type="number" inputMode="numeric" min={1} value={width} className="input"
             onChange={(e) => { setWidth(e.target.value); emit({ width: e.target.value }); }} />
         </div>
         <div>
           <label className="label" htmlFor={`${idPrefix}-height`}>Height (px)</label>
-          <input id={`${idPrefix}-height`} type="number" min={1} value={height} className="input"
+          <input id={`${idPrefix}-height`} type="number" inputMode="numeric" min={1} value={height} className="input"
             onChange={(e) => { setHeight(e.target.value); emit({ height: e.target.value }); }} />
         </div>
         <div>
           <label className="label" htmlFor={`${idPrefix}-min-size-kb`}>Min size (KB)</label>
-          <input id={`${idPrefix}-min-size-kb`} type="number" min={0} value={minKb} className="input"
+          <input id={`${idPrefix}-min-size-kb`} type="number" inputMode="numeric" min={0} value={minKb} className="input"
             onChange={(e) => { setMinKb(e.target.value); emit({ minKb: e.target.value }); }} />
         </div>
         <div>
           <label className="label" htmlFor={`${idPrefix}-max-size-kb`}>Max size (KB)</label>
-          <input id={`${idPrefix}-max-size-kb`} type="number" min={1} value={maxKb} className="input"
+          <input id={`${idPrefix}-max-size-kb`} type="number" inputMode="numeric" min={1} value={maxKb} className="input"
             onChange={(e) => { setMaxKb(e.target.value); emit({ maxKb: e.target.value }); }} />
         </div>
         <div>
