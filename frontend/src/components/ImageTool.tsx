@@ -83,7 +83,6 @@ export default function ImageTool({ spec, variant, registerKey }: Props) {
   const [dragOver, setDragOver] = useState(false);
   const [fileError, setFileError] = useState<{ what: string; expected: string; action: string } | null>(null);
   const [selectedInfo, setSelectedInfo] = useState<string | null>(null);
-  const [encodeNote, setEncodeNote] = useState<string | null>(null);
   const [result, setResult] = useState<{ blob: Blob; url: string } | null>(null);
   const [report, setReport] = useState<ValidationReport | null>(null);
   const previewRef = useRef<HTMLCanvasElement>(null);
@@ -107,7 +106,6 @@ export default function ImageTool({ spec, variant, registerKey }: Props) {
       return null;
     });
     setReport(null);
-    setEncodeNote(null);
     if (registerKey) toolkit.removePrepared(registerKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [spec, transform, brightness, contrast, flattenWhite, targetW, targetH]);
@@ -153,7 +151,6 @@ export default function ImageTool({ spec, variant, registerKey }: Props) {
     setSelectedInfo(null);
     setResult(null);
     setReport(null);
-    setEncodeNote(null);
     // Plain-English source checks first (UI spec Screen 06 states): every
     // message says what happened, what was expected, and what to do.
     if (file.size > MAX_SOURCE_BYTES) {
@@ -222,7 +219,6 @@ export default function ImageTool({ spec, variant, registerKey }: Props) {
         spec.minSizeBytes,
         spec.maxSizeBytes,
       );
-      setEncodeNote(encoded.note);
       if (result) URL.revokeObjectURL(result.url);
       const url = URL.createObjectURL(encoded.blob);
       setResult({ blob: encoded.blob, url });
@@ -407,7 +403,6 @@ export default function ImageTool({ spec, variant, registerKey }: Props) {
                 setFlattenWhite(defaults.flattenWhite);
                 setResult(null);
                 setReport(null);
-                setEncodeNote(null);
               }}
             >
               Reset edits
@@ -424,7 +419,6 @@ export default function ImageTool({ spec, variant, registerKey }: Props) {
                 setSelectedInfo(null);
                 setResult(null);
                 setReport(null);
-                setEncodeNote(null);
                 setError(null);
                 setFileError(null);
                 setTransform(DEFAULT_TRANSFORM);
@@ -439,7 +433,6 @@ export default function ImageTool({ spec, variant, registerKey }: Props) {
             )}
           </div>
 
-          {encodeNote && <p className="text-sm text-slate-600">{encodeNote}</p>}
           {report && <ValidationResults report={report} />}
 
           {/* Mobile-only sticky action bar: on small screens the primary
