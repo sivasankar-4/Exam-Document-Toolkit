@@ -79,3 +79,93 @@ describe('PDF result exposure (Task 3 final)', () => {
     container.remove();
   });
 });
+
+describe('PDF file adding (live QA 2026-12-12)', () => {
+  async function renderTools() {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+    const container = document.createElement('div');
+    document.body.append(container);
+    const root = createRoot(container);
+    await act(async () => root.render(<PdfTools />));
+    const openTab = async (name: string) => {
+      const tab = [...container.querySelectorAll('button')]
+        .find((b) => b.textContent?.includes(name))!;
+      await act(async () => tab.click());
+    };
+    const pick = async (selector: string, files: File[]) => {
+      const input = container.querySelector(selector) as HTMLInputElement;
+      Object.defineProperty(input, 'files', { value: files, configurable: true });
+      await act(async () => input.dispatchEvent(new Event('change', { bubbles: true })));
+    };
+    const actionButton = (name: string) => [...container.querySelectorAll('button')]
+      .filter((b) => b.textContent?.includes(name)).slice(-1)[0] as HTMLButtonElement;
+    return { container, root, openTab, pick, actionButton };
+  }
+
+  it('merge: adding PDFs one by one accumulates, remove works, Merge enables at 2', async () => {
+    const { container, root, openTab, pick, actionButton } = await renderTools();
+    await openTab('Merge PDFs');
+    expect(container.textContent).toContain('Add PDF');
+    expect(actionButton('Merge PDFs').disabled).toBe(true);
+
+    await pick('#pdf-merge-files', [new File(['a'], 'a.pdf', { type: 'application/pdf' })]);
+    expect(container.textContent).toContain('a.pdf');
+    expect(container.textContent).toContain('Add one more PDF to merge.');
+    expect(actionButton('Merge PDFs').disabled).toBe(true);
+
+    // Second pick appends instead of replacing the first file.
+    await pick('#pdf-merge-files', [new File(['b'], 'b.pdf', { type: 'application/pdf' })]);
+    expect(container.textContent).toContain('a.pdf');
+    expect(container.textContent).toContain('b.pdf');
+    expect(actionButton('Merge PDFs').disabled).toBe(false);
+
+    const removeA = container.querySelector('[aria-label="Remove a.pdf"]') as HTMLButtonElement;
+    await act(async () => removeA.click());
+    expect(container.textContent).not.toContain('a.pdf');
+    expect(container.textContent).toContain('b.pdf');
+    expect(actionButton('Merge PDFs').disabled).toBe(true);
+    await act(async () => root.unmount());
+    container.remove();
+  });
+
+  it('images: adding images one by one accumulates and remove works', async () => {
+    const { container, root, openTab, pick, actionButton } = await renderTools();
+    await openTab('Images to PDF');
+    expect(container.textContent).toContain('Add image');
+    expect(actionButton('Create PDF').disabled).toBe(true);
+
+    await pick('#pdf-images-files', [new File(['x'], 'photo.jpg', { type: 'image/jpeg' })]);
+    await pick('#pdf-images-files', [new File(['y'], 'sign.png', { type: 'image/png' })]);
+    expect(container.textContent).toContain('photo.jpg');
+    expect(container.textContent).toContain('sign.png');
+    expect(actionButton('Create PDF').disabled).toBe(false);
+
+    const removePhoto = container.querySelector('[aria-label="Remove photo.jpg"]') as HTMLButtonElement;
+    await act(async () => removePhoto.click());
+    expect(container.textContent).not.toContain('photo.jpg');
+    expect(container.textContent).toContain('sign.png');
+    await act(async () => root.unmount());
+    container.remove();
+  });
+
+  it('native file inputs are hidden behind clear buttons on every tab', async () => {
+    const { container, root, openTab } = await renderTools();
+    const tabs: Array<[string, string, string]> = [
+      ['Check a PDF', '#pdf-inspect-file', 'Choose file'],
+      ['Images to PDF', '#pdf-images-files', 'Add image'],
+      ['Merge PDFs', '#pdf-merge-files', 'Add PDF'],
+      ['Split / extract', '#pdf-split-file', 'Choose file'],
+      ['Rotate', '#pdf-rotate-file', 'Choose file'],
+      ['Compress', '#pdf-compress-file', 'Choose file'],
+    ];
+    for (const [tabName, selector, buttonText] of tabs) {
+      await openTab(tabName);
+      const input = container.querySelector(selector) as HTMLInputElement;
+      expect(input.className).toContain('sr-only');
+      expect(container.textContent).toContain(buttonText);
+      expect(container.textContent).not.toContain('No file chosen');
+    }
+    await act(async () => root.unmount());
+    container.remove();
+  });
+});

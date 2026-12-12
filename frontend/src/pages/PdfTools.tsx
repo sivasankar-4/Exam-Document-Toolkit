@@ -39,6 +39,113 @@ function fileList(files: FileList | null): File[] {
   return files ? Array.from(files) : [];
 }
 
+/**
+ * Single-PDF picker. The native input is hidden behind a clear button so the
+ * browser's "Choose File / No file chosen" box never shows next to the
+ * Selected line.
+ */
+function SinglePdfPicker({
+  id,
+  file,
+  onPick,
+}: {
+  id: string;
+  file: File | null;
+  onPick: (file: File | undefined) => void;
+}) {
+  return (
+    <div>
+      <label className="label" htmlFor={id}>PDF file</label>
+      <input
+        id={id}
+        type="file"
+        accept="application/pdf"
+        className="file-picker-input sr-only"
+        onChange={(e) => {
+          const picked = e.target.files?.[0];
+          // Reset so choosing the same file again still fires onChange.
+          e.target.value = '';
+          onPick(picked);
+        }}
+      />
+      <label htmlFor={id} className="file-picker-label btn-secondary cursor-pointer">
+        {file ? 'Change file' : 'Choose file'}
+      </label>
+      {file && <p className="mt-1 text-sm text-secondary" role="status">Selected: {file.name}</p>}
+    </div>
+  );
+}
+
+/**
+ * Multi-file picker (Merge PDFs, Images to PDF). Files accumulate: each use
+ * of the Add button appends to the visible list instead of replacing it, so
+ * adding files one by one works. Each file can be removed.
+ */
+function FileListPicker({
+  id,
+  label,
+  accept,
+  files,
+  addLabel,
+  helper,
+  onAdd,
+  onRemove,
+}: {
+  id: string;
+  label: string;
+  accept: string;
+  files: File[];
+  addLabel: string;
+  helper: string;
+  onAdd: (files: File[]) => void;
+  onRemove: (index: number) => void;
+}) {
+  return (
+    <div>
+      <label className="label" htmlFor={id}>{label}</label>
+      {files.length > 0 && (
+        <ul className="mb-2 space-y-1">
+          {files.map((file, index) => (
+            <li
+              key={`${file.name}-${file.size}-${index}`}
+              className="flex items-center justify-between gap-3 rounded bg-subtle px-3 py-2 text-sm"
+            >
+              <span className="min-w-0 truncate">
+                {index + 1}. {file.name} ({formatBytes(file.size)})
+              </span>
+              <button
+                type="button"
+                className="btn-ghost shrink-0"
+                aria-label={`Remove ${file.name}`}
+                onClick={() => onRemove(index)}
+              >
+                Remove
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <input
+        id={id}
+        type="file"
+        accept={accept}
+        multiple
+        className="file-picker-input sr-only"
+        onChange={(e) => {
+          const picked = fileList(e.target.files);
+          // Reset so the same file can be added again and every pick fires.
+          e.target.value = '';
+          if (picked.length > 0) onAdd(picked);
+        }}
+      />
+      <label htmlFor={id} className="file-picker-label btn-secondary cursor-pointer">
+        {addLabel}
+      </label>
+      <p className="mt-1 text-xs text-slate-500" role="status">{helper}</p>
+    </div>
+  );
+}
+
 export default function PdfTools() {
   const [tab, setTab] = useState<Tab>('inspect');
   const [busy, setBusy] = useState(false);
@@ -157,11 +264,7 @@ export default function PdfTools() {
               <label className="label" htmlFor="pdf-inspect-max-size-kb">Maximum file size from your notification (KB, optional)</label>
               <input id="pdf-inspect-max-size-kb" type="number" min={1} value={maxKb} onChange={(e) => setMaxKb(e.target.value)} className="input w-48" placeholder="e.g. 300" />
             </div>
-            <div>
-              <label className="label" htmlFor="pdf-inspect-file">PDF file</label>
-              <input id="pdf-inspect-file" type="file" accept="application/pdf" className="input" onChange={(e) => void onInspect(e.target.files?.[0])} />
-              {single && <p className="mt-1 text-sm text-secondary" role="status">Selected: {single.name}</p>}
-            </div>
+            <SinglePdfPicker id="pdf-inspect-file" file={single} onPick={(file) => void onInspect(file)} />
             {info && (
               <p className="text-sm text-slate-700">
                 Pages: <strong>{info.pageCount}</strong> · Size: <strong>{formatBytes(info.sizeBytes)}</strong>
@@ -174,12 +277,16 @@ export default function PdfTools() {
 
         {tab === 'images' && (
           <>
-            <div>
-              <label className="label" htmlFor="pdf-images-files">Images (in page order)</label>
-              <input id="pdf-images-files" type="file" accept="image/jpeg,image/png" multiple className="input"
-                onChange={(e) => setImages(fileList(e.target.files))} />
-              <p className="mt-1 text-xs text-slate-500">{images.length} image(s) selected. Pages are made in the order shown. Choose the files again to change the order.</p>
-            </div>
+            <FileListPicker
+              id="pdf-images-files"
+              label="Images (in page order)"
+              accept="image/jpeg,image/png"
+              files={images}
+              addLabel="Add image"
+              helper={`${images.length} image(s) added. Pages are made in the order shown.`}
+              onAdd={(picked) => setImages((prev) => [...prev, ...picked])}
+              onRemove={(index) => setImages((prev) => prev.filter((_, i) => i !== index))}
+            />
             <button type="button" className="btn-primary" disabled={busy || images.length === 0}
               onClick={() => void run(async () => {
                 const blob = await imagesToPdf(images);
@@ -194,12 +301,18 @@ export default function PdfTools() {
 
         {tab === 'merge' && (
           <>
-            <div>
-              <label className="label" htmlFor="pdf-merge-files">PDF files (in merge order)</label>
-              <input id="pdf-merge-files" type="file" accept="application/pdf" multiple className="input"
-                onChange={(e) => setPdfs(fileList(e.target.files))} />
-              <p className="mt-1 text-xs text-slate-500">{pdfs.length} PDF(s) selected.</p>
-            </div>
+            <FileListPicker
+              id="pdf-merge-files"
+              label="PDF files (in merge order)"
+              accept="application/pdf"
+              files={pdfs}
+              addLabel="Add PDF"
+              helper={pdfs.length === 1
+                ? '1 PDF added. Add one more PDF to merge.'
+                : `${pdfs.length} PDF(s) added.`}
+              onAdd={(picked) => setPdfs((prev) => [...prev, ...picked])}
+              onRemove={(index) => setPdfs((prev) => prev.filter((_, i) => i !== index))}
+            />
             <button type="button" className="btn-primary" disabled={busy || pdfs.length < 2}
               onClick={() => void run(async () => {
                 const blob = await mergePdfs(pdfs);
@@ -214,12 +327,7 @@ export default function PdfTools() {
 
         {tab === 'split' && (
           <>
-            <div>
-              <label className="label" htmlFor="pdf-split-file">PDF file</label>
-              <input id="pdf-split-file" type="file" accept="application/pdf" className="input"
-                onChange={(e) => setSingle(e.target.files?.[0] ?? null)} />
-              {single && <p className="mt-1 text-sm text-secondary" role="status">Selected: {single.name}</p>}
-            </div>
+            <SinglePdfPicker id="pdf-split-file" file={single} onPick={(file) => setSingle(file ?? null)} />
             <div>
               <label className="label" htmlFor="pdf-split-pages">Pages to extract (e.g. 1-3 or 1,4,6)</label>
               <input id="pdf-split-pages" value={range} onChange={(e) => setRange(e.target.value)} className="input w-48" />
@@ -241,12 +349,7 @@ export default function PdfTools() {
 
         {tab === 'rotate' && (
           <>
-            <div>
-              <label className="label" htmlFor="pdf-rotate-file">PDF file</label>
-              <input id="pdf-rotate-file" type="file" accept="application/pdf" className="input"
-                onChange={(e) => setSingle(e.target.files?.[0] ?? null)} />
-              {single && <p className="mt-1 text-sm text-secondary" role="status">Selected: {single.name}</p>}
-            </div>
+            <SinglePdfPicker id="pdf-rotate-file" file={single} onPick={(file) => setSingle(file ?? null)} />
             <div>
               <label className="label" htmlFor="pdf-rotate-angle">Rotate all pages by</label>
               <select id="pdf-rotate-angle" value={angle} onChange={(e) => setAngle(Number(e.target.value) as 90 | 180 | 270)} className="input w-48">
@@ -276,12 +379,7 @@ export default function PdfTools() {
               still too large, scan it again at 200 DPI in greyscale, or split it into parts.
               Never make a certificate hard to read just to reach a size.
             </div>
-            <div>
-              <label className="label" htmlFor="pdf-compress-file">PDF file</label>
-              <input id="pdf-compress-file" type="file" accept="application/pdf" className="input"
-                onChange={(e) => setSingle(e.target.files?.[0] ?? null)} />
-              {single && <p className="mt-1 text-sm text-secondary" role="status">Selected: {single.name}</p>}
-            </div>
+            <SinglePdfPicker id="pdf-compress-file" file={single} onPick={(file) => setSingle(file ?? null)} />
             <button type="button" className="btn-primary" disabled={busy || !single}
               onClick={() => void run(async () => {
                 if (!single) return;
