@@ -10,10 +10,10 @@ import {
 } from '../components/ToolIcons';
 
 const TOOLS = [
-  { to: '/tools/photo', title: 'Photo Maker', text: 'Make a photo to the exact size you need.', icon: PhotoIcon },
-  { to: '/tools/signature', title: 'Signature Maker', text: 'Clean background, exact size.', icon: SignatureIcon },
-  { to: '/tools/thumb', title: 'Thumb Impression Maker', text: 'Crop and size a thumb impression.', icon: ThumbIcon },
-  { to: '/tools/declaration', title: 'Declaration Maker', text: 'Trim and size a handwritten declaration.', icon: DeclarationIcon },
+  { to: '/tools/photo', title: 'Photo Resizer', text: 'Make a photo to the exact size you need.', icon: PhotoIcon },
+  { to: '/tools/signature', title: 'Signature Resizer', text: 'Clean background, exact size.', icon: SignatureIcon },
+  { to: '/tools/thumb', title: 'Thumb Impression Resizer', text: 'Crop and size a thumb impression.', icon: ThumbIcon },
+  { to: '/tools/declaration', title: 'Declaration Resizer', text: 'Trim and size a handwritten declaration.', icon: DeclarationIcon },
   { to: '/tools/pdf', title: 'PDF Toolkit', text: 'Merge, split, rotate and compress PDFs.', icon: PdfIcon },
   { to: '/tools/custom', title: 'Custom Specification', text: 'Use the exact rules from your notification.', icon: CustomSpecIcon },
   { to: '/tools/pdf', title: 'Check a Document', text: 'Check a file against the official rules.', icon: CheckDocumentIcon },

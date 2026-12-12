@@ -14,10 +14,10 @@ import {
 } from '../components/ToolIcons';
 
 const TOOLS = [
-  { to: '/tools/photo', title: 'Photo Maker', text: 'Set your photo’s width, height and file size to match your exam requirements.', icon: PhotoIcon },
-  { to: '/tools/signature', title: 'Signature Maker', text: 'Set a white background and resize your signature while keeping thin lines clear.', icon: SignatureIcon },
-  { to: '/tools/thumb', title: 'Thumb Impression Maker', text: 'Prepare your left or right thumb impression to match your exam requirements.', icon: ThumbIcon },
-  { to: '/tools/declaration', title: 'Declaration Maker', text: 'Prepare a photo of your handwritten declaration to match your exam requirements.', icon: DeclarationIcon },
+  { to: '/tools/photo', title: 'Photo Resizer', text: 'Set your photo’s width, height and file size to match your exam requirements.', icon: PhotoIcon },
+  { to: '/tools/signature', title: 'Signature Resizer', text: 'Set a white background and resize your signature while keeping thin lines clear.', icon: SignatureIcon },
+  { to: '/tools/thumb', title: 'Thumb Impression Resizer', text: 'Prepare your left or right thumb impression to match your exam requirements.', icon: ThumbIcon },
+  { to: '/tools/declaration', title: 'Declaration Resizer', text: 'Prepare a photo of your handwritten declaration to match your exam requirements.', icon: DeclarationIcon },
   { to: '/tools/pdf', title: 'PDF Tools', text: 'Turn images into PDFs. Combine, split or rotate PDFs. Check file details or reduce file size.', icon: PdfIcon },
   { to: '/tools/custom', title: 'Set Image Size Yourself', text: 'Enter the required width, height and file size from your exam notice.', icon: CustomSpecIcon },
   { to: '/tools/pdf', title: 'Check a PDF', text: 'See its size and page count, and check if it opens. This does not check exam eligibility or acceptance by an exam authority.', icon: CheckDocumentIcon },

@@ -190,8 +190,8 @@ describe('D-1: unspecified technical requirements, one consistent policy', () =>
     expect(card.textContent).toContain('Technical compliance is not verified by this toolkit');
     expect(card.textContent).not.toContain('Resize your photo here');
     expect(card.textContent).toContain('Prepare your photo here.');
-    // Photo Maker stays available without implying a validated target.
-    expect(card.textContent).toContain('Open Photo Maker');
+    // Photo Resizer stays available without implying a validated target.
+    expect(card.textContent).toContain('Open Photo Resizer');
   });
 
   it('UPSC photo: readable file + confirmation reaches ready, marked not verified', async () => {

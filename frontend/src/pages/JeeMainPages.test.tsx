@@ -200,7 +200,7 @@ describe('JEE Main combined page (requirements + preparation, one page)', () => 
     expect(html).toContain('<details');
     expect(html).toContain('>Details</summary>');
     // Short tool buttons, no helper prose next to them.
-    expect(html).toContain('Open Photo Maker');
+    expect(html).toContain('Open Photo Resizer');
     expect(html).not.toContain('Make this document — open');
     // Portal steps are grouped as one line each, and appear only once:
     // the old duplicated portal cards under the requirements list are gone.

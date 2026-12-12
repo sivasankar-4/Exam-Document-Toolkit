@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { ToolkitProvider } from '../state/ToolkitContext';
 import ImageToolPage from './ImageToolPage';
 
-describe('Photo Maker default dimensions', () => {
+describe('Photo Resizer default dimensions', () => {
   it('labels 350 × 450 px as editable starting values, not exam requirements', () => {
     const html = renderToStaticMarkup(
       <StaticRouter location="/tools/photo">

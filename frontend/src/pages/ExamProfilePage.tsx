@@ -71,10 +71,10 @@ function printedRangeNumbers(rule: DocumentRule): { minKb: number; maxKb: number
 }
 
 const TOOL_FOR: Partial<Record<DocumentRule['preparationMethod'], { href: string; label: string }>> = {
-  PHOTO: { href: '/tools/photo', label: 'Photo Maker' },
-  SIGNATURE: { href: '/tools/signature', label: 'Signature Maker' },
-  THUMB_IMPRESSION: { href: '/tools/thumb', label: 'Thumb Impression Maker' },
-  DECLARATION: { href: '/tools/declaration', label: 'Declaration Maker' },
+  PHOTO: { href: '/tools/photo', label: 'Photo Resizer' },
+  SIGNATURE: { href: '/tools/signature', label: 'Signature Resizer' },
+  THUMB_IMPRESSION: { href: '/tools/thumb', label: 'Thumb Impression Resizer' },
+  DECLARATION: { href: '/tools/declaration', label: 'Declaration Resizer' },
   EXTERNAL_FILE: { href: '/tools/pdf', label: 'PDF Tools' },
 };
 

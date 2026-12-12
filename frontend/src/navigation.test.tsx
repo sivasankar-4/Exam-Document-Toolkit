@@ -105,7 +105,7 @@ describe('exam page titles (D5)', () => {
     expect(titleForPath('/')).toContain('Prepare Documents for Supported Exams');
     expect(titleForPath('/exams')).toBe('Examinations — Exam Document Toolkit');
     expect(titleForPath('/exams/neet')).toBe('NEET — Exam Document Toolkit');
-    expect(titleForPath('/tools/photo')).toBe('Photo Maker — Exam Document Toolkit');
+    expect(titleForPath('/tools/photo')).toBe('Photo Resizer — Exam Document Toolkit');
     expect(titleForPath('/privacy')).toBe('Privacy — Exam Document Toolkit');
     expect(titleForPath('/exams/category/ssc')).toBe('SSC Examinations — Exam Document Toolkit');
     expect(titleForPath('/exams/category/banking')).toBe('Banking Examinations — Exam Document Toolkit');
