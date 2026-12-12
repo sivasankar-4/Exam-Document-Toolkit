@@ -49,7 +49,13 @@ export const examCategoryHref = (slug: string) => DIRECT_CATEGORY_PAGES[slug] ??
 // forgotten. When the notice is published and its requirements are
 // researched, the exam moves into the registry (modelB/profiles.ts), gets
 // its own page, and its entry here is removed.
-export const PENDING_CATEGORY_EXAMS: Readonly<Record<string, ReadonlyArray<{ label: string; detail: string }>>> = {
+export const PENDING_CATEGORY_EXAMS: Readonly<Record<string, ReadonlyArray<{
+  label: string;
+  detail: string;
+  /** Official site for THIS exam when it differs from the category's
+   *  authority (e.g. RBI exams inside the IBPS-led Banking category). */
+  officialSite?: readonly [string, string];
+}>>> = {
   ssc: [
     {
       label: 'SSC MTS & Havaldar 2026',
@@ -108,10 +114,12 @@ export const PENDING_CATEGORY_EXAMS: Readonly<Record<string, ReadonlyArray<{ lab
     {
       label: 'RBI Assistant',
       detail: 'The official notification could not be verified from the official RBI website yet, so there are no verified requirements to show. Requirements will appear here once the official notification is verified.',
+      officialSite: ['Reserve Bank of India', 'https://rbi.org.in/'],
     },
     {
       label: 'RBI Grade B',
       detail: 'The official notification could not be verified from the official RBI website yet, so there are no verified requirements to show. Requirements will appear here once the official notification is verified.',
+      officialSite: ['Reserve Bank of India', 'https://rbi.org.in/'],
     },
   ],
 };
@@ -203,7 +211,7 @@ export default function ExamDirectory() {
             <p className="type-h4">{pending.label}</p>
             <p className="text-sm text-secondary">{pending.detail}</p>
             <ul className="flex flex-wrap gap-3">
-              {category.sources.map(([name, url]) => (
+              {(pending.officialSite ? [pending.officialSite] : category.sources).map(([name, url]) => (
                 <li key={url}><a className="text-primary underline" href={url} target="_blank" rel="noreferrer">{name} official site</a></li>
               ))}
             </ul>

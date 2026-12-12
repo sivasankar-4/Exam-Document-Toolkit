@@ -198,6 +198,16 @@ describe('Banking category page — six wired exams, RBI pending (2026-12-07)', 
     const rbiCard = html.slice(html.indexOf('RBI Assistant'));
     expect(rbiCard.slice(0, rbiCard.indexOf('</div>'))).not.toContain('KB');
   });
+
+  it('links RBI cards to the Reserve Bank of India, not IBPS (live-QA fix 2026-12-12)', () => {
+    for (const label of ['RBI Assistant', 'RBI Grade B']) {
+      const card = html.slice(html.indexOf(label));
+      const cardHtml = card.slice(0, card.indexOf('</ul>'));
+      expect(cardHtml).toContain('href="https://rbi.org.in/"');
+      expect(cardHtml).toContain('Reserve Bank of India official site');
+      expect(cardHtml).not.toContain('ibps.in');
+    }
+  });
 });
 
 describe('SSC category page — all nine SSC exams (2026-12-07)', () => {

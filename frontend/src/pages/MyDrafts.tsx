@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  draftDaysRemaining, draftExpiryDate, draftProgress, draftStore, formatDraftDate,
+  draftDaysRemaining, draftExpiryDate, draftStore, formatDraftDate,
   isDraftExpiringSoon, listDrafts, storageErrorMessage,
   type DraftStore, type ExamDraft,
 } from '../drafts/drafts';
+import { confirmationKey, evaluateChecklist } from '../modelB/policy';
 import { EXAM_PROFILE_ENTRIES } from '../modelB/profiles';
 
 /**
@@ -17,14 +18,38 @@ import { EXAM_PROFILE_ENTRIES } from '../modelB/profiles';
  * stated on the page in short lines — not hidden.
  */
 
-/** The exam's required upload files — portal steps are not files and
- *  never count toward draft progress. */
-export function requiredUploadKeys(slug: string): string[] {
-  const entry = EXAM_PROFILE_ENTRIES.find((candidate) => candidate.slug === slug);
-  if (!entry) return [];
-  return entry.profile.rules
-    .filter((rule) => rule.fulfillment !== 'OFFICIAL_PORTAL' && rule.requiredness === 'REQUIRED')
-    .map((rule) => rule.documentKey);
+/**
+ * Draft progress with the SAME definition as the exam page's
+ * "{done} of {total} checklist items ready": every checklist item that
+ * applies (unanswered conditional items included, not-applicable ones
+ * excluded) counts in the total; an item is done when its file is in the
+ * draft with its confirmations ticked, or its portal step is marked done.
+ * Validation results are not stored in a draft, so a restored file is
+ * re-checked on the exam page — this count reflects the saved state.
+ * Returns null when the exam profile is unknown.
+ */
+export function draftChecklistProgress(draft: ExamDraft): { done: number; total: number } | null {
+  const entry = EXAM_PROFILE_ENTRIES.find((candidate) => candidate.slug === draft.slug);
+  if (!entry) return null;
+  const files = Object.fromEntries(
+    Object.entries(draft.files).map(([key, file]) => [key, file.blob]),
+  );
+  const readiness = evaluateChecklist(
+    entry.profile.rules, draft.answers ?? {}, files, {}, draft.confirmations,
+  );
+  const counted = readiness.rows.filter((row) => row.applicability !== 'NOT_APPLICABLE');
+  const done = counted.filter((row) => {
+    const rule = entry.profile.rules.find((candidate) => candidate.documentKey === row.documentKey);
+    if (!rule) return false;
+    if (rule.fulfillment === 'OFFICIAL_PORTAL') {
+      return draft.confirmations[entry.portalProgressKey(row.documentKey)] === true;
+    }
+    if (!draft.files[row.documentKey]) return false;
+    return rule.checks
+      .filter((check) => check.kind === 'APPLICANT_CONFIRMATION')
+      .every((check) => draft.confirmations[confirmationKey(row.documentKey, check.checkKey)] === true);
+  }).length;
+  return { done, total: counted.length };
 }
 
 const LIMITATION_LINES = [
@@ -50,10 +75,9 @@ export function DraftCard({
   const deleteButtonRef = useRef<HTMLButtonElement | null>(null);
   const confirmButtonRef = useRef<HTMLButtonElement | null>(null);
   const confirmationId = useId();
-  const keys = requiredUploadKeys(draft.slug);
-  const progress = keys.length > 0
-    ? draftProgress(draft, keys)
-    : { done: Object.keys(draft.files).length, total: Object.keys(draft.files).length };
+  const checklist = draftChecklistProgress(draft);
+  const progress = checklist
+    ?? { done: Object.keys(draft.files).length, total: Object.keys(draft.files).length };
   const daysLeft = draftDaysRemaining(draft, now);
   const expiringSoon = isDraftExpiringSoon(draft, now);
 
@@ -69,7 +93,7 @@ export function DraftCard({
     <article className="card space-y-2">
       <h2 className="type-h4">{draft.label}</h2>
       <p className="text-sm" role="status">
-        {progress.done} of {progress.total} {keys.length > 0 ? 'required files in this draft' : 'documents'}
+        {progress.done} of {progress.total} {checklist ? 'checklist items ready' : 'documents'}
       </p>
       <p className="text-sm text-secondary">Saved {formatDraftDate(draft.savedAt)}</p>
       <p className="text-sm text-secondary">Expires {formatDraftDate(draftExpiryDate(draft.savedAt))}</p>

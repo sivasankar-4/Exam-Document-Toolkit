@@ -166,12 +166,31 @@ export function requirednessLabel(rule: DocumentRule): string {
 export function summarizeInstructions(text: string, limit = 180): { summary: string; truncated: boolean } {
   const clean = text.trim();
   if (clean.length <= limit) return { summary: clean, truncated: false };
-  const firstSentence = clean.match(/^[^.!?]+[.!?]/)?.[0]?.trim();
-  if (firstSentence && firstSentence.length >= 40 && firstSentence.length <= limit) {
-    return { summary: firstSentence, truncated: true };
+  // First real sentence: end punctuation that is not part of a number
+  // ("(4.5 cm", "(4.") and is followed by a new sentence or the end.
+  for (const match of clean.matchAll(/[.!?]/g)) {
+    const end = (match.index ?? 0) + 1;
+    if (end > limit) break;
+    const before = clean[end - 2] ?? '';
+    const after = clean.slice(end);
+    if (match[0] === '.' && /\d/.test(before)) continue;
+    if (!/^(\s+[A-Z(]|\s*$)/.test(after)) continue;
+    const firstSentence = clean.slice(0, end).trim();
+    if (firstSentence.length >= 40) {
+      return { summary: firstSentence, truncated: true };
+    }
+    break;
   }
   const cut = clean.slice(0, limit);
-  const atWord = cut.slice(0, cut.lastIndexOf(' ')).trim();
+  let atWord = cut.slice(0, cut.lastIndexOf(' ')).trim();
+  // Never leave a dangling fragment: drop an unclosed parenthetical and
+  // any trailing punctuation so the summary ends on a whole word.
+  while ((atWord.match(/\(/g) ?? []).length > (atWord.match(/\)/g) ?? []).length) {
+    const open = atWord.lastIndexOf('(');
+    if (open <= 0) break;
+    atWord = atWord.slice(0, open).trim();
+  }
+  atWord = atWord.replace(/[\s,;:—–-]+$/, '');
   return { summary: `${atWord}…`, truncated: true };
 }
 

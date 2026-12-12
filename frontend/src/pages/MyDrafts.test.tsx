@@ -6,7 +6,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter, StaticRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryDraftStore, DAY_MS, type DraftStore, type ExamDraft } from '../drafts/drafts';
-import MyDraftsPage, { DraftCard, requiredUploadKeys } from './MyDrafts';
+import { confirmationKey } from '../modelB/policy';
+import { EXAM_PROFILE_ENTRIES } from '../modelB/profiles';
+import MyDraftsPage, { DraftCard, draftChecklistProgress } from './MyDrafts';
 
 const NOW = Date.UTC(2026, 11, 9, 12, 0, 0);
 
@@ -67,18 +69,39 @@ function renderCard(draft: ExamDraft) {
   );
 }
 
+/** Every applicant-confirmation ticked, as a saved ready draft would hold. */
+function allConfirmations(slug: string): Record<string, boolean> {
+  const entry = EXAM_PROFILE_ENTRIES.find((candidate) => candidate.slug === slug)!;
+  const confirmations: Record<string, boolean> = {};
+  for (const rule of entry.profile.rules) {
+    for (const check of rule.checks) {
+      if (check.kind === 'APPLICANT_CONFIRMATION') {
+        confirmations[confirmationKey(rule.documentKey, check.checkKey)] = true;
+      }
+    }
+  }
+  return confirmations;
+}
+
 describe('My Drafts cards (owner directions, 2026-12-08)', () => {
-  it('counts only required upload documents for an exam — portal steps never count', () => {
-    // JEE Main: photo, signature and the Class 10 document are required
-    // uploads; the live photo is a portal step and is not in the list.
-    expect(requiredUploadKeys('jee-main')).toEqual(['photo', 'signature', 'class10-evidence']);
-    expect(requiredUploadKeys('no-such-exam')).toEqual([]);
+  it('uses the exam page checklist definition — same total and wording (live-QA fix 2026-12-12)', () => {
+    // JEE Main exam page: "1 of 8 checklist items ready" for one ready
+    // photo. My Drafts must agree, not count required files only.
+    const oneReady = jeeDraft({
+      files: { photo: { blob: new Blob(['x'], { type: 'image/jpeg' }), name: 'photo.jpg' } },
+      confirmations: allConfirmations('jee-main'),
+    });
+    expect(draftChecklistProgress(oneReady)).toEqual({ done: 1, total: 8 });
+    expect(renderCard(oneReady)).toContain('1 of 8 checklist items ready');
+    // Files without their confirmations ticked are not ready yet.
+    expect(draftChecklistProgress(jeeDraft())).toEqual({ done: 0, total: 8 });
+    expect(draftChecklistProgress(jeeDraft({ slug: 'no-such-exam' }))).toBeNull();
   });
 
   it('shows the exam, progress, saved and expiry dates, Resume and Delete', () => {
-    const html = renderCard(jeeDraft());
+    const html = renderCard(jeeDraft({ confirmations: allConfirmations('jee-main') }));
     expect(html).toContain('JEE Main 2027');
-    expect(html).toContain('2 of 3 required files in this draft');
+    expect(html).toContain('2 of 8 checklist items ready');
     expect(html).toContain('Saved 8 Dec 2026');
     expect(html).toContain('Expires 7 Jan 2027');
     expect(html).toContain('href="/exams/jee-main"');

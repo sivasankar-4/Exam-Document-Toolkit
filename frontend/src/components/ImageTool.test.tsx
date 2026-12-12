@@ -360,6 +360,20 @@ describe('live-QA fixes (2026-12-12)', () => {
     expect(container.textContent).toContain('This file is larger than your original');
   });
 
+  it('Set Image Size Yourself shows the same larger-file line (live-QA fix 2026-12-12)', async () => {
+    await render(
+      <MemoryRouter>
+        <CustomSpecPage />
+      </MemoryRouter>,
+    );
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    await choose(input, jpegFile('small.jpg', 5_000));
+    await act(async () => { button('Prepare file')!.click(); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+    expect(button('Download')).toBeTruthy();
+    expect(container.textContent).toContain('This file is larger than your original');
+  });
+
   it('shows no larger-file line when the output shrank', async () => {
     await render(<ImageTool spec={photoSpec()} variant="photo" />);
     const input = container.querySelector('input[type="file"]') as HTMLInputElement;
