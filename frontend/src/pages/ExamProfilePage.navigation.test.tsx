@@ -74,84 +74,97 @@ async function makeDirty() {
 }
 
 describe('unsaved-changes navigation protection', () => {
+  // The guard is an in-page dialog (Stay / Leave), not window.confirm:
+  // browsers and automation can suppress confirm(), which made blocked
+  // navigation look silent in live QA (2026-12-12).
+  function dialogButton(label: 'Stay' | 'Leave'): HTMLButtonElement | undefined {
+    return [...container.querySelectorAll('button')]
+      .find((b) => b.textContent === label) as HTMLButtonElement | undefined;
+  }
+  async function clickDialog(label: 'Stay' | 'Leave') {
+    const button = dialogButton(label);
+    expect(button, `dialog ${label} button`).toBeTruthy();
+    await act(async () => { button!.click(); });
+    await flush();
+  }
+  function expectDialogShown() {
+    expect(container.textContent).toContain('You have unsaved changes.');
+    expect(dialogButton('Stay')).toBeTruthy();
+    expect(dialogButton('Leave')).toBeTruthy();
+  }
+
   it('clean page: programmatic navigation proceeds without prompt', async () => {
-    const confirmSpy = vi.fn(() => true);
-    vi.stubGlobal('confirm', confirmSpy);
     const router = await renderExam();
     await act(async () => { await router.navigate('/other'); });
     expect(container.textContent).toContain('Other page');
-    expect(confirmSpy).not.toHaveBeenCalled();
+    expect(dialogButton('Stay')).toBeUndefined();
   });
 
   it('dirty Back + Stay keeps page and work; Back + Leave navigates once', async () => {
-    const confirmSpy = vi.fn(() => false);
-    vi.stubGlobal('confirm', confirmSpy);
     const router = await renderExam();
     await makeDirty();
     await act(async () => { await router.navigate(-1); });
     await flush();
-    expect(confirmSpy).toHaveBeenCalledTimes(1);
+    expectDialogShown();
     expect(container.textContent).not.toContain('Other page');
+    await clickDialog('Stay');
     expect((container.querySelector('select') as HTMLSelectElement).value).toBe('yes');
 
-    confirmSpy.mockReturnValue(true);
     await act(async () => { await router.navigate(-1); });
     await flush();
+    expectDialogShown();
+    await clickDialog('Leave');
     expect(container.textContent).toContain('Other page');
   });
 
   it('dirty Forward + Stay keeps page; Forward + Leave proceeds exactly once', async () => {
-    const confirmSpy = vi.fn(() => true);
-    vi.stubGlobal('confirm', confirmSpy);
     const router = await renderExam();
-    // Future entry exists (/other is behind us); go Back clean, then
-    // Forward back to the exam, dirty it, Back is not the test here:
-    // create a future entry by navigating to /other cleanly first.
     await act(async () => { await router.navigate('/other'); });
     await act(async () => { await router.navigate(-1); });
     await flush();
     await makeDirty();
-    confirmSpy.mockReturnValue(false);
     await act(async () => { await router.navigate(1); }); // genuine Forward
     await flush();
-    expect(confirmSpy).toHaveBeenCalled();
+    expectDialogShown();
     expect(container.textContent).not.toContain('Other page');
+    await clickDialog('Stay');
     expect((container.querySelector('select') as HTMLSelectElement).value).toBe('yes');
-    confirmSpy.mockReturnValue(true);
     await act(async () => { await router.navigate(1); });
     await flush();
+    expectDialogShown();
+    await clickDialog('Leave');
     expect(container.textContent).toContain('Other page');
   });
 
   it('dirty programmatic navigation + Stay keeps page; Leave proceeds', async () => {
-    const confirmSpy = vi.fn(() => false);
-    vi.stubGlobal('confirm', confirmSpy);
     const router = await renderExam();
     await makeDirty();
     await act(async () => { await router.navigate('/other'); });
     await flush();
+    expectDialogShown();
     expect(container.textContent).not.toContain('Other page');
-    confirmSpy.mockReturnValue(true);
+    await clickDialog('Stay');
     await act(async () => { await router.navigate('/other'); });
     await flush();
+    expectDialogShown();
+    await clickDialog('Leave');
     expect(container.textContent).toContain('Other page');
   });
 
   it('repeated attempts: cancelled navigation leaves no stale blocker', async () => {
-    const confirmSpy = vi.fn(() => false);
-    vi.stubGlobal('confirm', confirmSpy);
     const router = await renderExam();
     await makeDirty();
     for (let i = 0; i < 3; i += 1) {
       await act(async () => { await router.navigate('/other'); });
       await flush();
+      expectDialogShown();
+      await clickDialog('Stay');
       expect(container.textContent).not.toContain('Other page');
       expect((container.querySelector('select') as HTMLSelectElement).value).toBe('yes');
     }
-    expect(confirmSpy).toHaveBeenCalledTimes(3);
-    confirmSpy.mockReturnValue(true);
     await act(async () => { await router.navigate('/other'); });
     await flush();
+    await clickDialog('Leave');
     expect(container.textContent).toContain('Other page');
     // Exactly one history step back returns to the exam (no duplicates).
     await act(async () => { await router.navigate(-1); });
@@ -159,21 +172,19 @@ describe('unsaved-changes navigation protection', () => {
     expect(container.textContent).not.toContain('Other page');
   });
 
-  it('dirty link click is blocked on Stay', async () => {
-    const confirmSpy = vi.fn(() => false);
-    vi.stubGlobal('confirm', confirmSpy);
+  it('dirty link click shows the dialog; Stay keeps the page', async () => {
     await renderExam();
     await makeDirty();
     const link = [...container.querySelectorAll('a')]
       .find((a) => a.textContent === 'Go elsewhere') as HTMLAnchorElement;
     await act(async () => { link.click(); });
     await flush();
-    expect(confirmSpy).toHaveBeenCalled();
+    expectDialogShown();
+    await clickDialog('Stay');
     expect(container.textContent).not.toContain('Other page');
   });
 
   it('beforeunload guard active while dirty, inactive after save', async () => {
-    vi.stubGlobal('confirm', vi.fn(() => true));
     await renderExam();
     const fireBeforeUnload = () => {
       const event = new Event('beforeunload', { cancelable: true }) as BeforeUnloadEvent;
@@ -196,8 +207,6 @@ describe('unsaved-changes navigation protection', () => {
   });
 
   it('successful save clears guard; failed save keeps it', async () => {
-    const confirmSpy = vi.fn(() => false);
-    vi.stubGlobal('confirm', confirmSpy);
     let fail = true;
     const inner = createMemoryDraftStore();
     const store: DraftStore = {
@@ -212,15 +221,15 @@ describe('unsaved-changes navigation protection', () => {
     await flush();
     await act(async () => { await router.navigate('/other'); });
     await flush();
-    expect(container.textContent).not.toContain('Other page'); // guard active
+    expectDialogShown(); // guard active
+    await clickDialog('Stay');
 
     fail = false;
     await act(async () => { save.click(); });
     await flush();
-    confirmSpy.mockClear();
     await act(async () => { await router.navigate('/other'); });
     await flush();
     expect(container.textContent).toContain('Other page');
-    expect(confirmSpy).not.toHaveBeenCalled();
+    expect(dialogButton('Stay')).toBeUndefined();
   });
 });

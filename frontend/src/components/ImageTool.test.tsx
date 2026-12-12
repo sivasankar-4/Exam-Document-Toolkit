@@ -15,6 +15,7 @@ import { ToolkitProvider } from '../state/ToolkitContext';
 import ImageTool from './ImageTool';
 import SpecForm, { blankSpec } from './SpecForm';
 import ImageToolPage from '../pages/ImageToolPage';
+import CustomSpecPage from '../pages/CustomSpecPage';
 import { encodeToRangeWith } from '../processing/encodeRange';
 import { computeRenderPlan, DEFAULT_TRANSFORM } from '../processing/cropMath';
 
@@ -346,5 +347,50 @@ describe('preview and export use identical crop geometry', () => {
     expect(exported.height).toBe(preview.height);
     expect(exported.ops).toEqual(lastPreviewPaint);
     expect(button('Download')).toBeTruthy();
+  });
+});
+
+describe('live-QA fixes (2026-12-12)', () => {
+  it('warns in one line when the prepared file is larger than the original', async () => {
+    await render(<ImageTool spec={photoSpec()} variant="photo" />);
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    await choose(input, jpegFile('small.jpg', 20_000));
+    await act(async () => { button('Prepare file')!.click(); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+    expect(container.textContent).toContain('This file is larger than your original');
+  });
+
+  it('shows no larger-file line when the output shrank', async () => {
+    await render(<ImageTool spec={photoSpec()} variant="photo" />);
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    await choose(input, jpegFile('big.jpg', 500_000));
+    await act(async () => { button('Prepare file')!.click(); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+    expect(button('Download')).toBeTruthy();
+    expect(container.textContent).not.toContain('larger than your original');
+  });
+
+  it('resizer pages show dimension controls once (requirements form only)', async () => {
+    await render(
+      <MemoryRouter>
+        <ImageToolPage variant="photo" />
+      </MemoryRouter>,
+    );
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    await choose(input, jpegFile());
+    expect(container.textContent).toContain('Width (px)');
+    expect(container.textContent).not.toContain('Output width (px)');
+    expect(container.textContent).not.toContain('Output height (px)');
+  });
+
+  it('custom size page has one H1 with the plain tool name', async () => {
+    await render(
+      <MemoryRouter>
+        <CustomSpecPage />
+      </MemoryRouter>,
+    );
+    const h1s = [...container.querySelectorAll('h1')];
+    expect(h1s).toHaveLength(1);
+    expect(h1s[0].textContent).toBe('Set Image Size Yourself');
   });
 });

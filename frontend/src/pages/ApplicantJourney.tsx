@@ -168,8 +168,8 @@ export function ApplicantRequirements() {
 const TOOL: Record<string, {href: string; label: string}> = {
   PHOTO: {href: '/tools/photo', label: 'Photo Resizer'}, SIGNATURE: {href: '/tools/signature', label: 'Signature Resizer'},
   THUMB_IMPRESSION: {href: '/tools/thumb', label: 'Thumb Impression Resizer'}, DECLARATION: {href: '/tools/declaration', label: 'Declaration Resizer'},
-  PDF: {href: '/tools/pdf', label: 'PDF Tools'}, COMPRESSION: {href: '/tools/custom', label: 'Image Compression'},
-  CUSTOM_SPEC: {href: '/tools/custom', label: 'Custom Specification'},
+  PDF: {href: '/tools/pdf', label: 'PDF Tools'}, COMPRESSION: {href: '/tools/custom', label: 'Set Image Size Yourself'},
+  CUSTOM_SPEC: {href: '/tools/custom', label: 'Set Image Size Yourself'},
 };
 
 const OUTCOME: Record<string, string> = {

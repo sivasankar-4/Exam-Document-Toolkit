@@ -29,8 +29,7 @@ const AdminDashboard = lazy(() => import('./pages/Admin').then((m) => ({ default
 function RouteFallback() {
   return (
     <div className="card text-sm text-secondary" role="status">
-      Loading… if this takes more than a few seconds on a slow connection, check your network and
-      reload the page.
+      Loading…
     </div>
   );
 }
@@ -99,12 +98,6 @@ function Header() {
         }
       }}
     >
-      <a
-        href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-30 focus:rounded focus:bg-primary focus:px-4 focus:py-2 focus:font-semibold focus:text-white"
-      >
-        Skip to main content
-      </a>
       <div className="mx-auto flex h-16 w-full max-w-content items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
         <Link to="/" className="flex min-w-0 items-center gap-2" aria-label="Exam Document Toolkit — home">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded bg-primary text-base font-bold text-white">
@@ -218,8 +211,13 @@ function Footer() {
 }
 
 export function AppRoutes() {
+  const location = useLocation();
   return (
-    <Suspense fallback={<RouteFallback />}>
+    // Keyed by pathname: without this, React Router wraps navigation in a
+    // transition and keeps the old page on screen while the next lazy
+    // chunk loads, so clicks look like they did nothing. The key forces
+    // the Loading fallback to show immediately on every page change.
+    <Suspense key={location.pathname} fallback={<RouteFallback />}>
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/exams" element={applicantJourneyEnabled() ? <ApplicantCategories /> : <ExamDirectory />} />
@@ -287,13 +285,13 @@ export function AppRoutes() {
 const PAGE_TITLES: Record<string, string> = {
   '/': 'Exam Document Toolkit — Prepare Documents for Supported Exams',
   '/exams': 'Examinations — Exam Document Toolkit',
-  '/tools': 'Document Tools — Exam Document Toolkit',
+  '/tools': 'Independent Tools — Exam Document Toolkit',
   '/tools/photo': 'Photo Resizer — Exam Document Toolkit',
   '/tools/signature': 'Signature Resizer — Exam Document Toolkit',
   '/tools/thumb': 'Thumb Impression Resizer — Exam Document Toolkit',
   '/tools/declaration': 'Declaration Resizer — Exam Document Toolkit',
   '/tools/pdf': 'PDF Tools — Exam Document Toolkit',
-  '/tools/custom': 'Custom Specification Tool — Exam Document Toolkit',
+  '/tools/custom': 'Set Image Size Yourself — Exam Document Toolkit',
   '/thank-you': 'Thank You — Exam Document Toolkit',
   '/drafts': 'My Drafts — Exam Document Toolkit',
   '/exams/neet': 'NEET — Exam Document Toolkit',

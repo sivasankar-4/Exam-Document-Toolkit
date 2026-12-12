@@ -74,7 +74,11 @@ export default function ImageToolPage({ variant, custom = false }: { variant: Im
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="type-h1">{config.title}</h1>
+        {/* Embedded under the Set Image Size Yourself page heading, this
+            is a section heading, not a second page H1. */}
+        {custom
+          ? <h2 className="type-h1">{config.title}</h2>
+          : <h1 className="type-h1">{config.title}</h1>}
         <p className="mt-1 max-w-2xl text-sm text-slate-600">{config.intro}</p>
         <p className="mt-1 max-w-2xl text-sm text-slate-600">
           Starting dimensions are {config.width} × {config.height} px. Edit them to match your exam notice;
@@ -90,7 +94,7 @@ export default function ImageToolPage({ variant, custom = false }: { variant: Im
       </div>
       <SpecForm initial={spec} onChange={setSpec} variant={custom ? 'custom' : variant} />
       <div className="card">
-        <ImageTool spec={spec} variant={variant} registerKey={`custom-${variant}`} />
+        <ImageTool spec={spec} variant={variant} registerKey={`custom-${variant}`} hideDimensionControls />
       </div>
     </div>
   );

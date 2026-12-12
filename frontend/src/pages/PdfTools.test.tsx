@@ -11,4 +11,12 @@ describe('PDF tool control labels', () => {
     expect(html).toContain('id="pdf-inspect-file"');
     expect(html).not.toContain('aria-label="Choose a file"');
   });
+
+  it('uses the same plain names as the homepage and tools page', () => {
+    const html = renderToStaticMarkup(<PdfTools />);
+    expect(html).toContain('>PDF Tools</h1>');
+    expect(html).toContain('Check a PDF');
+    expect(html).not.toContain('PDF Toolkit');
+    expect(html).not.toContain('Inspect &amp; validate');
+  });
 });

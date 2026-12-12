@@ -129,7 +129,7 @@ describe('preferred failures never block readiness', () => {
     expect(photo.textContent).not.toContain('Needs changes — open Details');
     expect(progress()).toEqual({ ready: before.ready + 1, total: before.total });
     expect(zipButton().disabled).toBe(false);
-    expect(zipButton().textContent).toContain('1 ready documents');
+    expect(zipButton().textContent).toContain('1 ready document');
   });
 
   it('mandatory failure still blocks: card, count and ZIP agree', async () => {

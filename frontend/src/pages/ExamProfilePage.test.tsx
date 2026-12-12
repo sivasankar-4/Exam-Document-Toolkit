@@ -45,7 +45,7 @@ describe('Download button wording (owner, 2026-12-08 — the button states the c
   });
 
   it('offers only the ready documents on a partial download', () => {
-    expect(zipButtonLabel(1, false)).toBe('Download 1 ready documents');
+    expect(zipButtonLabel(1, false)).toBe('Download 1 ready document');
     expect(zipButtonLabel(3, false)).toBe('Download 3 ready documents');
   });
 
@@ -116,7 +116,7 @@ describe('Combined exam page — More document tools button at the top', () => {
     const sizeRequirementAt = html.indexOf('JPG/JPEG · 10–200 kB');
     const byteWarningAt = html.indexOf('NTA does not say whether 1 kB');
     const checkNoteAt = html.indexOf('Passing these checks does not guarantee NTA will accept the file.');
-    const fileInputAt = html.indexOf('<input class="input mt-1 block" type="file"');
+    const fileInputAt = html.indexOf('class="sr-only" type="file"'); // native input hidden; label button is the picker
     expect(photoInstructionsAt).toBeGreaterThanOrEqual(0);
     expect(photoInstructionsAt).toBeLessThan(photoPickerAt); // one-line summary; full text in Details
     expect(sizeRequirementAt).toBeLessThan(fileInputAt);

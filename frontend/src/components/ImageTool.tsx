@@ -59,6 +59,13 @@ interface Props {
   variant: ImageToolVariant;
   /** When set, the prepared file is registered under this key for the dashboard / download-all. */
   registerKey?: string;
+  /**
+   * Hide the Output width/height fields when the page already shows a
+   * requirements form with Width/Height (the resizer pages), so the same
+   * setting never appears twice. The dashboard keeps them: there is no
+   * requirements form there.
+   */
+  hideDimensionControls?: boolean;
 }
 
 /**
@@ -66,7 +73,7 @@ interface Props {
  * exact resize → encode to the required byte range → validate → download.
  * All processing is local to the browser.
  */
-export default function ImageTool({ spec, variant, registerKey }: Props) {
+export default function ImageTool({ spec, variant, registerKey, hideDimensionControls = false }: Props) {
   const defaults = VARIANT_DEFAULTS[variant];
   const toolkit = useToolkit();
   const [img, setImg] = useState<HTMLImageElement | null>(null);
@@ -83,6 +90,7 @@ export default function ImageTool({ spec, variant, registerKey }: Props) {
   const [dragOver, setDragOver] = useState(false);
   const [fileError, setFileError] = useState<{ what: string; expected: string; action: string } | null>(null);
   const [selectedInfo, setSelectedInfo] = useState<string | null>(null);
+  const [sourceSize, setSourceSize] = useState<number | null>(null);
   const [result, setResult] = useState<{ blob: Blob; url: string } | null>(null);
   const [report, setReport] = useState<ValidationReport | null>(null);
   const previewRef = useRef<HTMLCanvasElement>(null);
@@ -182,6 +190,7 @@ export default function ImageTool({ spec, variant, registerKey }: Props) {
       setOriginalUrl(URL.createObjectURL(file));
       setFileName(file.name.replace(/\.[^.]+$/, ''));
       setSelectedInfo(`${file.name} · ${formatBytes(file.size)} · ${image.naturalWidth} × ${image.naturalHeight} px`);
+      setSourceSize(file.size);
       setTransform(DEFAULT_TRANSFORM);
       if (!exactSize) {
         const scale = Math.min(1, 1200 / Math.max(image.naturalWidth, image.naturalHeight));
@@ -315,14 +324,32 @@ export default function ImageTool({ spec, variant, registerKey }: Props) {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
             <div>
               <p className="label">Before (original)</p>
-              {originalUrl && <img src={originalUrl} alt={`Your original ${FILE_NOUNS[variant]}, before cropping`} className="max-h-64 w-full rounded-lg border border-slate-200 object-contain" />}
+              {originalUrl && (
+                <div
+                  className="mx-auto overflow-hidden rounded-lg border border-slate-200"
+                  style={{
+                    aspectRatio: `${img.naturalWidth} / ${img.naturalHeight}`,
+                    width: `min(100%, ${20 * (img.naturalWidth / img.naturalHeight)}rem)`,
+                  }}
+                >
+                  <img src={originalUrl} alt={`Your original ${FILE_NOUNS[variant]}, before cropping`} className="h-full w-full object-contain" />
+                </div>
+              )}
               <p className="mt-1 text-xs text-slate-500">{img.naturalWidth} × {img.naturalHeight} px</p>
             </div>
             <div>
               <p className="label">After (crop preview)</p>
-              <canvas ref={previewRef} role="img"
-                aria-label={`Crop preview of your ${FILE_NOUNS[variant]} at the output size ${targetW} by ${targetH} pixels`}
-                className="max-h-64 w-full rounded-lg border border-brand-200 bg-white object-contain" />
+              <div
+                className="mx-auto overflow-hidden rounded-lg border border-brand-200 bg-white"
+                style={{
+                  aspectRatio: `${targetW} / ${targetH}`,
+                  width: `min(100%, ${20 * (targetW / targetH)}rem)`,
+                }}
+              >
+                <canvas ref={previewRef} role="img"
+                  aria-label={`Crop preview of your ${FILE_NOUNS[variant]} at the output size ${targetW} by ${targetH} pixels`}
+                  className="h-full w-full object-contain" />
+              </div>
               <p className="mt-1 text-xs text-slate-500">Output: {targetW} × {targetH} px · {outFormat}</p>
             </div>
           </div>
@@ -373,6 +400,8 @@ export default function ImageTool({ spec, variant, registerKey }: Props) {
           </div>
 
           <div className="flex flex-wrap items-end gap-3">
+            {!hideDimensionControls && (
+            <>
             <div>
               <label className="label" htmlFor={`tool-out-w-${spec.key}`}>Output width (px)</label>
               <input id={`tool-out-w-${spec.key}`} type="number" min={1} max={8000} value={targetW} disabled={exactSize} className="input w-32"
@@ -383,6 +412,8 @@ export default function ImageTool({ spec, variant, registerKey }: Props) {
               <input id={`tool-out-h-${spec.key}`} type="number" min={1} max={8000} value={targetH} disabled={exactSize} className="input w-32"
                 onChange={(e) => setTargetH(Math.max(1, Number(e.target.value) || 1))} />
             </div>
+            </>
+            )}
             {variant !== 'photo' && (
               <label className="flex items-center gap-2 pb-3 text-sm text-slate-700">
                 <input type="checkbox" checked={flattenWhite} onChange={(e) => setFlattenWhite(e.target.checked)} />
@@ -417,6 +448,7 @@ export default function ImageTool({ spec, variant, registerKey }: Props) {
                 setImg(null);
                 setOriginalUrl(null);
                 setSelectedInfo(null);
+                setSourceSize(null);
                 setResult(null);
                 setReport(null);
                 setError(null);
@@ -433,6 +465,11 @@ export default function ImageTool({ spec, variant, registerKey }: Props) {
             )}
           </div>
 
+          {result && sourceSize != null && result.blob.size > sourceSize && (
+            <p className="text-sm text-secondary" role="status">
+              This file is larger than your original ({formatBytes(result.blob.size)}).
+            </p>
+          )}
           {report && <ValidationResults report={report} />}
 
           {/* Mobile-only sticky action bar: on small screens the primary

@@ -1,4 +1,4 @@
-import { useState, type ComponentType } from 'react';
+import { useEffect, useState, type ComponentType } from 'react';
 import {
   bestEffortCompress,
   extractPages,
@@ -27,7 +27,7 @@ import { simplifyPdfValidation } from './pdfValidationCopy';
 type Tab = 'inspect' | 'images' | 'merge' | 'split' | 'rotate' | 'compress';
 
 const TABS: Array<{ id: Tab; label: string; icon: ComponentType }> = [
-  { id: 'inspect', label: 'Inspect & validate', icon: InspectIcon },
+  { id: 'inspect', label: 'Check a PDF', icon: InspectIcon },
   { id: 'images', label: 'Images to PDF', icon: ImagesToPdfIcon },
   { id: 'merge', label: 'Merge PDFs', icon: MergeIcon },
   { id: 'split', label: 'Split / extract', icon: SplitIcon },
@@ -48,6 +48,7 @@ export default function PdfTools() {
 
   // inspect
   const [info, setInfo] = useState<PdfInfo | null>(null);
+  const [inspectedKey, setInspectedKey] = useState<string | null>(null);
   const [report, setReport] = useState<ValidationReport | null>(null);
   const [maxKb, setMaxKb] = useState('');
 
@@ -82,6 +83,8 @@ export default function PdfTools() {
 
   async function onInspect(file: File | undefined) {
     if (!file) return;
+    setSingle(file);
+    setInspectedKey(`${file.name}:${file.size}:${file.lastModified}`);
     await run(async () => {
       const pdfInfo = await inspectPdf(file);
       setInfo(pdfInfo);
@@ -99,10 +102,23 @@ export default function PdfTools() {
     });
   }
 
+  useEffect(() => {
+    if (tab === 'inspect' && single
+      && inspectedKey !== `${single.name}:${single.size}:${single.lastModified}`) {
+      void onInspect(single);
+    }
+    if (tab === 'merge' && pdfs.length === 0 && single) {
+      setPdfs([single]);
+    }
+    // onInspect is stable enough for this reuse check; re-running on its
+    // identity would loop through run()'s state resets.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab, single, inspectedKey, pdfs.length]);
+
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="type-h1">PDF Toolkit</h1>
+        <h1 className="type-h1">PDF Tools</h1>
         <p className="mt-1 max-w-2xl text-sm text-slate-600">
           Everything runs in your browser. Your PDFs are never uploaded. We never make a
           certificate hard to read just to make it smaller — if a size cannot be reached safely,
@@ -144,6 +160,7 @@ export default function PdfTools() {
             <div>
               <label className="label" htmlFor="pdf-inspect-file">PDF file</label>
               <input id="pdf-inspect-file" type="file" accept="application/pdf" className="input" onChange={(e) => void onInspect(e.target.files?.[0])} />
+              {single && <p className="mt-1 text-sm text-secondary" role="status">Selected: {single.name}</p>}
             </div>
             {info && (
               <p className="text-sm text-slate-700">
@@ -201,6 +218,7 @@ export default function PdfTools() {
               <label className="label" htmlFor="pdf-split-file">PDF file</label>
               <input id="pdf-split-file" type="file" accept="application/pdf" className="input"
                 onChange={(e) => setSingle(e.target.files?.[0] ?? null)} />
+              {single && <p className="mt-1 text-sm text-secondary" role="status">Selected: {single.name}</p>}
             </div>
             <div>
               <label className="label" htmlFor="pdf-split-pages">Pages to extract (e.g. 1-3 or 1,4,6)</label>
@@ -227,6 +245,7 @@ export default function PdfTools() {
               <label className="label" htmlFor="pdf-rotate-file">PDF file</label>
               <input id="pdf-rotate-file" type="file" accept="application/pdf" className="input"
                 onChange={(e) => setSingle(e.target.files?.[0] ?? null)} />
+              {single && <p className="mt-1 text-sm text-secondary" role="status">Selected: {single.name}</p>}
             </div>
             <div>
               <label className="label" htmlFor="pdf-rotate-angle">Rotate all pages by</label>
@@ -261,6 +280,7 @@ export default function PdfTools() {
               <label className="label" htmlFor="pdf-compress-file">PDF file</label>
               <input id="pdf-compress-file" type="file" accept="application/pdf" className="input"
                 onChange={(e) => setSingle(e.target.files?.[0] ?? null)} />
+              {single && <p className="mt-1 text-sm text-secondary" role="status">Selected: {single.name}</p>}
             </div>
             <button type="button" className="btn-primary" disabled={busy || !single}
               onClick={() => void run(async () => {

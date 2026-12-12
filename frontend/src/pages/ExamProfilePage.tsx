@@ -303,9 +303,10 @@ export async function downloadAllZip(deps: {
  */
 export function zipButtonLabel(eligibleCount: number, allRequiredReady: boolean): string {
   if (eligibleCount === 0) return 'Download All (ZIP)';
+  const noun = eligibleCount === 1 ? 'document' : 'documents';
   return allRequiredReady
-    ? `Download all ${eligibleCount} documents`
-    : `Download ${eligibleCount} ready documents`;
+    ? `Download all ${eligibleCount} ${noun}`
+    : `Download ${eligibleCount} ready ${noun}`;
 }
 
 /** File-picker filter from the verified FORMAT check only; unspecified
@@ -329,15 +330,41 @@ function formatFileSize(bytes: number): string {
  */
 function NavigationBlocker({ dirty }: { dirty: boolean }) {
   const blocker = useBlocker(dirty);
+  const stayRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (blocker.state !== 'blocked') return;
-    if (window.confirm('You have unsaved changes. Leave without saving your draft?')) {
-      blocker.proceed();
-    } else {
-      blocker.reset();
-    }
-  }, [blocker]);
-  return null;
+    if (blocker.state === 'blocked') stayRef.current?.focus();
+  }, [blocker.state]);
+  if (blocker.state !== 'blocked') return null;
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="unsaved-changes-title"
+        className="w-full max-w-sm rounded-card bg-surface p-5 shadow-lg"
+      >
+        <p id="unsaved-changes-title" className="font-semibold text-ink">
+          You have unsaved changes.
+        </p>
+        <p className="mt-1 text-sm text-secondary">
+          Leave without saving your draft?
+        </p>
+        <div className="mt-4 flex flex-wrap justify-end gap-2">
+          <button
+            type="button"
+            ref={stayRef}
+            className="btn-secondary"
+            onClick={() => blocker.reset()}
+          >
+            Stay
+          </button>
+          <button type="button" className="btn-primary" onClick={() => blocker.proceed()}>
+            Leave
+          </button>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export default function ExamProfilePage(props: { entry?: ExamProfileEntry; slug?: string; store?: DraftStore }) {
@@ -806,17 +833,24 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
                         </Link>
                       </p>
                     )}
-                    <label className="block text-sm font-semibold">
-                      Choose your file
+                    <div>
+                      <span className="block text-sm font-semibold">Choose your file</span>
                       <span className="mt-1 block text-xs font-normal text-secondary">{specLine(rule)}</span>
                       <input
-                        className="input mt-1 block"
+                        id={`exam-file-${rule.documentKey}`}
+                        className="sr-only"
                         type="file"
                         accept={acceptFor(rule)}
                         aria-label={`Choose your file for ${rule.label}`}
                         onChange={(event) => chooseFile(rule, event)}
                       />
-                    </label>
+                      <label
+                        htmlFor={`exam-file-${rule.documentKey}`}
+                        className="btn-secondary mt-2 inline-flex cursor-pointer"
+                      >
+                        {file ? 'Change file' : 'Choose file'}
+                      </label>
+                    </div>
                     {file && (
                       <p className="text-sm text-secondary" role="status">
                         Selected: {file.name} ({formatFileSize(file.size)})
@@ -853,9 +887,11 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
                     })}
                     {file && (
                       <p className="flex flex-wrap gap-2">
-                        <button type="button" className="btn-secondary" onClick={() => void downloadOne(rule)}>
-                          Download {rule.label}
-                        </button>
+                        {eligibleKeys.has(rule.documentKey) && (
+                          <button type="button" className="btn-secondary" onClick={() => void downloadOne(rule)}>
+                            Download {rule.label}
+                          </button>
+                        )}
                         <button type="button" className="btn-ghost" onClick={() => removeFile(rule)}>
                           Remove file
                         </button>
@@ -941,7 +977,11 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
           </button>
           {readiness.eligibleFiles.length === 0 && (
             <p className="text-sm" role="status">
-              Add a document above to download.
+              {readiness.rows.some((row) => row.status === 'AWAITING_CONFIRMATION')
+                ? 'Tick the confirmation above to download.'
+                : Object.keys(files).length > 0
+                  ? 'Finish the steps above to download.'
+                  : 'Add a document above to download.'}
             </p>
           )}
           {note && <p role="alert" className="text-sm">{note}</p>}

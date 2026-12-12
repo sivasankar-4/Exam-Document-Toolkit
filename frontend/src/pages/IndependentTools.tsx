@@ -14,9 +14,9 @@ const TOOLS = [
   { to: '/tools/signature', title: 'Signature Resizer', text: 'Clean background, exact size.', icon: SignatureIcon },
   { to: '/tools/thumb', title: 'Thumb Impression Resizer', text: 'Crop and size a thumb impression.', icon: ThumbIcon },
   { to: '/tools/declaration', title: 'Declaration Resizer', text: 'Trim and size a handwritten declaration.', icon: DeclarationIcon },
-  { to: '/tools/pdf', title: 'PDF Toolkit', text: 'Merge, split, rotate and compress PDFs.', icon: PdfIcon },
-  { to: '/tools/custom', title: 'Custom Specification', text: 'Use the exact rules from your notification.', icon: CustomSpecIcon },
-  { to: '/tools/pdf', title: 'Check a Document', text: 'Check a file against the official rules.', icon: CheckDocumentIcon },
+  { to: '/tools/pdf', title: 'PDF Tools', text: 'Merge, split, rotate and compress PDFs.', icon: PdfIcon },
+  { to: '/tools/custom', title: 'Set Image Size Yourself', text: 'Enter the required width, height and file size from your exam notice.', icon: CustomSpecIcon },
+  { to: '/tools/pdf', title: 'Check a PDF', text: 'See its size and page count, and check if it opens.', icon: CheckDocumentIcon },
 ];
 
 export default function IndependentTools() {

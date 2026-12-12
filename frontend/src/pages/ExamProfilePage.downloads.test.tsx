@@ -83,6 +83,14 @@ async function chooseFile(input: HTMLInputElement, file: File) {
     await new Promise((resolve) => setTimeout(resolve, 20));
   });
 }
+async function confirm(card: HTMLElement) {
+  const box = card.querySelector('input[type="checkbox"]') as HTMLInputElement;
+  await act(async () => { box.click(); });
+}
+function downloadButton(card: HTMLElement) {
+  return [...card.querySelectorAll('button')]
+    .find((b) => b.textContent?.startsWith('Download'));
+}
 function jpegFile(name: string, bytes: number): File {
   const data = new Uint8Array(bytes);
   data.set([0xff, 0xd8, 0xff, 0xe0]);
@@ -97,8 +105,10 @@ describe('individual downloads', () => {
       const photo = cardFor('passport-size photograph');
       const original = jpegFile('My Photo (final) v2!!.jpeg', 50_000);
       await chooseFile(photo.querySelector('input[type="file"]')!, original);
-      const button = [...photo.querySelectorAll('button')]
-        .find((b) => b.textContent?.startsWith('Download'))!;
+      // No Download until checks pass AND the confirmation is ticked.
+      expect(downloadButton(photo)).toBeUndefined();
+      await confirm(photo);
+      const button = downloadButton(photo)!;
       await act(async () => { button.click(); });
       expect(downloads).toHaveLength(1);
       expect(downloads[0].name).toBe('jee-main-photo.jpg');
@@ -116,8 +126,8 @@ describe('individual downloads', () => {
     await renderJee();
     const photo = cardFor('passport-size photograph');
     await chooseFile(photo.querySelector('input[type="file"]')!, jpegFile('photo.jpg', 50_000));
-    const button = [...photo.querySelectorAll('button')]
-      .find((b) => b.textContent?.startsWith('Download'))!;
+    await confirm(photo);
+    const button = downloadButton(photo)!;
     await act(async () => { button.click(); });
     await vi.waitFor(() => {
       const status = [...container.querySelectorAll('[role="status"]')]
@@ -133,8 +143,8 @@ describe('individual downloads', () => {
     const photo = cardFor('passport-size photograph');
     const original = jpegFile('scan.pdf', 50_000);
     await chooseFile(photo.querySelector('input[type="file"]')!, original);
-    const button = [...photo.querySelectorAll('button')]
-      .find((b) => b.textContent?.startsWith('Download'))!;
+    await confirm(photo);
+    const button = downloadButton(photo)!;
     await act(async () => { button.click(); await new Promise((r) => setTimeout(r, 30)); });
     expect(downloads).toHaveLength(1);
     expect(downloads[0].name).toBe('jee-main-photo.jpg');
@@ -142,32 +152,24 @@ describe('individual downloads', () => {
       .toEqual(new Uint8Array(await original.arrayBuffer()));
   });
 
-  it('PDF bytes named .jpg download as .pdf with bytes unchanged', async () => {
+  it('PDF bytes in the photo slot get no Download button (not ready)', async () => {
     await renderJee();
     const photo = cardFor('passport-size photograph');
     const data = new Uint8Array(30_000);
     data.set([0x25, 0x50, 0x44, 0x46, 0x2d]); // %PDF-
     const original = new File([data], 'photo.jpg', { type: 'image/jpeg' });
     await chooseFile(photo.querySelector('input[type="file"]')!, original);
-    const button = [...photo.querySelectorAll('button')]
-      .find((b) => b.textContent?.startsWith('Download'))!;
-    await act(async () => { button.click(); await new Promise((r) => setTimeout(r, 30)); });
-    expect(downloads).toHaveLength(1);
-    expect(downloads[0].name).toBe('jee-main-photo.pdf');
-    expect(new Uint8Array(await downloads[0].blob.arrayBuffer()))
-      .toEqual(new Uint8Array(await original.arrayBuffer()));
+    expect(downloadButton(photo)).toBeUndefined();
+    expect(downloads).toHaveLength(0);
   });
 
-  it('unknown format gets no invented or unsafe extension', async () => {
+  it('unknown format gets no Download button (not ready)', async () => {
     await renderJee();
     const photo = cardFor('passport-size photograph');
     const original = new File(['not a document at all'], 'evil.exe', { type: 'application/octet-stream' });
     await chooseFile(photo.querySelector('input[type="file"]')!, original);
-    const button = [...photo.querySelectorAll('button')]
-      .find((b) => b.textContent?.startsWith('Download'))!;
-    await act(async () => { button.click(); await new Promise((r) => setTimeout(r, 30)); });
-    expect(downloads).toHaveLength(1);
-    expect(downloads[0].name).toBe('jee-main-photo');
+    expect(downloadButton(photo)).toBeUndefined();
+    expect(downloads).toHaveLength(0);
   });
 });
 
@@ -182,8 +184,8 @@ describe('ZIP download from the exam page', () => {
     const box = photo.querySelector('input[type="checkbox"]') as HTMLInputElement;
     await act(async () => { box.click(); });
     const zipButton = [...container.querySelectorAll('button')]
-      .find((b) => b.textContent?.includes('ready documents'))!;
-    expect(zipButton.textContent).toContain('1 ready documents');
+      .find((b) => b.textContent?.includes('ready document'))!;
+    expect(zipButton.textContent).toContain('1 ready document');
     await act(async () => {
       zipButton.click();
       await new Promise((resolve) => setTimeout(resolve, 100));

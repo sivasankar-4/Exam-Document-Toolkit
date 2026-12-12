@@ -5,7 +5,7 @@
  * link text carries the meaning, so every SVG is aria-hidden.
  *
  * The small PDF sub-tool icons (20px, no tile) are used inline in the
- * PDF Toolkit tab labels.
+ * PDF Tools tab labels.
  */
 
 import type { ReactNode } from 'react';
@@ -287,7 +287,7 @@ export function StepDownloadIcon({ size = 34 }: { size?: number }) {
   );
 }
 
-/* Small PDF sub-tool icons — 20px, inline with the PDF Toolkit tab labels. */
+/* Small PDF sub-tool icons — 20px, inline with the PDF Tools tab labels. */
 
 export function InspectIcon({ size = 20 }: { size?: number }) {
   return (

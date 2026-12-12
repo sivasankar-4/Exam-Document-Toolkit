@@ -247,23 +247,27 @@ describe('readiness, ZIP gating and conditional changes', () => {
     expect(zipButton().disabled).toBe(true);
     const photo = cardFor('passport-size photograph');
     await chooseFile(photo.querySelector('input[type="file"]')!, jpegFile('p.jpg', 50_000));
-    // Individual download exists for the uploaded file; ZIP enables once
-    // at least one document is ready (partial-download policy).
-    expect([...photo.querySelectorAll('button')].some((b) => b.textContent?.startsWith('Download'))).toBe(true);
+    // Checks pass but confirmation is outstanding: no individual Download
+    // yet, ZIP still disabled, and the helper says what to do next.
+    expect([...photo.querySelectorAll('button')].some((b) => b.textContent?.startsWith('Download'))).toBe(false);
+    expect(zipButton().disabled).toBe(true);
+    expect(container.textContent).toContain('Tick the confirmation above to download.');
     // JEE photo also needs its applicant confirmation before it is ready.
     const box = photo.querySelector('input[type="checkbox"]') as HTMLInputElement | null;
     if (box && !box.checked) await act(async () => { box.click(); });
+    expect([...photo.querySelectorAll('button')].some((b) => b.textContent?.startsWith('Download'))).toBe(true);
     expect(zipButton().disabled).toBe(false);
-    expect(zipButton().textContent).toContain('ready documents');
+    expect(zipButton().textContent).toContain('ready document');
   });
 
-  it('failed file keeps individual download but does not enable ZIP', async () => {
+  it('failed file gets no individual download and does not enable ZIP', async () => {
     await renderEntry(profileEntryForSlug('jee-main')!);
     const photo = cardFor('passport-size photograph');
     await chooseFile(photo.querySelector('input[type="file"]')!, jpegFile('small.jpg', 5_000));
     expect(photo.textContent).toContain('Needs changes');
-    expect([...photo.querySelectorAll('button')].some((b) => b.textContent?.startsWith('Download'))).toBe(true);
+    expect([...photo.querySelectorAll('button')].some((b) => b.textContent?.startsWith('Download'))).toBe(false);
     expect(zipButton().disabled).toBe(true);
+    expect(container.textContent).toContain('Finish the steps above to download.');
   });
 
   it('conditional answer change after upload removes and restores the requirement', async () => {
