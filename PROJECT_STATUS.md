@@ -1856,3 +1856,12 @@ do not prove production configuration. Docker build unverified.
   (UI shows generic failure, original logged). Encryption fixture
   exercises pdf-lib's encrypted-document rejection message path; it is
   not a real password-encrypted PDF.
+
+## Antigravity Prompt 1 — Global Mobile Requirements UI (2026-12-12)
+- Shared renderer is ExamProfilePage for all 19 profiles (no separate
+  category renderers). Long instructions now summarised (first sentence /
+  word-boundary, 180 chars) with full official text in Details; repeated
+  unverified disclaimer compacted to one line, full text in Details;
+  Required/Conditional/Optional badge; 44px Details summary; larger
+  checkboxes. No data/logic changes. Tests 459/459, build pass.
+  Not committed/pushed/deployed; awaiting owner review.

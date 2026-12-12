@@ -140,7 +140,7 @@ describe('JEE Main combined page (requirements + preparation, one page)', () => 
     expect(html).toContain('50–300 kB');
     expect(html).toContain('JPG/JPEG');
     expect(html).toContain('NTA JEE Main 2027 Information Bulletin');
-    expect(html).toContain('NTA does not say whether 1 kB means 1,000 or 1,024 bytes.');
+    expect(html).not.toContain('NTA does not say whether 1 kB means 1,000 or 1,024 bytes.'); // owner: removed from page 2026-12-12
     expect(html).toContain('Capture your live photograph on the NTA portal');
   });
 
@@ -164,7 +164,7 @@ describe('JEE Main combined page (requirements + preparation, one page)', () => 
   });
 
   it('opens with one plain line and a live progress summary, nothing else above Prepare', () => {
-    expect(html).toContain('Prepare your JEE Main 2027 application documents using the official requirements.');
+    expect(html).toContain('Prepare your JEE Main documents');
     expect(html).toContain('0 of 8 checklist items ready');
     expect(html).toContain('role="progressbar"');
     const progressAt = html.indexOf('checklist items ready');

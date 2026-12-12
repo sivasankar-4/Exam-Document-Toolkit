@@ -195,9 +195,10 @@ describe('replacement and removal update readiness immediately', () => {
 });
 
 describe('readiness wording never implies official acceptance', () => {
-  it('exam page carries the not-a-guarantee disclosure', async () => {
+  it('exam page does not carry the removed checks paragraph (owner 2026-12-12)', async () => {
     await renderEntry(profileEntryForSlug('jee-main')!);
-    expect(container.textContent).toMatch(/does not guarantee/i);
+    expect(container.textContent).not.toMatch(/does not guarantee/i);
+    expect(container.textContent).not.toMatch(/official acceptance rule/i);
   });
 });
 

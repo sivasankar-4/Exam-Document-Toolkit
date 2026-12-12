@@ -152,6 +152,29 @@ function statusText(entry: ExamProfileEntry, rule: DocumentRule, row: RuleResult
   return 'We could not check this file. Compare it with the official instructions.';
 }
 
+/** Required / Conditional / Optional badge text from published requiredness. */
+export function requirednessLabel(rule: DocumentRule): string {
+  return rule.requiredness === 'REQUIRED' ? 'Required'
+    : rule.requiredness === 'CONDITIONAL' ? 'Conditional' : 'Optional';
+}
+
+/**
+ * Mobile summary of long instructions: first sentence when it fits,
+ * otherwise a word-boundary cut. Full text stays in Details — nothing
+ * official is removed, only deferred. Short text is shown in full.
+ */
+export function summarizeInstructions(text: string, limit = 180): { summary: string; truncated: boolean } {
+  const clean = text.trim();
+  if (clean.length <= limit) return { summary: clean, truncated: false };
+  const firstSentence = clean.match(/^[^.!?]+[.!?]/)?.[0]?.trim();
+  if (firstSentence && firstSentence.length >= 40 && firstSentence.length <= limit) {
+    return { summary: firstSentence, truncated: true };
+  }
+  const cut = clean.slice(0, limit);
+  const atWord = cut.slice(0, cut.lastIndexOf(' ')).trim();
+  return { summary: `${atWord}…`, truncated: true };
+}
+
 /** One spec line for a card or list row: "JPG/JPEG · 10–200 kB". */
 function specLine(rule: DocumentRule): string {
   return `${printedFormat(rule) ?? 'See the official exam instructions'} · ${printedSizeRange(rule) ?? 'See the official exam instructions'}`;
@@ -207,8 +230,18 @@ function CardDetails({
   const outcomeFor = (checkKey: string) => row?.checks.find((check) => check.checkKey === checkKey)?.outcome;
   return (
     <details className="text-sm">
-      <summary className="cursor-pointer font-semibold text-primary">Details</summary>
+      <summary className="flex min-h-[44px] cursor-pointer items-center font-semibold text-primary">Details</summary>
       <div className="space-y-2 pt-2">
+        {rule.instructions && (
+          <p className="text-sm">{rule.instructions}</p>
+        )}
+        {technicalUnverifiedAspects(rule).length > 0 && (
+          <p className="text-xs text-secondary">
+            The official notice does not specify the {technicalUnverifiedAspects(rule).join(' and ')} for
+            this document. Technical compliance is not verified by this toolkit — check the official
+            instructions before you apply.
+          </p>
+        )}
         {hasTool && (
           <p className="text-xs text-secondary">Opens in a new tab with the size range already entered.</p>
         )}
@@ -710,9 +743,6 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
         <div className="min-w-0 space-y-4">
           <Link className="text-primary underline" to={entry.categoryPath}>{entry.categoryLabel}</Link>
           <h1 className="type-h1">{entry.pageHeading}</h1>
-          <p>
-            Prepare your {entry.examName} application documents using the official requirements.
-          </p>
           <div>
             <p className="font-semibold" role="status">
               {readyCount} of {totalCount} checklist items ready
@@ -732,20 +762,12 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
               />
             </div>
           </div>
-          <p className="text-sm text-secondary">
-            Files are processed in this browser, not uploaded. Save a draft to keep them in this
-            browser on this device after closing the tab.
-          </p>
+          <p className="text-sm text-secondary">Files are processed in this browser, not uploaded.</p>
         </div>
         <Link className="btn-primary" to="/tools">More document tools</Link>
       </div>
 
       <h2 className="type-h3">Prepare these documents</h2>
-      <p className="rounded border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-text" role="note">
-        {entry.authorityName} does not say whether 1 kB means 1,000 or 1,024 bytes. We count
-        1 kB as 1,000 bytes. The portal may treat files near a limit differently.
-      </p>
-      <p className="text-xs text-secondary" role="note">{entry.checksNote}</p>
 
       {uploads.map((rule) => {
         const row = rowFor(rule.documentKey);
@@ -760,17 +782,14 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
         const showFeedback = !!file && feedback.startsWith('Needs changes');
         return (
           <article className="card space-y-2" key={rule.documentKey}>
-            <h3 className="type-h4">{rule.label}</h3>
+            <h3 className="type-h4">
+              {rule.label}{' '}
+              <span className="ml-1 inline-block rounded-full border border-line-strong px-2 py-0.5 align-middle text-xs font-semibold">
+                {requirednessLabel(rule)}
+              </span>
+            </h3>
             {!notApplicable && rule.instructions && (
-              <p className="text-sm">{rule.instructions}</p>
-            )}
-            {!notApplicable && technicalUnverifiedAspects(rule).length > 0 && (
-              <p className="text-sm font-semibold" role="note">
-                The official notice does not specify the{' '}
-                {technicalUnverifiedAspects(rule).join(' and ')} for this document.
-                Technical compliance is not verified by this toolkit — check the
-                official instructions before you apply.
-              </p>
+              <p className="text-sm text-secondary">{summarizeInstructions(rule.instructions, 100).summary}</p>
             )}
             {ownsQuestion(rule) && questionControl(rule.condition!.questionKey)}
             {notApplicable ? (
@@ -814,6 +833,7 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
                       return (
                         <label key={check.checkKey} className="flex min-h-[44px] items-center gap-2 text-sm">
                           <input
+                            className="h-5 w-5 shrink-0"
                             type="checkbox"
                             checked={!!confirmations[key]}
                             disabled={!file}
@@ -864,7 +884,7 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
                   {!notApplicable && (
                     <>
                       <p className="font-semibold">{rule.label}</p>
-                      {rule.instructions && <p className="text-sm">{rule.instructions}</p>}
+                      {rule.instructions && <p className="text-sm text-secondary">{summarizeInstructions(rule.instructions, 100).summary}</p>}
                     </>
                   )}
                   {ownsQuestion(rule) && questionControl(rule.condition!.questionKey)}
@@ -881,6 +901,7 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
                       </p>
                       <label className="flex min-h-[44px] items-center gap-2 text-sm">
                         <input
+                          className="h-5 w-5 shrink-0"
                           type="checkbox"
                           checked={!!confirmations[progressKey]}
                           onChange={(event) => {

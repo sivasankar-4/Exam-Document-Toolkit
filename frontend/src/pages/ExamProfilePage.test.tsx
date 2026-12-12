@@ -104,13 +104,13 @@ describe('Combined exam page — More document tools button at the top', () => {
   });
 
   it('keeps the byte-size warning and explains what file checks can and cannot confirm', () => {
-    expect(html).toContain('NTA does not say whether 1 kB means 1,000 or 1,024 bytes.');
-    expect(html).toContain('We count 1 kB as 1,000 bytes.');
-    expect(html).toContain('We check the file type, whether it can be read, and its size');
-    expect(html).toContain('Passing these checks does not guarantee NTA will accept the file.');
+    expect(html).not.toContain('NTA does not say whether 1 kB means 1,000 or 1,024 bytes.'); // owner: removed from page 2026-12-12
+    expect(html).not.toContain('We count 1 kB as 1,000 bytes.');
+    expect(html).not.toContain('We check the file type, whether it can be read, and its size');
+    expect(html).not.toContain('Passing these checks does not guarantee NTA will accept the file.');
   });
 
-  it('shows instructions and exact file requirements before the upload action', () => {
+  it('keeps exact file requirements before upload; full instructions live in Details (owner mobile simplification 2026-12-12)', () => {
     const photoInstructionsAt = html.indexOf('Use a recent colour photograph with a white background.');
     const photoPickerAt = html.indexOf('Choose your file');
     const sizeRequirementAt = html.indexOf('JPG/JPEG · 10–200 kB');
@@ -118,26 +118,25 @@ describe('Combined exam page — More document tools button at the top', () => {
     const checkNoteAt = html.indexOf('Passing these checks does not guarantee NTA will accept the file.');
     const fileInputAt = html.indexOf('<input class="input mt-1 block" type="file"');
     expect(photoInstructionsAt).toBeGreaterThanOrEqual(0);
-    expect(photoInstructionsAt).toBeLessThan(photoPickerAt);
+    expect(photoInstructionsAt).toBeLessThan(photoPickerAt); // one-line summary; full text in Details
     expect(sizeRequirementAt).toBeLessThan(fileInputAt);
-    expect(byteWarningAt).toBeLessThan(photoPickerAt);
-    expect(checkNoteAt).toBeLessThan(photoPickerAt);
+    expect(byteWarningAt).toBe(-1); // removed from page
+    expect(checkNoteAt).toBe(-1); // removed from page
     expect(html.indexOf('Files are processed in this browser, not uploaded.')).toBeLessThan(photoPickerAt);
   });
 
-  it('shows document instructions before upload and portal instructions before completion', () => {
+  it('keeps full instructions accessible in Details, not dominating the card', () => {
     const class10InstructionsAt = html.indexOf('Choose one legible PDF:');
     const class10CardAt = html.indexOf('Class 10 or equivalent certificate OR marksheet');
     const class10PickerAt = html.indexOf('Choose your file', class10CardAt);
-    expect(class10InstructionsAt).toBeLessThan(class10PickerAt);
+    expect(class10InstructionsAt).toBeLessThan(class10PickerAt); // one-line summary
     const portalInstructionsAt = html.indexOf('This is separate from the scanned photograph.');
     const portalCheckAt = html.indexOf('I completed this step on the official website');
     expect(portalInstructionsAt).toBeGreaterThanOrEqual(0);
-    expect(portalInstructionsAt).toBeLessThan(portalCheckAt);
+    expect(portalInstructionsAt).toBeGreaterThan(portalCheckAt); // in collapsed Details
     expect(html.indexOf('Enter reservation category details on the NTA portal'))
       .toBeLessThan(html.indexOf('Are you claiming a reservation category'));
-    expect(html.indexOf('Passing these checks does not guarantee NTA will accept the file.'))
-      .toBeLessThan(html.indexOf('Check all files'));
+    expect(html.indexOf('Passing these checks does not guarantee NTA will accept the file.')).toBe(-1);
   });
 });
 
