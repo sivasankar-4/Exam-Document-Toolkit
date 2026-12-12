@@ -15,7 +15,7 @@ interface Config {
 
 const CONFIGS: Record<ImageToolVariant, Config> = {
   photo: {
-    title: 'Photo Maker',
+    title: 'Photo Resizer',
     intro: 'Resize your photo to match your exam requirements.',
     code: 'PHOTOGRAPH',
     name: 'Photograph',
@@ -23,7 +23,7 @@ const CONFIGS: Record<ImageToolVariant, Config> = {
     height: 450,
   },
   signature: {
-    title: 'Signature Maker',
+    title: 'Signature Resizer',
     intro: 'Resize your scanned signature to the exact size your exam requires. You can give it a white background and adjust the contrast.',
     code: 'SIGNATURE',
     name: 'Signature',
@@ -31,7 +31,7 @@ const CONFIGS: Record<ImageToolVariant, Config> = {
     height: 120,
   },
   thumb: {
-    title: 'Thumb Impression Maker',
+    title: 'Thumb Impression Resizer',
     intro: 'Resize your thumb impression to match your exam requirements.',
     code: 'THUMB_IMPRESSION',
     name: 'Thumb Impression',
@@ -39,7 +39,7 @@ const CONFIGS: Record<ImageToolVariant, Config> = {
     height: 300,
   },
   declaration: {
-    title: 'Handwritten Declaration Maker',
+    title: 'Declaration Resizer',
     intro: 'Resize your scanned handwritten declaration to the exact size your exam requires. You can trim the margins and adjust the brightness and contrast.',
     code: 'DECLARATION',
     name: 'Handwritten Declaration',
