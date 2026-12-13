@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
+  adminChangePassword,
   adminFetch,
   adminLogin,
+  adminLogout,
   isNotFound,
   isConflict,
-  clearAdminCredentials,
-  hasAdminCredentials,
+  isTooManyRequests,
+  isUnauthorized,
+  hasAdminToken,
+  setAdminUnauthorizedHandler,
 } from '../api/client';
 import type { ExamNotification } from '../types';
 import { AdminEditors } from './AdminEditors';
@@ -35,8 +39,15 @@ export function AdminLogin() {
     try {
       await adminLogin(username, password);
       navigate('/admin');
-    } catch {
-      setError('Sign-in failed. Check the username and password, and that the backend is running.');
+    } catch (err) {
+      // Surface the server's message for bad credentials (401) and for
+      // throttling lockouts (429) so the wait time is visible; anything
+      // else is most likely the backend being unreachable.
+      if ((isUnauthorized(err) || isTooManyRequests(err)) && err instanceof Error) {
+        setError(err.message);
+      } else {
+        setError('Sign-in failed. Check the username and password, and that the backend is running.');
+      }
     } finally {
       setBusy(false);
     }
@@ -364,8 +375,8 @@ function AdminUsers() {
             <input id="new-user-username" className="input" required value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} />
           </div>
           <div>
-            <label className="label" htmlFor="new-user-password">Password (at least 10 characters)</label>
-            <input id="new-user-password" type="password" className="input" required minLength={10} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
+            <label className="label" htmlFor="new-user-password">Password (at least 14 characters)</label>
+            <input id="new-user-password" type="password" className="input" required minLength={14} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
           </div>
           <div>
             <label className="label" htmlFor="new-user-display">Display name (optional)</label>
@@ -380,6 +391,68 @@ function AdminUsers() {
           </div>
         </div>
         <button type="submit" className="btn-primary">Create user</button>
+      </form>
+    </section>
+  );
+}
+
+function ChangePassword({ onDone }: { onDone: () => void }) {
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    if (newPassword !== confirmPassword) {
+      setError('The new passwords do not match.');
+      return;
+    }
+    setBusy(true);
+    try {
+      await adminChangePassword(currentPassword, newPassword);
+      // The server revoked every session; sign in again with the new password.
+      onDone();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'The password could not be changed.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="space-y-4">
+      <h2 className="type-h3">Settings</h2>
+      <form onSubmit={(e) => void submit(e)} className="card space-y-3">
+        <h3 className="type-h4">Change your password</h3>
+        <p className="text-sm text-secondary">
+          At least 14 characters. Changing it signs out every session, including this one —
+          you will sign in again with the new password.
+        </p>
+        {error && <div className="rounded border border-danger bg-danger-subtle px-3 py-2 text-sm text-danger" role="alert">{error}</div>}
+        <div>
+          <label className="label" htmlFor="change-current-password">Current password</label>
+          <input id="change-current-password" type="password" className="input" required
+            autoComplete="current-password" value={currentPassword}
+            onChange={(e) => setCurrentPassword(e.target.value)} />
+        </div>
+        <div>
+          <label className="label" htmlFor="change-new-password">New password (at least 14 characters)</label>
+          <input id="change-new-password" type="password" className="input" required minLength={14}
+            autoComplete="new-password" value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)} />
+        </div>
+        <div>
+          <label className="label" htmlFor="change-confirm-password">Confirm new password</label>
+          <input id="change-confirm-password" type="password" className="input" required minLength={14}
+            autoComplete="new-password" value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)} />
+        </div>
+        <button type="submit" className="btn-primary" disabled={busy}>
+          {busy ? 'Changing…' : 'Change password'}
+        </button>
       </form>
     </section>
   );
@@ -408,21 +481,26 @@ export function AdminDashboard() {
       const data = await adminFetch<ExamNotification[]>('/admin/notifications');
       setNotifications(data);
       setOffline(false);
-    } catch {
-      setOffline(true);
+    } catch (err) {
+      // A 401 is handled by the unauthorized handler (back to login);
+      // it is not "backend offline".
+      if (!isUnauthorized(err)) setOffline(true);
     }
   }, []);
 
   useEffect(() => {
-    if (!hasAdminCredentials()) {
+    if (!hasAdminToken()) {
       navigate('/admin/login');
       return;
     }
+    // Expired/revoked token anywhere in the dashboard: back to login.
+    setAdminUnauthorizedHandler(() => navigate('/admin/login'));
     void load();
+    return () => setAdminUnauthorizedHandler(null);
   }, [load, navigate]);
 
   useEffect(() => {
-    if (!hasAdminCredentials()) return;
+    if (!hasAdminToken()) return;
     const controller = new AbortController();
     void listSourceSettings(controller.signal)
       .then((settings) => {
@@ -553,8 +631,8 @@ export function AdminDashboard() {
     }
   }
 
-  function signOut() {
-    clearAdminCredentials();
+  async function signOut() {
+    await adminLogout();
     navigate('/admin/login');
   }
 
@@ -570,7 +648,7 @@ export function AdminDashboard() {
           </div>
           <div className="flex gap-2">
             <button type="button" className="btn-secondary" onClick={() => void load()}>Retry</button>
-            <button type="button" className="btn-secondary" onClick={signOut}>Sign out</button>
+            <button type="button" className="btn-secondary" onClick={() => void signOut()}>Sign out</button>
           </div>
         </div>
       </div>
@@ -681,7 +759,7 @@ export function AdminDashboard() {
               </button>
             ))}
           </nav>
-          <button type="button" className="btn-secondary mt-2 w-full" onClick={signOut}>
+          <button type="button" className="btn-secondary mt-2 w-full" onClick={() => void signOut()}>
             Sign out
           </button>
         </div>
@@ -827,17 +905,7 @@ export function AdminDashboard() {
         {section === 'audit' && <AuditHistory />}
         {section === 'users' && <AdminUsers />}
 
-        {section === 'settings' && (
-          <section className="card space-y-2">
-            <h2 className="type-h3">Settings</h2>
-            <p className="text-sm text-secondary">
-              This section is <strong className="text-ink">not yet connected to the backend</strong>.
-              The server has no settings endpoints today, so there is nothing real to show or change
-              here — rather than present controls that do nothing, this page stays empty until a
-              settings API exists and is wired up.
-            </p>
-          </section>
-        )}
+        {section === 'settings' && <ChangePassword onDone={() => navigate('/admin/login')} />}
       </div>
     </div>
   );

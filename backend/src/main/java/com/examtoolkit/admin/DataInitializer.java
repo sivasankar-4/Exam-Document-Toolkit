@@ -69,6 +69,17 @@ public class DataInitializer implements CommandLineRunner {
                 return;
             }
             if (!userRepository.existsByUsername(bootstrapUsername)) {
+                // SEC-02: the length policy is enforced only here, where a
+                // new account is actually being created. If the account
+                // already exists this block never runs, so an existing
+                // admin (whatever their current password length) is never
+                // locked out by a startup failure.
+                if (!PasswordPolicy.isValid(bootstrapPassword)) {
+                    throw new IllegalStateException(
+                            "Admin bootstrap password " + PasswordPolicy.requirementMessage()
+                            + " (set ADMIN_BOOTSTRAP_PASSWORD to a longer password). "
+                            + "Refusing to create a weak bootstrap admin account.");
+                }
                 AdminUser user = new AdminUser(bootstrapUsername,
                         passwordEncoder.encode(bootstrapPassword), "Bootstrap Administrator");
                 user.getRoles().add(admin);

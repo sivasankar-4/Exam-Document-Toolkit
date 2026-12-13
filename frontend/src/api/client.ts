@@ -88,24 +88,85 @@ export async function getRequirements(notificationId: number): Promise<DocumentS
 }
 
 // ---------- Admin ----------
+//
+// SEC-01: the admin password is sent once to POST /admin/auth/login and
+// exchanged for a server-issued, expiring bearer token. Only the token
+// (never the password, never a reversible encoding of it) is kept, in
+// sessionStorage, so it dies with the tab and after the server-side
+// expiry (8 hours by default). Logout revokes it on the server.
 
-const ADMIN_CREDS_KEY = 'edt-admin-creds';
+const ADMIN_TOKEN_KEY = 'edt-admin-token';
+// Pre-SEC-01 builds stored btoa(username:password) under this key. It is
+// purged on sight so an upgraded browser does not keep the old password.
+const LEGACY_ADMIN_CREDS_KEY = 'edt-admin-creds';
 
-export function saveAdminCredentials(username: string, password: string): void {
-  sessionStorage.setItem(ADMIN_CREDS_KEY, btoa(`${username}:${password}`));
+interface StoredAdminToken {
+  token: string;
+  expiresAt: string;
 }
 
-export function clearAdminCredentials(): void {
-  sessionStorage.removeItem(ADMIN_CREDS_KEY);
+function purgeLegacyCredentials(): void {
+  try {
+    sessionStorage.removeItem(LEGACY_ADMIN_CREDS_KEY);
+  } catch {
+    // Storage unavailable (private mode etc.): nothing to purge.
+  }
 }
 
-export function hasAdminCredentials(): boolean {
-  return sessionStorage.getItem(ADMIN_CREDS_KEY) != null;
+function readAdminToken(): StoredAdminToken | null {
+  purgeLegacyCredentials();
+  try {
+    const raw = sessionStorage.getItem(ADMIN_TOKEN_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<StoredAdminToken>;
+    if (typeof parsed.token !== 'string' || typeof parsed.expiresAt !== 'string') {
+      clearAdminToken();
+      return null;
+    }
+    if (Date.parse(parsed.expiresAt) <= Date.now()) {
+      clearAdminToken();
+      return null;
+    }
+    return { token: parsed.token, expiresAt: parsed.expiresAt };
+  } catch {
+    return null;
+  }
+}
+
+export function clearAdminToken(): void {
+  try {
+    sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+  } catch {
+    // Ignore: the token still expires server-side.
+  }
+  purgeLegacyCredentials();
+}
+
+export function hasAdminToken(): boolean {
+  return readAdminToken() != null;
+}
+
+export function isUnauthorized(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 401;
+}
+
+export function isTooManyRequests(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 429;
+}
+
+let unauthorizedHandler: (() => void) | null = null;
+
+/** The admin shell registers this so a 401 (expired/revoked token) sends
+ *  the user back to the login page instead of failing in place. */
+export function setAdminUnauthorizedHandler(handler: (() => void) | null): void {
+  unauthorizedHandler = handler;
 }
 
 function adminHeaders(): Record<string, string> {
-  const creds = sessionStorage.getItem(ADMIN_CREDS_KEY);
-  return creds ? { Authorization: `Basic ${creds}`, 'Content-Type': 'application/json' } : { 'Content-Type': 'application/json' };
+  const stored = readAdminToken();
+  return stored
+    ? { Authorization: `Bearer ${stored.token}`, 'Content-Type': 'application/json' }
+    : { 'Content-Type': 'application/json' };
 }
 
 export async function adminFetch<T>(path: string, init?: RequestInit): Promise<T> {
@@ -115,19 +176,67 @@ export async function adminFetch<T>(path: string, init?: RequestInit): Promise<T
   const res = await fetch(`${BASE_URL}${path}`, { ...init, headers });
   if (!res.ok) {
     const body = (await res.json().catch(() => null)) as { message?: string } | null;
-    throw new ApiError(res.status, body?.message ?? `Request failed (${res.status})`);
+    const error = new ApiError(res.status, body?.message ?? `Request failed (${res.status})`);
+    if (res.status === 401) {
+      clearAdminToken();
+      unauthorizedHandler?.();
+    }
+    throw error;
   }
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
 }
 
-/** Verify credentials by calling an authenticated endpoint. Throws on failure. */
+/**
+ * Exchange username + password for an expiring bearer token and store
+ * only the token. Throws ApiError 401 for bad credentials and 429 when
+ * the server has throttled repeated failures. The password is never
+ * written to web storage.
+ */
 export async function adminLogin(username: string, password: string): Promise<void> {
-  saveAdminCredentials(username, password);
-  try {
-    await adminFetch('/admin/notifications');
-  } catch (err) {
-    clearAdminCredentials();
-    throw err;
+  clearAdminToken();
+  const res = await fetch(`${BASE_URL}/admin/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password }),
+  });
+  if (!res.ok) {
+    const body = (await res.json().catch(() => null)) as { message?: string } | null;
+    throw new ApiError(res.status, body?.message ?? `Sign-in failed (${res.status})`);
   }
+  const data = (await res.json()) as { token?: string; expiresAt?: string };
+  if (typeof data.token !== 'string' || typeof data.expiresAt !== 'string') {
+    throw new ApiError(502, 'Sign-in failed: the server did not return a session token.');
+  }
+  sessionStorage.setItem(
+    ADMIN_TOKEN_KEY,
+    JSON.stringify({ token: data.token, expiresAt: data.expiresAt } satisfies StoredAdminToken),
+  );
+}
+
+/** Revoke the token on the server (best effort) and discard it locally. */
+export async function adminLogout(): Promise<void> {
+  try {
+    if (hasAdminToken()) {
+      await adminFetch('/admin/auth/logout', { method: 'POST' });
+    }
+  } catch {
+    // Already expired/revoked or backend unreachable: local discard below
+    // is what matters; the token expires server-side regardless.
+  } finally {
+    clearAdminToken();
+  }
+}
+
+/**
+ * Change the signed-in admin's password. The server revokes every
+ * session (including this one), so the caller must send the user back
+ * to the login page to sign in with the new password.
+ */
+export async function adminChangePassword(currentPassword: string, newPassword: string): Promise<void> {
+  await adminFetch('/admin/auth/change-password', {
+    method: 'POST',
+    body: JSON.stringify({ currentPassword, newPassword }),
+  });
+  clearAdminToken();
 }

@@ -1,6 +1,14 @@
 package com.examtoolkit.common;
 
+import com.examtoolkit.admin.AdminTokenService;
+import com.examtoolkit.admin.AdminUserDetailsService;
+import com.examtoolkit.admin.BearerTokenAuthenticationFilter;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.MediaType;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -18,10 +26,14 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import java.util.List;
 
 /**
- * Stateless HTTP Basic security for the admin API.
- * Public catalogue endpoints are open; every /api/admin/** endpoint requires
- * authentication and method-level RBAC via @PreAuthorize.
- * Trade-off (no cookie sessions, hence CSRF disabled) is recorded in docs/TRADEOFFS.md (T4).
+ * Stateless bearer-token security for the admin API (SEC-01).
+ * Public catalogue endpoints are open; POST /api/admin/auth/login exchanges
+ * username + password once for an expiring, revocable token (see
+ * AdminTokenService) and every other /api/admin/** endpoint requires that
+ * token plus method-level RBAC via @PreAuthorize. HTTP Basic is disabled
+ * entirely, so the password cannot be replayed per-request and login
+ * throttling (SEC-02) cannot be bypassed. No cookies are used, hence CSRF
+ * stays disabled (docs/TRADEOFFS.md T4).
  */
 @Configuration
 @EnableMethodSecurity
@@ -31,9 +43,13 @@ public class SecurityConfig {
     private String allowedOrigins;
 
     private final org.springframework.core.env.Environment environment;
+    private final BearerTokenAuthenticationFilter bearerTokenFilter;
 
-    public SecurityConfig(org.springframework.core.env.Environment environment) {
+    public SecurityConfig(org.springframework.core.env.Environment environment,
+                          AdminTokenService tokenService,
+                          AdminUserDetailsService userDetailsService) {
         this.environment = environment;
+        this.bearerTokenFilter = new BearerTokenAuthenticationFilter(tokenService, userDetailsService);
     }
 
     public static List<String> validateOrigins(String raw, boolean production) {
@@ -82,6 +98,12 @@ public class SecurityConfig {
     }
 
     @Bean
+    public AuthenticationManager authenticationManager(
+            AuthenticationConfiguration configuration) throws Exception {
+        return configuration.getAuthenticationManager();
+    }
+
+    @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
             .csrf(AbstractHttpConfigurer::disable)
@@ -89,9 +111,22 @@ public class SecurityConfig {
             .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/public/**", "/actuator/health", "/actuator/info").permitAll()
+                .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/admin/auth/login").permitAll()
                 .requestMatchers("/api/admin/**").authenticated()
                 .anyRequest().denyAll())
-            .httpBasic(basic -> basic.realmName("Exam Toolkit Admin"))
+            .addFilterBefore(bearerTokenFilter, UsernamePasswordAuthenticationFilter.class)
+            .exceptionHandling(exceptions -> exceptions
+                .authenticationEntryPoint((request, response, authException) -> {
+                    response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                    response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                    response.getWriter().write(
+                        "{\"message\":\"Authentication required or session expired\"}");
+                })
+                .accessDeniedHandler((request, response, accessDeniedException) -> {
+                    response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                    response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                    response.getWriter().write("{\"message\":\"Access denied\"}");
+                }))
             .headers(headers -> headers
                 .contentSecurityPolicy(csp -> csp.policyDirectives(
                     "default-src 'none'; frame-ancestors 'none'; base-uri 'none'"))

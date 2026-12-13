@@ -1,6 +1,7 @@
 package com.examtoolkit;
 
 import com.examtoolkit.admin.AdminRole;
+import com.examtoolkit.admin.AdminTokenService;
 import com.examtoolkit.admin.AdminRoleRepository;
 import com.examtoolkit.admin.AdminUser;
 import com.examtoolkit.admin.AdminUserRepository;
@@ -17,6 +18,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.ObjectMapper;
 
@@ -24,7 +26,6 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -48,6 +49,7 @@ class SourceSettingsTest {
     @Autowired AdminUserRepository users;
     @Autowired ExamAuthorityRepository authorities;
     @Autowired PasswordEncoder encoder;
+    @Autowired AdminTokenService tokens;
 
     private long authorityId;
 
@@ -59,6 +61,15 @@ class SourceSettingsTest {
         createUser(EDITOR, AdminRole.EDITOR);
     }
 
+    /** SEC-01: admin calls carry a server-issued bearer token, not Basic. */
+    private RequestPostProcessor bearer(String username) {
+        String token = tokens.issue(username).token();
+        return request -> {
+            request.addHeader("Authorization", "Bearer " + token);
+            return request;
+        };
+    }
+
     @Test
     void anonymousAndEditorsCannotListCreateEditOrActivate() throws Exception {
         List<MockHttpServletRequestBuilder> operations = List.of(
@@ -67,7 +78,7 @@ class SourceSettingsTest {
                 body(put(BASE + "/1/activation"), Map.of("enabled", true)));
         for (var operation : operations) {
             mvc.perform(operation).andExpect(status().isUnauthorized());
-            mvc.perform(operation.with(httpBasic(EDITOR, FIXTURE_PASSWORD))).andExpect(status().isForbidden());
+            mvc.perform(operation.with(bearer(EDITOR))).andExpect(status().isForbidden());
         }
         assertThat(count("notification_source_setting")).isZero();
     }
@@ -78,7 +89,7 @@ class SourceSettingsTest {
         long citationsBefore = count("official_source");
         String response = mvc.perform(body(post(BASE), Map.of("authorityId", authorityId, "name", "Notice board",
                         "url", "HTTPS://NOTICES.FIXTURE.GOV.IN:443/Current", "sourceType", "HTML",
-                        "monitoringEnabled", true)).with(httpBasic(ADMIN, FIXTURE_PASSWORD)))
+                        "monitoringEnabled", true)).with(bearer(ADMIN)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.monitoringEnabled").value(false))
                 .andExpect(jsonPath("$.intervalMinutes").value(1440))
@@ -88,25 +99,25 @@ class SourceSettingsTest {
         long id = json.readTree(response).get("id").asLong();
 
         mvc.perform(body(put(BASE + "/" + id + "/activation"), Map.of("enabled", true))
-                        .with(httpBasic(ADMIN, FIXTURE_PASSWORD)))
+                        .with(bearer(ADMIN)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.monitoringEnabled").value(true));
 
         mvc.perform(body(put(BASE + "/" + id), request("https://notices.fixture.gov.in/Current", "PDF", 120, authorityId))
-                        .with(httpBasic(ADMIN, FIXTURE_PASSWORD)))
+                        .with(bearer(ADMIN)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.sourceType").value("PDF"))
                 .andExpect(jsonPath("$.intervalMinutes").value(120))
                 .andExpect(jsonPath("$.monitoringEnabled").value(true));
 
         mvc.perform(body(put(BASE + "/" + id), Map.of("authorityId", authorityId, "name", "Notice board",
                         "url", "https://notices.fixture.gov.in/Current", "sourceType", "PDF"))
-                        .with(httpBasic(ADMIN, FIXTURE_PASSWORD)))
+                        .with(bearer(ADMIN)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.intervalMinutes").value(120));
 
         mvc.perform(body(put(BASE + "/" + id + "/activation"), Map.of("enabled", false))
-                        .with(httpBasic(ADMIN, FIXTURE_PASSWORD)))
+                        .with(bearer(ADMIN)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.monitoringEnabled").value(false));
 
-        mvc.perform(get(BASE).with(httpBasic(ADMIN, FIXTURE_PASSWORD)))
+        mvc.perform(get(BASE).with(bearer(ADMIN)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value((int) id))
                 .andExpect(jsonPath("$[0].monitoringEnabled").value(false));
         assertThat(count("notification")).isEqualTo(noticesBefore);
@@ -124,20 +135,20 @@ class SourceSettingsTest {
                 "https://localhost/notices", "https://fixture.gov.in:8443/notices",
                 "https://user@fixture.gov.in/notices", "https://fixture.gov.in/notices?mode=list",
                 "https://fixture.gov.in/notices#anchor", "https://[::1]/notices", "/relative")) {
-            mvc.perform(create(rejected, "HTML", 60, authorityId).with(httpBasic(ADMIN, FIXTURE_PASSWORD)))
+            mvc.perform(create(rejected, "HTML", 60, authorityId).with(bearer(ADMIN)))
                     .andExpect(status().isBadRequest());
         }
         for (int invalidInterval : new int[]{59, 10_081}) {
             mvc.perform(create("https://fixture.gov.in/notices", "HTML", invalidInterval, authorityId)
-                            .with(httpBasic(ADMIN, FIXTURE_PASSWORD))).andExpect(status().isBadRequest());
+                            .with(bearer(ADMIN))).andExpect(status().isBadRequest());
         }
         mvc.perform(create("https://fixture.gov.in/notices", "OTHER", 60, authorityId)
-                        .with(httpBasic(ADMIN, FIXTURE_PASSWORD))).andExpect(status().isBadRequest());
+                        .with(bearer(ADMIN))).andExpect(status().isBadRequest());
         mvc.perform(create("https://fixture.gov.in/notices", "HTML", 60, Long.MAX_VALUE)
-                        .with(httpBasic(ADMIN, FIXTURE_PASSWORD))).andExpect(status().isNotFound());
+                        .with(bearer(ADMIN))).andExpect(status().isNotFound());
         mvc.perform(body(put(BASE + "/" + Long.MAX_VALUE + "/activation"), Map.of("enabled", true))
-                        .with(httpBasic(ADMIN, FIXTURE_PASSWORD))).andExpect(status().isNotFound());
-        mvc.perform(body(put(BASE + "/1/activation"), Map.of()).with(httpBasic(ADMIN, FIXTURE_PASSWORD)))
+                        .with(bearer(ADMIN))).andExpect(status().isNotFound());
+        mvc.perform(body(put(BASE + "/1/activation"), Map.of()).with(bearer(ADMIN)))
                 .andExpect(status().isBadRequest());
         assertThat(count("notification_source_setting")).isZero();
     }
@@ -145,11 +156,11 @@ class SourceSettingsTest {
     @Test
     void canonicalDuplicatesConflictButPathCaseIsPreserved() throws Exception {
         mvc.perform(create("https://fixture.gov.in/a/../Notices", "RSS", 60, authorityId)
-                        .with(httpBasic(ADMIN, FIXTURE_PASSWORD))).andExpect(status().isCreated());
+                        .with(bearer(ADMIN))).andExpect(status().isCreated());
         mvc.perform(create("https://FIXTURE.GOV.IN:443/Notices", "ATOM", 10_080, authorityId)
-                        .with(httpBasic(ADMIN, FIXTURE_PASSWORD))).andExpect(status().isConflict());
+                        .with(bearer(ADMIN))).andExpect(status().isConflict());
         mvc.perform(create("https://fixture.gov.in/notices", "API", 10_080, authorityId)
-                        .with(httpBasic(ADMIN, FIXTURE_PASSWORD))).andExpect(status().isCreated());
+                        .with(bearer(ADMIN))).andExpect(status().isCreated());
         assertThat(count("notification_source_setting")).isEqualTo(2);
     }
 

@@ -32,7 +32,7 @@ class CorsSecurityTest {
         org.springframework.mock.env.MockEnvironment env =
                 new org.springframework.mock.env.MockEnvironment();
         env.setActiveProfiles(profiles.split(","));
-        SecurityConfig c = new SecurityConfig(env);
+        SecurityConfig c = new SecurityConfig(env, null, null); // auth beans unused by CORS checks
         ReflectionTestUtils.setField(c, "allowedOrigins", origins);
         return c;
     }

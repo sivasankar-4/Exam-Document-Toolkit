@@ -44,7 +44,8 @@ public class AdminUserController {
 
     public record CreateUserRequest(
             @NotBlank String username,
-            @NotBlank @Size(min = 10, message = "must be at least 10 characters") String password,
+            @NotBlank @Size(min = PasswordPolicy.MIN_LENGTH,
+                    message = "must be at least " + PasswordPolicy.MIN_LENGTH + " characters") String password,
             String displayName,
             @NotBlank String role) {
     }
