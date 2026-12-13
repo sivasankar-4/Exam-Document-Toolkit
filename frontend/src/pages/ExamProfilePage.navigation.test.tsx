@@ -184,6 +184,47 @@ describe('unsaved-changes navigation protection', () => {
     expect(container.textContent).not.toContain('Other page');
   });
 
+  it('dialog traps Tab/Shift+Tab, Escape means Stay, focus is restored (A11Y-002)', async () => {
+    await renderExam();
+    await makeDirty();
+    const link = [...container.querySelectorAll('a')]
+      .find((a) => a.textContent === 'Go elsewhere') as HTMLAnchorElement;
+    link.focus();
+    await act(async () => { link.click(); });
+    await flush();
+    expectDialogShown();
+    const dialog = container.querySelector('[role="alertdialog"]')!;
+    expect(dialog.getAttribute('aria-describedby')).toBe('unsaved-changes-description');
+    expect(document.getElementById('unsaved-changes-description')?.textContent)
+      .toContain('Leave without saving');
+    // Initial focus is Stay; Tab cycles to Leave and back, never out.
+    expect(document.activeElement).toBe(dialogButton('Stay'));
+    const pressTab = async (shiftKey = false) => {
+      await act(async () => {
+        document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', {
+          key: 'Tab', shiftKey, bubbles: true, cancelable: true,
+        }));
+      });
+    };
+    await pressTab();
+    expect(document.activeElement).toBe(dialogButton('Leave'));
+    await pressTab();
+    expect(document.activeElement).toBe(dialogButton('Stay'));
+    await pressTab(true);
+    expect(document.activeElement).toBe(dialogButton('Leave'));
+    // Escape = Stay: dialog closes, page and work stay, focus returns
+    // to the link that triggered the navigation.
+    await act(async () => {
+      document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', {
+        key: 'Escape', bubbles: true, cancelable: true,
+      }));
+    });
+    await flush();
+    expect(dialogButton('Stay')).toBeUndefined();
+    expect(container.textContent).not.toContain('Other page');
+    expect(document.activeElement).toBe(link);
+  });
+
   it('beforeunload guard active while dirty, inactive after save', async () => {
     await renderExam();
     const fireBeforeUnload = () => {

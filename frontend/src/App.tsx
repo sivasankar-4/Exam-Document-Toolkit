@@ -99,8 +99,8 @@ function Header() {
       }}
     >
       <div className="mx-auto flex h-16 w-full max-w-content items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
-        <Link to="/" className="flex min-w-0 items-center gap-2" aria-label="Exam Document Toolkit — home">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded bg-primary text-base font-bold text-white">
+        <Link to="/" className="flex min-w-0 items-center gap-2">
+          <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded bg-primary text-base font-bold text-white">
             E
           </span>
           <span className="truncate leading-tight">
@@ -319,7 +319,13 @@ export function titleForPath(pathname: string): string {
   const categoryMatch = pathname.match(/^\/exams\/category\/([\w-]+)\/?$/);
   if (categoryMatch) {
     const category = EXAM_CATEGORIES.find((candidate) => candidate.slug === categoryMatch[1]);
-    if (category) return `${category.label} Examinations — Exam Document Toolkit`;
+    if (category) {
+      // "Other Government Exams" already ends in Exams — do not append
+      // "Examinations" and produce "Other Government Exams Examinations".
+      const heading = /\bExams?$|\bExaminations?$/.test(category.label)
+        ? category.label : `${category.label} Examinations`;
+      return `${heading} — Exam Document Toolkit`;
+    }
     return 'Page Not Found — Exam Document Toolkit';
   }
   // Model B dynamic requirements route (flag-gated): the exam name is not

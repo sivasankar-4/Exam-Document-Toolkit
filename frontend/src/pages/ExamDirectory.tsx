@@ -152,7 +152,7 @@ export default function ExamDirectory() {
 
   return (
     <section className="space-y-4">
-      {categorySlug && <Link className="text-primary underline" to="/exams">All exam categories</Link>}
+      {categorySlug && <Link className="inline-flex min-h-[44px] items-center py-2 text-primary underline" to="/exams">All exam categories</Link>}
       <h1 className="type-h1">
         {category?.label ?? (categorySlug ? 'Examination category not found' : 'Select an examination category')}
       </h1>
@@ -172,7 +172,7 @@ export default function ExamDirectory() {
                   {label}
                 </Link>
               ) : (
-                <Link className="card flex flex-col items-center text-center text-lg font-bold text-secondary opacity-70 hover:border-primary" to={examCategoryHref(slug)}>
+                <Link className="card flex flex-col items-center border-dashed bg-subtle text-center text-lg font-bold text-secondary hover:border-primary" to={examCategoryHref(slug)}>
                   <Icon />
                   {label}
                   <span className="text-sm font-normal">No checklists yet</span>
@@ -201,7 +201,7 @@ export default function ExamDirectory() {
           <p role="status">Exam checklists are currently unavailable here. Check your authority's official instructions.</p>
           <ul className="flex flex-wrap gap-3">
             {category.sources.map(([name, url]) => (
-              <li key={url}><a className="text-primary underline" href={url} target="_blank" rel="noreferrer">{name} official site</a></li>
+              <li key={url}><a className="inline-flex min-h-[44px] items-center py-2 text-primary underline" href={url} target="_blank" rel="noreferrer">{name} official site</a></li>
             ))}
           </ul>
         </div>
@@ -212,7 +212,7 @@ export default function ExamDirectory() {
             <p className="text-sm text-secondary">{pending.detail}</p>
             <ul className="flex flex-wrap gap-3">
               {(pending.officialSite ? [pending.officialSite] : category.sources).map(([name, url]) => (
-                <li key={url}><a className="text-primary underline" href={url} target="_blank" rel="noreferrer">{name} official site</a></li>
+                <li key={url}><a className="inline-flex min-h-[44px] items-center py-2 text-primary underline" href={url} target="_blank" rel="noreferrer">{name} official site</a></li>
               ))}
             </ul>
           </div>

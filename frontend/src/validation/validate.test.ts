@@ -360,3 +360,48 @@ describe('validateFile — plain-English guidance fields (UI spec §9/§13)', ()
     expect(c.action).toMatch(/Look at the prepared image/i);
   });
 });
+
+describe('validateFile — batch A2 (FUNC-004 / FUNC-005)', () => {
+  it('FUNC-004: a zero-page PDF FAILs overall', async () => {
+    const zeroPage = new TextEncoder().encode(
+      '%PDF-1.4\n'
+      + '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n'
+      + '2 0 obj\n<< /Type /Pages /Kids [] /Count 0 >>\nendobj\n'
+      + 'trailer\n<< /Root 1 0 R >>\n%%EOF',
+    );
+    const report = await validateFile(zeroPage, null);
+    expect(report.pdfPageCount).toBe(0);
+    expect(check(report, 'PDF page count').status).toBe('FAIL');
+    expect(report.overall).toBe('FAIL');
+  });
+
+  it('FUNC-004: a one-page PDF passes the page-count check', async () => {
+    const report = await validateFile(await realPdfBytes(1), null);
+    expect(check(report, 'PDF page count').status).toBe('PASS');
+    expect(report.overall).toBe('PASS');
+  });
+
+  it('FUNC-005: width-only exact spec is checked (pass and fail)', async () => {
+    stubWidth = 400;
+    stubHeight = 500;
+    const pass = await validateFile(jpegBytes(), spec({ widthPx: 400, heightPx: null }));
+    expect(check(pass, 'Exact width').status).toBe('PASS');
+    expect(pass.overall).toBe('PASS');
+
+    const fail = await validateFile(jpegBytes(), spec({ widthPx: 999, heightPx: null }));
+    expect(check(fail, 'Exact width').status).toBe('FAIL');
+    expect(fail.overall).toBe('FAIL');
+  });
+
+  it('FUNC-005: height-only exact spec is checked (pass and fail)', async () => {
+    stubWidth = 400;
+    stubHeight = 500;
+    const pass = await validateFile(jpegBytes(), spec({ widthPx: null, heightPx: 500 }));
+    expect(check(pass, 'Exact height').status).toBe('PASS');
+    expect(pass.overall).toBe('PASS');
+
+    const fail = await validateFile(jpegBytes(), spec({ widthPx: null, heightPx: 999 }));
+    expect(check(fail, 'Exact height').status).toBe('FAIL');
+    expect(fail.overall).toBe('FAIL');
+  });
+});

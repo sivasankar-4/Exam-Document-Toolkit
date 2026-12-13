@@ -109,6 +109,11 @@ describe('exam page titles (D5)', () => {
     expect(titleForPath('/privacy')).toBe('Privacy — Exam Document Toolkit');
     expect(titleForPath('/exams/category/ssc')).toBe('SSC Examinations — Exam Document Toolkit');
     expect(titleForPath('/exams/category/banking')).toBe('Banking Examinations — Exam Document Toolkit');
+    // Labels already ending in "Exams" must not gain "Examinations".
+    expect(titleForPath('/exams/category/other-government-exams'))
+      .toBe('Other Government Exams — Exam Document Toolkit');
+    expect(titleForPath('/exams/category/other-entrance-exams'))
+      .toBe('Other Entrance Exams — Exam Document Toolkit');
     expect(titleForPath('/exams/no-such-exam')).toBe('Page Not Found — Exam Document Toolkit');
     expect(titleForPath('/totally/unknown')).toBe('Page Not Found — Exam Document Toolkit');
   });

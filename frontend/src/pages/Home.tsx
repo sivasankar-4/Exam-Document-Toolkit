@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom';
 import { EXAM_CATEGORIES, categoryHasChecklists, examCategoryHref } from './ExamDirectory';
 import {
-  CheckDocumentIcon,
   CustomSpecIcon,
   DeclarationIcon,
   PdfIcon,
@@ -18,9 +17,8 @@ const TOOLS = [
   { to: '/tools/signature', title: 'Signature Resizer', text: 'Set a white background and resize your signature while keeping thin lines clear.', icon: SignatureIcon },
   { to: '/tools/thumb', title: 'Thumb Impression Resizer', text: 'Prepare your left or right thumb impression to match your exam requirements.', icon: ThumbIcon },
   { to: '/tools/declaration', title: 'Declaration Resizer', text: 'Prepare a photo of your handwritten declaration to match your exam requirements.', icon: DeclarationIcon },
-  { to: '/tools/pdf', title: 'PDF Tools', text: 'Turn images into PDFs. Combine, split or rotate PDFs. Check file details or reduce file size.', icon: PdfIcon },
+  { to: '/tools/pdf', title: 'PDF Tools', text: 'Turn images into PDFs. Combine, split or rotate PDFs. Check a PDF’s size and page count, see if it opens, or reduce its file size. This does not check exam eligibility or acceptance by an exam authority.', icon: PdfIcon },
   { to: '/tools/custom', title: 'Set Image Size Yourself', text: 'Enter the required width, height and file size from your exam notice.', icon: CustomSpecIcon },
-  { to: '/tools/pdf', title: 'Check a PDF', text: 'See its size and page count, and check if it opens. This does not check exam eligibility or acceptance by an exam authority.', icon: CheckDocumentIcon },
 ];
 
 const FAQS = [
@@ -83,7 +81,7 @@ export default function Home() {
               <Link
                 key={label}
                 to={examCategoryHref(slug)}
-                className="card flex flex-col items-center text-center text-lg font-bold text-secondary opacity-70 transition-colors duration-150 hover:border-primary hover:bg-primary-subtle"
+                className="card flex flex-col items-center border-dashed bg-subtle text-center text-lg font-bold text-secondary transition-colors duration-150 hover:border-primary hover:bg-primary-subtle"
               >
                 <Icon />
                 {label}

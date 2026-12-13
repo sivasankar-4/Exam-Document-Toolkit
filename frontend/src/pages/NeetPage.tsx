@@ -18,7 +18,7 @@ export default function NeetPage() {
     <section className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-4">
-          <Link className="text-primary underline" to="/exams">All examinations</Link>
+          <Link className="inline-flex min-h-[44px] items-center py-2 text-primary underline" to="/exams">All examinations</Link>
           <h1 className="type-h1">NEET</h1>
           <p>Document requirements for NEET UG 2027 are not yet confirmed in an official NTA bulletin.</p>
         </div>

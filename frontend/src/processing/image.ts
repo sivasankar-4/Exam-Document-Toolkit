@@ -96,15 +96,21 @@ export async function processImage(
   minBytes: number | null,
   maxBytes: number | null,
 ): Promise<ProcessImageResult> {
+  // JPEG cannot store transparency: without a painted background the
+  // canvas encoder composites transparent pixels onto black. Always
+  // flatten onto white for JPEG, whatever the variant or toggle says
+  // (FUNC-011). PNG keeps transparency and the caller's choice.
+  const effectiveRender =
+    format === 'JPEG' && !render.flattenWhite ? { ...render, flattenWhite: true } : render;
   if (isWorkerProcessingSupported()) {
     try {
-      const result = await processImageInWorker(img, render, format, minBytes, maxBytes);
+      const result = await processImageInWorker(img, effectiveRender, format, minBytes, maxBytes);
       return { ...result, viaWorker: true };
     } catch {
       // Fall through to the main-thread implementation below.
     }
   }
-  const canvas = renderCropped(img, render);
+  const canvas = renderCropped(img, effectiveRender);
   const encoded = await encodeToRange(canvas, format, minBytes, maxBytes);
   return { ...encoded, width: canvas.width, height: canvas.height, viaWorker: false };
 }

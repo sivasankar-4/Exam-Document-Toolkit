@@ -30,8 +30,9 @@ export default function CustomSpecPage() {
           <button
             key={o.id}
             type="button"
+            aria-pressed={variant === o.id}
             onClick={() => setVariant(o.id)}
-            className={`rounded-full border px-3 py-1.5 text-sm font-medium ${variant === o.id ? 'border-brand-600 bg-brand-700 text-white' : 'border-slate-300 bg-white text-slate-700'}`}
+            className={`chip ${variant === o.id ? 'border-brand-600 bg-brand-700 text-white' : 'border-slate-300 bg-white text-slate-700'}`}
           >
             {o.label}
           </button>

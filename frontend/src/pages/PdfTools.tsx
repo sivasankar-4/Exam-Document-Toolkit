@@ -1,9 +1,11 @@
-import { useEffect, useState, type ComponentType } from 'react';
+import { useEffect, useRef, useState, type ComponentType } from 'react';
 import {
   bestEffortCompress,
   extractPages,
   imagesToPdf,
   inspectPdf,
+  isReadableImage,
+  isReadablePdf,
   mergePdfs,
   parsePageRange,
   rotatePages,
@@ -146,36 +148,55 @@ function FileListPicker({
   );
 }
 
+function fileKey(file: File): string {
+  return `${file.name}:${file.size}:${file.lastModified}`;
+}
+
 export default function PdfTools() {
   const [tab, setTab] = useState<Tab>('inspect');
   const [busy, setBusy] = useState(false);
+  const [validatingAdd, setValidatingAdd] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [result, setResult] = useState<{ blob: Blob; filename: string } | null>(null);
 
   // inspect
   const [info, setInfo] = useState<PdfInfo | null>(null);
+  // Key of the file that passed inspection; only that file may seed Merge.
   const [inspectedKey, setInspectedKey] = useState<string | null>(null);
+  // Key of the last inspection attempt, so a failed/cancelled check is not
+  // retried in a loop by the reuse effect below.
+  const [inspectAttemptedKey, setInspectAttemptedKey] = useState<string | null>(null);
   const [report, setReport] = useState<ValidationReport | null>(null);
   const [maxKb, setMaxKb] = useState('');
 
   // multi-file ops
   const [images, setImages] = useState<File[]>([]);
   const [pdfs, setPdfs] = useState<File[]>([]);
+  // Inspected file already carried into Merge once; removing it must stick.
+  const [mergeSeededKey, setMergeSeededKey] = useState<string | null>(null);
 
   // single-file ops
   const [single, setSingle] = useState<File | null>(null);
   const [range, setRange] = useState('1');
   const [angle, setAngle] = useState<90 | 180 | 270>(90);
 
-  async function run(fn: () => Promise<void>) {
+  // Run-sequence token: a superseded run (newer run, or tab switch) must
+  // never land its result/error on the current screen.
+  const runSeqRef = useRef(0);
+  const tabRef = useRef<Tab>('inspect');
+
+  async function run(fn: (isCurrent: () => boolean) => Promise<void>) {
+    const seq = ++runSeqRef.current;
+    const isCurrent = () => seq === runSeqRef.current;
     setBusy(true);
     setError(null);
     setNote(null);
     setResult(null);
     try {
-      await fn();
+      await fn(isCurrent);
     } catch (err) {
+      if (!isCurrent()) return;
       setResult(null);
       console.error('PDF operation failed:', err);
       setError(
@@ -184,17 +205,40 @@ export default function PdfTools() {
           : 'The operation failed. Please try again with the original PDF file.',
       );
     } finally {
-      setBusy(false);
+      if (isCurrent()) setBusy(false);
+    }
+  }
+
+  function switchTab(next: Tab) {
+    // Cancel any in-flight run so its completion cannot land on the new tab.
+    runSeqRef.current++;
+    tabRef.current = next;
+    setTab(next);
+    setBusy(false);
+    setError(null);
+    setNote(null);
+    setResult(null);
+    // An inspection cancelled by leaving the tab (no report yet) may run
+    // again on return.
+    if (next !== 'inspect' && single && !report) {
+      setInspectAttemptedKey(null);
     }
   }
 
   async function onInspect(file: File | undefined) {
     if (!file) return;
     setSingle(file);
-    setInspectedKey(`${file.name}:${file.size}:${file.lastModified}`);
-    await run(async () => {
+    // Clear the previous file's pages/report first: a corrupt file must
+    // never sit under the last file's PASS report.
+    setInfo(null);
+    setReport(null);
+    setInspectedKey(null);
+    setInspectAttemptedKey(fileKey(file));
+    await run(async (isCurrent) => {
       const pdfInfo = await inspectPdf(file);
+      if (!isCurrent()) return;
       setInfo(pdfInfo);
+      setInspectedKey(fileKey(file));
       const spec: DocumentSpec | null = maxKb
         ? {
             key: 'pdf-inspect', documentTypeCode: 'CERTIFICATE', documentTypeName: 'PDF document',
@@ -205,22 +249,57 @@ export default function PdfTools() {
             additionalInstructions: null, sourceReference: 'Entered by you', needsReview: false,
           }
         : null;
-      setReport(await validateBlob(file, spec));
+      const validation = await validateBlob(file, spec);
+      if (!isCurrent()) return;
+      setReport(validation);
     });
+  }
+
+  /**
+   * Validate files as they are added: a file that is not a readable
+   * PDF/image is rejected immediately, by name, instead of failing later.
+   */
+  async function onAddFiles(
+    picked: File[],
+    kind: 'pdf' | 'image',
+    append: (files: File[]) => void,
+  ) {
+    const forTab = tabRef.current;
+    setValidatingAdd(true);
+    setError(null);
+    try {
+      const accepted: File[] = [];
+      const rejected: string[] = [];
+      for (const file of picked) {
+        const readable = kind === 'pdf' ? await isReadablePdf(file) : await isReadableImage(file);
+        if (readable) accepted.push(file);
+        else rejected.push(kind === 'pdf'
+          ? `${file.name} is not a readable PDF and was not added.`
+          : `${file.name} is not a readable JPEG or PNG image and was not added.`);
+      }
+      if (accepted.length > 0) append(accepted);
+      if (rejected.length > 0 && tabRef.current === forTab) setError(rejected.join(' '));
+    } finally {
+      setValidatingAdd(false);
+    }
   }
 
   useEffect(() => {
     if (tab === 'inspect' && single
-      && inspectedKey !== `${single.name}:${single.size}:${single.lastModified}`) {
+      && inspectAttemptedKey !== fileKey(single)) {
       void onInspect(single);
     }
-    if (tab === 'merge' && pdfs.length === 0 && single) {
+    // Only a PDF that passed Check a PDF carries into Merge, and only once:
+    // an invalid checked file never seeds the list, and Remove sticks.
+    if (tab === 'merge' && pdfs.length === 0 && single
+      && inspectedKey === fileKey(single) && mergeSeededKey !== inspectedKey) {
+      setMergeSeededKey(inspectedKey);
       setPdfs([single]);
     }
     // onInspect is stable enough for this reuse check; re-running on its
     // identity would loop through run()'s state resets.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab, single, inspectedKey, pdfs.length]);
+  }, [tab, single, inspectedKey, inspectAttemptedKey, pdfs.length, mergeSeededKey]);
 
   return (
     <div className="space-y-5">
@@ -238,7 +317,7 @@ export default function PdfTools() {
           <button
             key={t.id}
             type="button"
-            onClick={() => { setTab(t.id); setError(null); setNote(null); setResult(null); }}
+            onClick={() => switchTab(t.id)}
             aria-pressed={tab === t.id}
             className={`chip gap-1.5 ${tab === t.id ? 'border-primary bg-primary text-white' : 'border-line-strong bg-surface text-ink'}`}
           >
@@ -284,15 +363,16 @@ export default function PdfTools() {
               files={images}
               addLabel="Add image"
               helper={`${images.length} image(s) added. Pages are made in the order shown.`}
-              onAdd={(picked) => setImages((prev) => [...prev, ...picked])}
+              onAdd={(picked) => void onAddFiles(picked, 'image', (files) => setImages((prev) => [...prev, ...files]))}
               onRemove={(index) => setImages((prev) => prev.filter((_, i) => i !== index))}
             />
-            <button type="button" className="btn-primary" disabled={busy || images.length === 0}
-              onClick={() => void run(async () => {
+            <button type="button" className="btn-primary" disabled={busy || validatingAdd || images.length === 0}
+              onClick={() => void run(async (isCurrent) => {
                 const blob = await imagesToPdf(images);
                 const pages = (await inspectPdf(blob)).pageCount;
+                if (!isCurrent()) return;
                 setResult({ blob, filename: 'images-combined.pdf' });
-                setNote(`Created a ${pages}-page PDF (${formatBytes(blob.size)}). Use the Download button below to save it.`);
+                setNote(`Created a ${pages}-page PDF (${formatBytes(blob.size)}). Use the Download button to save it.`);
               })}>
               {busy ? 'Working…' : 'Create PDF'}
             </button>
@@ -310,15 +390,16 @@ export default function PdfTools() {
               helper={pdfs.length === 1
                 ? '1 PDF added. Add one more PDF to merge.'
                 : `${pdfs.length} PDF(s) added.`}
-              onAdd={(picked) => setPdfs((prev) => [...prev, ...picked])}
+              onAdd={(picked) => void onAddFiles(picked, 'pdf', (files) => setPdfs((prev) => [...prev, ...files]))}
               onRemove={(index) => setPdfs((prev) => prev.filter((_, i) => i !== index))}
             />
-            <button type="button" className="btn-primary" disabled={busy || pdfs.length < 2}
-              onClick={() => void run(async () => {
+            <button type="button" className="btn-primary" disabled={busy || validatingAdd || pdfs.length < 2}
+              onClick={() => void run(async (isCurrent) => {
                 const blob = await mergePdfs(pdfs);
                 const pages = (await inspectPdf(blob)).pageCount;
+                if (!isCurrent()) return;
                 setResult({ blob, filename: 'merged.pdf' });
-                setNote(`Merged into one ${pages}-page PDF (${formatBytes(blob.size)}). Use the Download button below to save it.`);
+                setNote(`Merged into one ${pages}-page PDF (${formatBytes(blob.size)}). Use the Download button to save it.`);
               })}>
               {busy ? 'Working…' : 'Merge PDFs'}
             </button>
@@ -333,14 +414,15 @@ export default function PdfTools() {
               <input id="pdf-split-pages" value={range} onChange={(e) => setRange(e.target.value)} className="input w-48" />
             </div>
             <button type="button" className="btn-primary" disabled={busy || !single}
-              onClick={() => void run(async () => {
+              onClick={() => void run(async (isCurrent) => {
                 if (!single) return;
                 const infoSingle = await inspectPdf(single);
                 const indices = parsePageRange(range, infoSingle.pageCount);
                 const blob = await extractPages(single, indices);
                 await inspectPdf(blob);
+                if (!isCurrent()) return;
                 setResult({ blob, filename: 'extracted-pages.pdf' });
-                setNote(`Extracted ${indices.length} page(s) into a new PDF (${formatBytes(blob.size)}). Use the Download button below to save it.`);
+                setNote(`Extracted ${indices.length} page(s) into a new PDF (${formatBytes(blob.size)}). Use the Download button to save it.`);
               })}>
               {busy ? 'Working…' : 'Extract pages'}
             </button>
@@ -359,12 +441,13 @@ export default function PdfTools() {
               </select>
             </div>
             <button type="button" className="btn-primary" disabled={busy || !single}
-              onClick={() => void run(async () => {
+              onClick={() => void run(async (isCurrent) => {
                 if (!single) return;
                 const blob = await rotatePages(single, angle);
                 const pages = (await inspectPdf(blob)).pageCount;
+                if (!isCurrent()) return;
                 setResult({ blob, filename: 'rotated.pdf' });
-                setNote(`Rotated all ${pages} page(s) by ${angle}° (${formatBytes(blob.size)}). Use the Download button below to save it.`);
+                setNote(`Rotated all ${pages} page(s) by ${angle}° (${formatBytes(blob.size)}). Use the Download button to save it.`);
               })}>
               {busy ? 'Working…' : 'Rotate PDF'}
             </button>
@@ -381,11 +464,13 @@ export default function PdfTools() {
             </div>
             <SinglePdfPicker id="pdf-compress-file" file={single} onPick={(file) => setSingle(file ?? null)} />
             <button type="button" className="btn-primary" disabled={busy || !single}
-              onClick={() => void run(async () => {
+              onClick={() => void run(async (isCurrent) => {
                 if (!single) return;
                 const { blob, note: compressNote } = await bestEffortCompress(single);
+                if (!isCurrent()) return;
                 if (blob.size < single.size) {
                   await inspectPdf(blob);
+                  if (!isCurrent()) return;
                   setResult({ blob, filename: 'compressed.pdf' });
                 }
                 setNote(`${compressNote} Original: ${formatBytes(single.size)} · Result: ${formatBytes(blob.size)}.`);

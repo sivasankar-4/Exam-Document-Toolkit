@@ -73,7 +73,7 @@ export function DraftCard({
   const [confirming, setConfirming] = useState(false);
   const [restoreDeleteFocus, setRestoreDeleteFocus] = useState(false);
   const deleteButtonRef = useRef<HTMLButtonElement | null>(null);
-  const confirmButtonRef = useRef<HTMLButtonElement | null>(null);
+  const keepButtonRef = useRef<HTMLButtonElement | null>(null);
   const confirmationId = useId();
   const checklist = draftChecklistProgress(draft);
   const progress = checklist
@@ -82,7 +82,9 @@ export function DraftCard({
   const expiringSoon = isDraftExpiringSoon(draft, now);
 
   useEffect(() => {
-    if (confirming) confirmButtonRef.current?.focus();
+    // Safe default: focus "Keep it", never the destructive button,
+    // so an accidental Enter cannot delete the draft.
+    if (confirming) keepButtonRef.current?.focus();
     else if (restoreDeleteFocus) {
       deleteButtonRef.current?.focus();
       setRestoreDeleteFocus(false);
@@ -102,13 +104,20 @@ export function DraftCard({
           Expires in {daysLeft} {daysLeft === 1 ? 'day' : 'days'} — save again to keep it.
         </p>
       )}
-      <div className="flex flex-wrap gap-2">
+      <div
+        className="flex flex-wrap gap-2"
+        onKeyDown={(event) => {
+          if (confirming && event.key === 'Escape') {
+            setRestoreDeleteFocus(true);
+            setConfirming(false);
+          }
+        }}
+      >
         <Link className="btn-primary" to={`/exams/${draft.slug}`}>Resume</Link>
         {confirming ? (
           <>
             <span id={confirmationId} className="text-sm font-semibold">Delete this draft?</span>
             <button
-              ref={confirmButtonRef}
               type="button"
               className="btn-secondary"
               aria-describedby={confirmationId}
@@ -117,8 +126,10 @@ export function DraftCard({
               Yes, delete
             </button>
             <button
+              ref={keepButtonRef}
               type="button"
               className="btn-secondary"
+              aria-describedby={confirmationId}
               onClick={() => {
                 setRestoreDeleteFocus(true);
                 setConfirming(false);
@@ -156,6 +167,9 @@ export default function MyDraftsPage({ store = draftStore() }: { store?: DraftSt
     { type: 'draft'; slug: string } | { type: 'heading' } | null
   >(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const keepAllButtonRef = useRef<HTMLButtonElement>(null);
+  const deleteAllButtonRef = useRef<HTMLButtonElement>(null);
+  const [restoreDeleteAllFocus, setRestoreDeleteAllFocus] = useState(false);
   const deleteButtonRefs = useRef(new Map<string, HTMLButtonElement>());
   const registerDeleteButton = useCallback((slug: string, button: HTMLButtonElement | null) => {
     if (button) deleteButtonRefs.current.set(slug, button);
@@ -177,6 +191,17 @@ export default function MyDraftsPage({ store = draftStore() }: { store?: DraftSt
       cancelled = true;
     };
   }, [store, reloadKey]);
+
+  useEffect(() => {
+    // Safe default for delete-all too: focus "Keep them" on open, and
+    // return focus to "Delete all drafts" when the confirm is cancelled
+    // or the delete fails.
+    if (confirmingAll) keepAllButtonRef.current?.focus();
+    else if (restoreDeleteAllFocus) {
+      deleteAllButtonRef.current?.focus();
+      setRestoreDeleteAllFocus(false);
+    }
+  }, [confirmingAll, restoreDeleteAllFocus]);
 
   useEffect(() => {
     if (!focusAfterDelete) return;
@@ -208,12 +233,16 @@ export default function MyDraftsPage({ store = draftStore() }: { store?: DraftSt
     } catch (error) {
       console.warn('Delete all drafts failed.', error);
       setActionError(storageErrorMessage(error, 'delete'));
+      setRestoreDeleteAllFocus(true);
       setConfirmingAll(false);
       return;
     }
     setActionError('');
     setDrafts([]);
     setConfirmingAll(false);
+    // The confirm buttons are gone; move focus to the heading instead
+    // of dropping it on the page body.
+    setFocusAfterDelete({ type: 'heading' });
   }
 
   return (
@@ -253,18 +282,39 @@ export default function MyDraftsPage({ store = draftStore() }: { store?: DraftSt
             ))}
           </div>
           {confirmingAll ? (
-            <p className="flex flex-wrap items-center gap-2">
+            <p
+              className="flex flex-wrap items-center gap-2"
+              onKeyDown={(event) => {
+                if (event.key === 'Escape') {
+                  setRestoreDeleteAllFocus(true);
+                  setConfirmingAll(false);
+                }
+              }}
+            >
               <span className="text-sm font-semibold">Delete all drafts?</span>
               <button type="button" className="btn-secondary" onClick={() => void removeAll()}>
                 Yes, delete all
               </button>
-              <button type="button" className="btn-secondary" onClick={() => setConfirmingAll(false)}>
+              <button
+                ref={keepAllButtonRef}
+                type="button"
+                className="btn-secondary"
+                onClick={() => {
+                  setRestoreDeleteAllFocus(true);
+                  setConfirmingAll(false);
+                }}
+              >
                 Keep them
               </button>
             </p>
           ) : (
             <p>
-              <button type="button" className="btn-secondary" onClick={() => setConfirmingAll(true)}>
+              <button
+                ref={deleteAllButtonRef}
+                type="button"
+                className="btn-secondary"
+                onClick={() => setConfirmingAll(true)}
+              >
                 Delete all drafts
               </button>
             </p>

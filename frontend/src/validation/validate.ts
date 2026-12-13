@@ -183,6 +183,18 @@ function guidanceFor(
         expected: `${ctx.spec?.widthPx ?? ''} × ${ctx.spec?.heightPx ?? ''} pixels.`,
         action: ok ? done : 'Prepare the file again with the tool for this document — it resizes to the exact required dimensions automatically.',
       };
+    case 'Exact width':
+    case 'Exact height': {
+      const isWidth = check.name === 'Exact width';
+      const wanted = isWidth ? ctx.spec?.widthPx : ctx.spec?.heightPx;
+      const value = isWidth ? ctx.widthPx : ctx.heightPx;
+      return {
+        requirement: `The image ${isWidth ? 'width' : 'height'} must be exactly ${wanted ?? ''} pixels.`,
+        actual: `Your image ${isWidth ? 'width' : 'height'} is ${value ?? '?'} pixels.`,
+        expected: `${wanted ?? ''} pixels.`,
+        action: ok ? done : 'Prepare the file again with the tool for this document — it resizes to the exact required dimensions automatically.',
+      };
+    }
     case 'Width range':
     case 'Height range': {
       const isWidth = check.name.startsWith('Width');
@@ -222,13 +234,24 @@ function guidanceFor(
         expected: 'A readable, unencrypted PDF.',
         action: ok ? done : 'The PDF could not be opened — it may be damaged or password-protected. Save it again without a password, or scan the document again.',
       };
-    case 'PDF page count':
+    case 'PDF page count': {
+      const expectedPages = check.detail.match(/expected (\d+)/)?.[1];
+      if (!expectedPages) {
+        // Mandatory at-least-one-page check (no specification count).
+        return {
+          requirement: 'The PDF must have at least 1 page.',
+          actual: `Your PDF has ${ctx.pdfPageCount ?? '?'} page(s).`,
+          expected: 'At least 1 page.',
+          action: ok ? done : 'This PDF has no pages. Choose the original PDF file with your document in it and try again.',
+        };
+      }
       return {
-        requirement: `The specification expects ${check.detail.match(/expected (\d+)/)?.[1] ?? 'a set number of'} page(s).`,
+        requirement: `The specification expects ${expectedPages} page(s).`,
         actual: `Your PDF has ${ctx.pdfPageCount ?? '?'} page(s).`,
-        expected: check.detail.match(/expected (\d+)/)?.[1] ?? 'See the specification.',
+        expected: expectedPages,
         action: ok ? done : 'Add or remove pages with the PDF toolkit (merge, split or extract pages), then check again.',
       };
+    }
     case 'Specification review flag':
       return {
         requirement: 'This requirement is flagged for review because the official wording is ambiguous.',
@@ -385,9 +408,33 @@ export async function validateFile(
           mandatory: true,
         });
       } else {
+        // A spec may set only one exact dimension (e.g. width, height left
+        // blank): that dimension is still checked exactly.
+        if (spec?.widthPx != null) {
+          const ok = dims.w === spec.widthPx;
+          checks.push({
+            name: 'Exact width',
+            status: ok ? 'PASS' : 'FAIL',
+            detail: ok
+              ? `Width is exactly ${spec.widthPx} px, as required.`
+              : `Image width is ${dims.w} px; required exactly ${spec.widthPx} px.`,
+            mandatory: true,
+          });
+        }
+        if (spec?.heightPx != null) {
+          const ok = dims.h === spec.heightPx;
+          checks.push({
+            name: 'Exact height',
+            status: ok ? 'PASS' : 'FAIL',
+            detail: ok
+              ? `Height is exactly ${spec.heightPx} px, as required.`
+              : `Image height is ${dims.h} px; required exactly ${spec.heightPx} px.`,
+            mandatory: true,
+          });
+        }
         const rangeChecks: Array<[string, number, number | null, number | null]> = [
-          ['Width range', dims.w, spec?.minWidthPx ?? null, spec?.maxWidthPx ?? null],
-          ['Height range', dims.h, spec?.minHeightPx ?? null, spec?.maxHeightPx ?? null],
+          ['Width range', dims.w, spec?.widthPx != null ? null : spec?.minWidthPx ?? null, spec?.widthPx != null ? null : spec?.maxWidthPx ?? null],
+          ['Height range', dims.h, spec?.heightPx != null ? null : spec?.minHeightPx ?? null, spec?.heightPx != null ? null : spec?.maxHeightPx ?? null],
         ];
         for (const [label, value, min, max] of rangeChecks) {
           if (min == null && max == null) continue;
@@ -451,11 +498,21 @@ export async function validateFile(
         detail: `PDF loads successfully with ${pdfPageCount} page(s).`,
         mandatory: true,
       });
+      // A zero-page PDF is not a valid document, whatever the spec says.
       if (options.expectedPdfPages != null) {
         checks.push({
           name: 'PDF page count',
-          status: pdfPageCount === options.expectedPdfPages ? 'PASS' : 'FAIL',
+          status: pdfPageCount >= 1 && pdfPageCount === options.expectedPdfPages ? 'PASS' : 'FAIL',
           detail: `PDF has ${pdfPageCount} page(s); expected ${options.expectedPdfPages}.`,
+          mandatory: true,
+        });
+      } else {
+        checks.push({
+          name: 'PDF page count',
+          status: pdfPageCount >= 1 ? 'PASS' : 'FAIL',
+          detail: pdfPageCount >= 1
+            ? `PDF has ${pdfPageCount} page(s).`
+            : 'PDF has 0 pages; a document must have at least 1 page.',
           mandatory: true,
         });
       }

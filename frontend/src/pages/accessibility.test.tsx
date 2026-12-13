@@ -10,6 +10,8 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
 import { profileEntryForSlug } from '../modelB/profiles';
+import { ToolkitProvider } from '../state/ToolkitContext';
+import CustomSpecPage from './CustomSpecPage';
 import ExamProfilePage from './ExamProfilePage';
 // @ts-expect-error node types are not installed; vitest provides node at runtime
 import { readFileSync } from 'node:fs';
@@ -158,5 +160,71 @@ describe('touch targets and focus styles in the design system', () => {
   it('focus is visible and reduced motion is respected', () => {
     expect(css).toContain(':focus-visible');
     expect(css).toContain('prefers-reduced-motion: reduce');
+  });
+});
+
+describe('batch A3 accessibility fixes', () => {
+  it('A11Y-004: logo link name comes from its visible text; the E tile is hidden from AT', async () => {
+    await render(
+      <MemoryRouter>
+        <App />
+      </MemoryRouter>,
+    );
+    const logo = [...container.querySelectorAll('header a')]
+      .find((a) => a.textContent?.includes('Exam Document Toolkit'))!;
+    expect(logo.getAttribute('aria-label')).toBeNull();
+    expect(logo.textContent).toContain('Exam Document Toolkit');
+    const tile = [...logo.querySelectorAll('span')].find((span) => span.textContent === 'E')!;
+    expect(tile.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('A11Y-003: "No checklists yet" card is not opacity-dimmed', async () => {
+    await render(
+      <MemoryRouter>
+        <App />
+      </MemoryRouter>,
+    );
+    const card = [...container.querySelectorAll('a')]
+      .find((a) => a.textContent?.includes('No checklists yet'))!;
+    expect(card.className).not.toContain('opacity-70');
+  });
+
+  it('MOB-003: custom-spec type chips are 44px chips with aria-pressed', async () => {
+    await render(
+      <MemoryRouter>
+        <ToolkitProvider>
+          <CustomSpecPage />
+        </ToolkitProvider>
+      </MemoryRouter>,
+    );
+    const chips = [...container.querySelectorAll('button[aria-pressed]')];
+    expect(chips.map((c) => c.textContent)).toEqual(
+      ['Photograph', 'Signature', 'Thumb impression', 'Handwritten declaration'],
+    );
+    for (const chip of chips) expect(chip.className).toContain('chip');
+    expect(chips[0].getAttribute('aria-pressed')).toBe('true');
+    expect(chips[1].getAttribute('aria-pressed')).toBe('false');
+    await act(async () => { (chips[1] as HTMLButtonElement).click(); });
+    const after = [...container.querySelectorAll('button[aria-pressed]')];
+    expect(after[0].getAttribute('aria-pressed')).toBe('false');
+    expect(after[1].getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('A11Y-006: input focus ring uses primary; border-strong token is at least 3:1 on white and subtle', () => {
+    expect(css).toMatch(/\.input \{[^}]*focus:ring-primary(?!-subtle)/);
+    const token = css.match(/--color-border-strong:\s*(#[0-9a-fA-F]{6})/)![1];
+    const luminance = (hex: string) => {
+      const channels = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+        .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+    };
+    const ratio = (a: string, b: string) => {
+      const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+      return (hi + 0.05) / (lo + 0.05);
+    };
+    expect(ratio(token, '#ffffff')).toBeGreaterThanOrEqual(3);
+    expect(ratio(token, '#f7f8fa')).toBeGreaterThanOrEqual(3);
+    // Primary focus ring against the white field background.
+    expect(ratio('#2457a7', '#ffffff')).toBeGreaterThanOrEqual(3);
   });
 });

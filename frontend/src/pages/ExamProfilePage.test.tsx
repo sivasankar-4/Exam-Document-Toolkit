@@ -98,8 +98,9 @@ describe('Combined exam page — More document tools button at the top', () => {
     expect(buttonAt).toBeLessThan(html.indexOf('Prepare these documents'));
   });
 
-  it('keeps the action bar in document flow on mobile and sticky from desktop widths', () => {
-    expect(html).toContain('class="lg:sticky lg:bottom-0');
+  it('keeps the action bar sticky at all widths so Save Draft is reachable on mobile (MOB-005)', () => {
+    expect(html).toContain('class="sticky bottom-0');
+    expect(html).not.toContain('lg:sticky');
     expect(html).toContain('space-y-4 pb-0 lg:pb-24');
   });
 
@@ -116,7 +117,7 @@ describe('Combined exam page — More document tools button at the top', () => {
     const sizeRequirementAt = html.indexOf('JPG/JPEG · 10–200 kB');
     const byteWarningAt = html.indexOf('NTA does not say whether 1 kB');
     const checkNoteAt = html.indexOf('Passing these checks does not guarantee NTA will accept the file.');
-    const fileInputAt = html.indexOf('class="sr-only" type="file"'); // native input hidden; label button is the picker
+    const fileInputAt = html.indexOf('class="file-picker-input sr-only" type="file"'); // native input hidden; label button is the picker (A11Y-001 pairing)
     expect(photoInstructionsAt).toBeGreaterThanOrEqual(0);
     expect(photoInstructionsAt).toBeLessThan(photoPickerAt); // one-line summary; full text in Details
     expect(sizeRequirementAt).toBeLessThan(fileInputAt);
@@ -141,18 +142,38 @@ describe('Combined exam page — More document tools button at the top', () => {
 });
 
 describe('Exam checklist confirmations', () => {
-  it('updates a document confirmation after selecting a file', async () => {
+  it('updates a document confirmation after selecting a file that passes checks', async () => {
+    // LIVE-003: the box stays disabled until the file passes its
+    // mandatory checks, so this uses a valid in-range JPEG and waits
+    // for validation, with image decoding stubbed like the upload tests.
+    if (typeof Blob.prototype.arrayBuffer !== 'function') {
+      Blob.prototype.arrayBuffer = function arrayBuffer(this: Blob) {
+        return new Promise<ArrayBuffer>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result as ArrayBuffer);
+          reader.onerror = () => reject(reader.error);
+          reader.readAsArrayBuffer(this);
+        });
+      };
+    }
+    vi.stubGlobal('createImageBitmap', async () => ({ width: 413, height: 531, close() {} }));
     await renderJeeProfile();
     const fileInput = container.querySelector<HTMLInputElement>('input[type="file"]');
     if (!fileInput) throw new Error('Photo file input was not rendered.');
 
+    const data = new Uint8Array(50_000);
+    data.set([0xff, 0xd8, 0xff, 0xe0]);
     Object.defineProperty(fileInput, 'files', {
       configurable: true,
-      value: [new File(['synthetic image'], 'photo.jpg', { type: 'image/jpeg' })],
+      value: [new File([data], 'photo.jpg', { type: 'image/jpeg' })],
     });
     await act(async () => {
       fileInput.dispatchEvent(new Event('change', { bubbles: true }));
-      await Promise.resolve();
+      await new Promise((resolve) => setTimeout(resolve, 60));
+      for (let i = 0; i < 100 && container.textContent?.includes('Checking your file…'); i += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      await new Promise((resolve) => setTimeout(resolve, 20));
     });
 
     const confirmation = container.querySelector<HTMLInputElement>('input[type="checkbox"]');

@@ -80,18 +80,24 @@ function preparationMethodFor(rule: DraftRuleInput): DocumentRule['preparationMe
   return TOOLKIT_METHOD_BY_DOCUMENT[rule.documentKey] ?? 'PDF';
 }
 
-export interface PrintedKbBounds { min: number | null; max: number }
+export interface PrintedKbBounds { min: number | null; max: number; maxInclusive: boolean }
 
 const PRINTED_KB_RANGE = /^(\d+(?:\.\d+)?)\s*(?:kb)?\s*(?:[–-]|\bto\b)\s*(\d+(?:\.\d+)?)\s*kb$/i;
 const PRINTED_KB_MAX_ONLY = /^(?:not exceeding|up to)\s*(\d+(?:\.\d+)?)\s*kb$/i;
+// Strict upper bound, possibly inside a sentence ("File size should be less
+// than 400 KB."). "not less than" is a minimum, never an exclusive maximum.
+const PRINTED_KB_EXCLUSIVE_MAX = /(?<!\bnot\s)(?:less than|below|under)\s*(\d+(?:\.\d+)?)\s*kb\b/i;
 
 /**
  * Parse a printed size limit into kB endpoints, or null if the text is not
  * a supported pattern. Supported: "10–200 kB", "10 to 20 KB", "20kb–50 kb",
- * "20 KB – 50 KB" (any case, en dash or hyphen), and the max-only forms
- * "not exceeding 500 KB" / "up to 500 KB" (min null). Anything else — most
- * importantly wording like "Not stated in the examination notice" — returns
- * null so the check stays UNRESOLVED. Never guess.
+ * "20 KB – 50 KB" (any case, en dash or hyphen), the inclusive max-only
+ * forms "not exceeding 500 KB" / "up to 500 KB" (min null), and the strict
+ * max-only forms "less than 400 KB" / "below 400 KB" / "under 400 KB"
+ * (min null, maxInclusive false — 400,000 bytes fails a "less than 400 KB"
+ * limit, 399,999 passes). Anything else — most importantly wording like
+ * "Not stated in the examination notice" — returns null so the check stays
+ * UNRESOLVED. Never guess.
  */
 export function parsePrintedKbBounds(sourceValueText: string | null | undefined): PrintedKbBounds | null {
   if (!sourceValueText) return null;
@@ -100,12 +106,18 @@ export function parsePrintedKbBounds(sourceValueText: string | null | undefined)
   if (range) {
     const min = Number(range[1]);
     const max = Number(range[2]);
-    return Number.isFinite(min) && Number.isFinite(max) && min > 0 && max >= min ? { min, max } : null;
+    return Number.isFinite(min) && Number.isFinite(max) && min > 0 && max >= min
+      ? { min, max, maxInclusive: true } : null;
   }
   const maxOnly = PRINTED_KB_MAX_ONLY.exec(text);
   if (maxOnly) {
     const max = Number(maxOnly[1]);
-    return Number.isFinite(max) && max > 0 ? { min: null, max } : null;
+    return Number.isFinite(max) && max > 0 ? { min: null, max, maxInclusive: true } : null;
+  }
+  const exclusiveMax = PRINTED_KB_EXCLUSIVE_MAX.exec(text);
+  if (exclusiveMax) {
+    const max = Number(exclusiveMax[1]);
+    return Number.isFinite(max) && max > 0 ? { min: null, max, maxInclusive: false } : null;
   }
   return null;
 }
@@ -125,8 +137,8 @@ function enforcePrintedSize(check: DraftCheckInput): DraftCheckInput {
   const bounds = parsePrintedKbBounds(check.sourceValueText);
   if (!bounds) return check;
   const value = bounds.min === null
-    ? { unit: 'kB', min: null, max: bounds.max, maxInclusive: true }
-    : { unit: 'kB', min: bounds.min, max: bounds.max, minInclusive: true, maxInclusive: true };
+    ? { unit: 'kB', min: null, max: bounds.max, maxInclusive: bounds.maxInclusive }
+    : { unit: 'kB', min: bounds.min, max: bounds.max, minInclusive: true, maxInclusive: bounds.maxInclusive };
   return { ...check, kind: 'MACHINE', value };
 }
 
@@ -183,7 +195,11 @@ function enforcedKbBounds(rule: DocumentRule): PrintedKbBounds | null {
     || Array.isArray(size.value)) return null;
   const value = size.value as Record<string, unknown>;
   if (value.unit !== 'kB' || typeof value.max !== 'number') return null;
-  return { min: typeof value.min === 'number' ? value.min : null, max: value.max };
+  return {
+    min: typeof value.min === 'number' ? value.min : null,
+    max: value.max,
+    maxInclusive: value.maxInclusive !== false,
+  };
 }
 
 /**
@@ -209,11 +225,15 @@ export function sizeBoundaryWarning(rule: DocumentRule, sizeBytes: number): stri
       + 'bytes; on the 1,024-byte reading this file would fall below the minimum. '
       + 'To be safe, make the file a little larger so it sits comfortably inside the printed range.';
   }
-  if (sizeBytes > max * 1000 && sizeBytes <= max * 1024) {
+  // Exclusive limits ("less than 400 KB") enforce one byte below the printed
+  // maximum as counted here, and the 1,024-byte reading is strict too.
+  const enforcedMaxBytes = bounds.maxInclusive ? Math.floor(max * 1000) : Math.ceil(max * 1000) - 1;
+  const maxBytes1024 = bounds.maxInclusive ? Math.floor(max * 1024) : Math.ceil(max * 1024) - 1;
+  if (sizeBytes > enforcedMaxBytes && sizeBytes <= maxBytes1024) {
     return `Your file is above the printed ${range} limit as counted on this page `
       + '(1 kB = 1,000 bytes). The official instructions do not say whether the '
       + 'portal counts 1 kB as 1,000 or 1,024 bytes, and this page cannot promise '
-      + `the portal would accept it. To be safe, reduce the file to ${(max * 1000).toLocaleString('en-US')} bytes or less.`;
+      + `the portal would accept it. To be safe, reduce the file to ${enforcedMaxBytes.toLocaleString('en-US')} bytes or less.`;
   }
   return null;
 }

@@ -128,7 +128,7 @@ describe('My Drafts cards (owner directions, 2026-12-08)', () => {
 });
 
 describe('My Drafts delete confirmation focus', () => {
-  it('focuses and describes the confirmation action, then restores focus on cancel', async () => {
+  it('focuses the safe Keep option (not delete), describes it, restores focus on cancel and on Escape', async () => {
     const store = createMemoryDraftStore();
     await store.put(jeeDraft({ savedAt: Date.now() }));
     await renderPage(store);
@@ -143,16 +143,52 @@ describe('My Drafts delete confirmation focus', () => {
 
     const confirmButton = buttonWithText(card, 'Yes, delete');
     if (!confirmButton) throw new Error('Confirmation button was not rendered.');
-    expect(document.activeElement).toBe(confirmButton);
-    const descriptionId = confirmButton.getAttribute('aria-describedby');
+    const cancelButton = buttonWithText(card, 'Keep it');
+    if (!cancelButton) throw new Error('Cancel button was not rendered.');
+    // A11Y-011: initial focus is the safe option, never "Yes, delete".
+    expect(document.activeElement).toBe(cancelButton);
+    const descriptionId = cancelButton.getAttribute('aria-describedby');
     if (!descriptionId) throw new Error('Confirmation prompt is not associated with the action.');
     expect(document.getElementById(descriptionId)?.textContent).toBe('Delete this draft?');
 
-    const cancelButton = buttonWithText(card, 'Keep it');
-    if (!cancelButton) throw new Error('Cancel button was not rendered.');
     await act(async () => cancelButton.click());
-
     expect(document.activeElement).toBe(buttonWithText(card, 'Delete'));
+
+    // Escape cancels too and returns focus to Delete.
+    await act(async () => buttonWithText(card, 'Delete')!.click());
+    expect(document.activeElement).toBe(buttonWithText(card, 'Keep it'));
+    await act(async () => {
+      document.activeElement!.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      );
+    });
+    expect(buttonWithText(card, 'Yes, delete')).toBeUndefined();
+    expect(document.activeElement).toBe(buttonWithText(card, 'Delete'));
+  });
+
+  it('delete-all focuses Keep them, Escape restores focus, and deleting all focuses the heading', async () => {
+    const store = createMemoryDraftStore();
+    await store.put(jeeDraft({ savedAt: Date.now() }));
+    await renderPage(store);
+    const button = (label: string) => [...container.querySelectorAll('button')]
+      .find((b) => b.textContent === label) as HTMLButtonElement;
+
+    await act(async () => { button('Delete all drafts').click(); });
+    expect(document.activeElement).toBe(button('Keep them'));
+    await act(async () => {
+      document.activeElement!.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      );
+    });
+    expect(document.activeElement).toBe(button('Delete all drafts'));
+
+    await act(async () => { button('Delete all drafts').click(); });
+    await act(async () => {
+      button('Yes, delete all').click();
+      await new Promise((resolve) => window.setTimeout(resolve, 0));
+    });
+    expect(container.textContent).toContain('No drafts yet');
+    expect(document.activeElement).toBe(container.querySelector('h1'));
   });
 
   it('focuses the next draft after deletion and the heading after the last draft', async () => {

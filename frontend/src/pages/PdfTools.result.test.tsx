@@ -10,6 +10,8 @@ vi.mock('../processing/pdf', () => ({
   extractPages: vi.fn(),
   imagesToPdf: vi.fn(),
   inspectPdf: vi.fn(),
+  isReadableImage: vi.fn(async () => true),
+  isReadablePdf: vi.fn(async () => true),
   mergePdfs: vi.fn(),
   parsePageRange: vi.fn(() => [0]),
   rotatePages: vi.fn(),

@@ -31,9 +31,12 @@ describe('homepage hero (owner fixes 2026-12-07)', () => {
 describe('homepage PDF inspection card', () => {
   it('describes generic PDF checks without implying exam acceptance', () => {
     const home = renderToStaticMarkup(<StaticRouter location="/"><Home /></StaticRouter>);
-    expect(home).toContain('Check a PDF');
-    expect(home).toContain('href="/tools/pdf"');
-    expect(home).toContain('See its size and page count, and check if it opens.');
+    // UX-001: one PDF card only — no duplicate "Check a PDF" card
+    // pointing at the same destination.
+    expect(home).toContain('PDF Tools');
+    expect(home).not.toContain('>Check a PDF<');
+    expect(home.match(/href="\/tools\/pdf"/g)).toHaveLength(1);
+    expect(home).toContain('Check a PDF’s size and page count, see if it opens');
     expect(home).toContain('This does not check exam eligibility or acceptance by an exam authority.');
     expect(home).not.toContain('Check a Document');
     expect(home).not.toContain('Check your file against the official exam requirements');

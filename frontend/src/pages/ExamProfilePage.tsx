@@ -194,9 +194,13 @@ export function summarizeInstructions(text: string, limit = 180): { summary: str
   return { summary: `${atWord}…`, truncated: true };
 }
 
-/** One spec line for a card or list row: "JPG/JPEG · 10–200 kB". */
-function specLine(rule: DocumentRule): string {
-  return `${printedFormat(rule) ?? 'See the official exam instructions'} · ${printedSizeRange(rule) ?? 'See the official exam instructions'}`;
+/** One spec line for a card or list row: "JPG/JPEG · 10–200 kB".
+ *  When the notice prints neither part (e.g. DSSSB photo/signature),
+ *  the fallback is shown once, not repeated for both parts. */
+export function specLine(rule: DocumentRule): string {
+  const parts = [printedFormat(rule), printedSizeRange(rule)].filter(Boolean);
+  return parts.length ? [...parts, ...(parts.length === 1 ? ['See the official exam instructions'] : [])].join(' · ')
+    : 'See the official exam instructions';
 }
 
 function checkRowLabel(check: DocumentCheck): string {
@@ -227,7 +231,7 @@ function SourceLine({ profile, rule }: { profile: ActiveProfile; rule: DocumentR
       {sources.slice(0, 2).map((source, index) => (
         <span key={source.key}>
           {index > 0 && '; '}
-          <a className="text-primary underline" href={source.url} target="_blank" rel="noopener noreferrer">
+          <a className="inline-flex min-h-[44px] items-center py-2 text-primary underline" href={source.url} target="_blank" rel="noopener noreferrer">
             {source.title} — {source.locator}
           </a>
         </span>
@@ -350,9 +354,46 @@ function formatFileSize(bytes: number): string {
 function NavigationBlocker({ dirty }: { dirty: boolean }) {
   const blocker = useBlocker(dirty);
   const stayRef = useRef<HTMLButtonElement>(null);
+  const leaveRef = useRef<HTMLButtonElement>(null);
+  const previouslyFocusedRef = useRef<HTMLElement | null>(null);
+  const wasBlockedRef = useRef(false);
   useEffect(() => {
-    if (blocker.state === 'blocked') stayRef.current?.focus();
+    if (blocker.state === 'blocked') {
+      // Remember where focus was so closing the dialog (Stay/Escape)
+      // returns the keyboard user to the control they came from.
+      const active = document.activeElement;
+      previouslyFocusedRef.current = active instanceof HTMLElement
+        && active !== stayRef.current && active !== leaveRef.current ? active : null;
+      wasBlockedRef.current = true;
+      stayRef.current?.focus();
+    } else if (wasBlockedRef.current) {
+      wasBlockedRef.current = false;
+      const target = previouslyFocusedRef.current;
+      previouslyFocusedRef.current = null;
+      // After Leave the page unmounts and the old control is gone;
+      // only restore focus when it is still on the page.
+      if (target?.isConnected) target.focus();
+    }
   }, [blocker.state]);
+  // Trap keys at document level while blocked, so Tab cannot escape
+  // even if focus was moved outside the dialog (e.g. backdrop click).
+  useEffect(() => {
+    if (blocker.state !== 'blocked') return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        // Escape means Stay: never discard work by accident.
+        event.preventDefault();
+        blocker.reset();
+      } else if (event.key === 'Tab') {
+        // Focus trap: Tab/Shift+Tab cycle Stay <-> Leave only.
+        event.preventDefault();
+        const next = document.activeElement === stayRef.current ? leaveRef.current : stayRef.current;
+        next?.focus();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown, true);
+    return () => document.removeEventListener('keydown', onKeyDown, true);
+  }, [blocker]);
   if (blocker.state !== 'blocked') return null;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
@@ -360,12 +401,13 @@ function NavigationBlocker({ dirty }: { dirty: boolean }) {
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="unsaved-changes-title"
+        aria-describedby="unsaved-changes-description"
         className="w-full max-w-sm rounded-card bg-surface p-5 shadow-lg"
       >
         <p id="unsaved-changes-title" className="font-semibold text-ink">
           You have unsaved changes.
         </p>
-        <p className="mt-1 text-sm text-secondary">
+        <p id="unsaved-changes-description" className="mt-1 text-sm text-secondary">
           Leave without saving your draft?
         </p>
         <div className="mt-4 flex flex-wrap justify-end gap-2">
@@ -377,13 +419,41 @@ function NavigationBlocker({ dirty }: { dirty: boolean }) {
           >
             Stay
           </button>
-          <button type="button" className="btn-primary" onClick={() => blocker.proceed()}>
+          <button
+            type="button"
+            ref={leaveRef}
+            className="btn-primary"
+            onClick={() => blocker.proceed()}
+          >
             Leave
           </button>
         </div>
       </div>
     </div>
   );
+}
+
+/**
+ * LIVE-003, one shared rule on every exam page: a confirmation box is
+ * enabled only once the chosen file has passed its mandatory machine
+ * checks (readable file, no mandatory failure). Before a file is
+ * chosen, while checks run, and for a file that needs changes, the box
+ * stays disabled — the same on JEE as on every other exam. Preferred
+ * guidance never gates the box. A box already ticked (e.g. restored
+ * from a draft) can always be unticked.
+ */
+export function confirmationEnabled(
+  rule: DocumentRule,
+  row: RuleResult | undefined,
+  file: File | undefined,
+  validation: MachineResults | undefined,
+  alreadyTicked: boolean,
+): boolean {
+  if (alreadyTicked) return true;
+  if (!file || !row || validation?.file !== file || validation.integrity !== 'PASS') return false;
+  return rule.checks.every((check, index) => check.kind !== 'MACHINE'
+    || check.enforcement !== 'MANDATORY'
+    || row.checks[index]?.outcome === 'PASS');
 }
 
 export default function ExamProfilePage(props: { entry?: ExamProfileEntry; slug?: string; store?: DraftStore }) {
@@ -787,7 +857,7 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
     <section className="space-y-4 pb-0 lg:pb-24">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-4">
-          <Link className="text-primary underline" to={entry.categoryPath}>{entry.categoryLabel}</Link>
+          <Link className="inline-flex min-h-[44px] items-center py-2 text-primary underline" to={entry.categoryPath}>{entry.categoryLabel}</Link>
           <h1 className="type-h1">{entry.pageHeading}</h1>
           <div>
             <p className="font-semibold" role="status">
@@ -857,7 +927,7 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
                       <span className="mt-1 block text-xs font-normal text-secondary">{specLine(rule)}</span>
                       <input
                         id={`exam-file-${rule.documentKey}`}
-                        className="sr-only"
+                        className="file-picker-input sr-only"
                         type="file"
                         accept={acceptFor(rule)}
                         aria-label={`Choose your file for ${rule.label}`}
@@ -865,7 +935,7 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
                       />
                       <label
                         htmlFor={`exam-file-${rule.documentKey}`}
-                        className="btn-secondary mt-2 inline-flex cursor-pointer"
+                        className="file-picker-label btn-secondary mt-2 inline-flex cursor-pointer"
                       >
                         {file ? 'Change file' : 'Choose file'}
                       </label>
@@ -889,7 +959,7 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
                             className="h-5 w-5 shrink-0"
                             type="checkbox"
                             checked={!!confirmations[key]}
-                            disabled={!file}
+                            disabled={!confirmationEnabled(rule, row, file, validations[rule.documentKey], !!confirmations[key])}
                             onChange={(event) => {
                               const checked = event.currentTarget.checked;
                               setDirty(true);
@@ -950,7 +1020,7 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
                   ) : (
                     <>
                       <p>
-                        <a className="text-primary underline" href={entry.portalUrl} target="_blank" rel="noopener noreferrer">
+                        <a className="inline-flex min-h-[44px] items-center py-2 text-primary underline" href={entry.portalUrl} target="_blank" rel="noopener noreferrer">
                           Open the official {entry.authorityName} portal
                         </a>
                       </p>
@@ -981,7 +1051,7 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
         </>
       )}
 
-      <div className="lg:sticky lg:bottom-0 z-10 -mx-4 border-t border-line bg-surface px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+      <div className="sticky bottom-0 z-10 -mx-4 border-t border-line bg-surface px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
         <div className="mx-auto flex w-full max-w-content flex-wrap items-center gap-3">
           <button type="button" className="btn-secondary" disabled={checking} onClick={() => void validateAll()}>
             {checking ? 'Checking…' : 'Check all files'}
@@ -1026,7 +1096,7 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
         <p>We reviewed these requirements using {entry.sourceDescription}.</p>
         <p>
           Check the{' '}
-          <a className="text-primary underline" href={entry.officialSiteUrl} target="_blank" rel="noopener noreferrer">
+          <a className="inline-flex min-h-[44px] items-center py-2 text-primary underline" href={entry.officialSiteUrl} target="_blank" rel="noopener noreferrer">
             {entry.officialSiteLabel}
           </a>{' '}
           before you apply.

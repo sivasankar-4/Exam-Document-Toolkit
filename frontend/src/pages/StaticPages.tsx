@@ -95,7 +95,7 @@ export function Privacy() {
       <Section heading="9. Contact">
         <p>
           Questions about privacy? See the{' '}
-          <Link to="/contact" className="font-medium text-primary underline">Contact / Support</Link>{' '}
+          <Link to="/contact" className="font-medium inline-flex min-h-[44px] items-center py-2 text-primary underline">Contact / Support</Link>{' '}
           page.
         </p>
       </Section>
@@ -142,7 +142,7 @@ export function Terms() {
       <Section heading="7. Contact">
         <p>
           Questions about these terms? See the{' '}
-          <Link to="/contact" className="font-medium text-primary underline">Contact / Support</Link>{' '}
+          <Link to="/contact" className="font-medium inline-flex min-h-[44px] items-center py-2 text-primary underline">Contact / Support</Link>{' '}
           page.
         </p>
       </Section>

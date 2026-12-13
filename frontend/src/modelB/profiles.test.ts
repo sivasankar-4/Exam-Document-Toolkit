@@ -24,7 +24,9 @@ import {
   type RequirementDraftInput,
 } from './draftProfile';
 import { NOT_SURE, genericFormatFeedback, portalProgressKeyFor } from './genericSupport';
-import { confirmationKey, evaluateChecklist, validateDocument } from './policy';
+import {
+  checkBound, confirmationKey, evaluateChecklist, technicalUnverifiedAspects, validateDocument,
+} from './policy';
 import { EXAM_PROFILE_ENTRIES, profileEntryForSlug, type ExamProfileEntry } from './profiles';
 
 const WIRED: ReadonlyArray<{ slug: string; categorySlug: string; draft: RequirementDraftInput }> = [
@@ -154,12 +156,20 @@ describe('draft fidelity for the wired exams', () => {
 
 describe('Option B size enforcement, generalized', () => {
   it('parses the printed patterns and refuses everything else', () => {
-    expect(parsePrintedKbBounds('10–200 kB')).toEqual({ min: 10, max: 200 });
-    expect(parsePrintedKbBounds('10 to 20 KB')).toEqual({ min: 10, max: 20 });
-    expect(parsePrintedKbBounds('20kb–50 kb')).toEqual({ min: 20, max: 50 });
-    expect(parsePrintedKbBounds('20 KB – 50 KB')).toEqual({ min: 20, max: 50 });
-    expect(parsePrintedKbBounds('not exceeding 500 KB')).toEqual({ min: null, max: 500 });
-    expect(parsePrintedKbBounds('up to 500 KB')).toEqual({ min: null, max: 500 });
+    expect(parsePrintedKbBounds('10–200 kB')).toEqual({ min: 10, max: 200, maxInclusive: true });
+    expect(parsePrintedKbBounds('10 to 20 KB')).toEqual({ min: 10, max: 20, maxInclusive: true });
+    expect(parsePrintedKbBounds('20kb–50 kb')).toEqual({ min: 20, max: 50, maxInclusive: true });
+    expect(parsePrintedKbBounds('20 KB – 50 KB')).toEqual({ min: 20, max: 50, maxInclusive: true });
+    expect(parsePrintedKbBounds('not exceeding 500 KB')).toEqual({ min: null, max: 500, maxInclusive: true });
+    expect(parsePrintedKbBounds('up to 500 KB')).toEqual({ min: null, max: 500, maxInclusive: true });
+    // Strict bounds (FUNC-006): exclusive maximum, also inside a sentence.
+    expect(parsePrintedKbBounds('less than 400 KB')).toEqual({ min: null, max: 400, maxInclusive: false });
+    expect(parsePrintedKbBounds('below 400 KB')).toEqual({ min: null, max: 400, maxInclusive: false });
+    expect(parsePrintedKbBounds('under 400 KB')).toEqual({ min: null, max: 400, maxInclusive: false });
+    expect(parsePrintedKbBounds('File size should be less than 400 KB.'))
+      .toEqual({ min: null, max: 400, maxInclusive: false });
+    // "not less than" is a minimum, never an exclusive maximum.
+    expect(parsePrintedKbBounds('not less than 400 KB')).toBeNull();
     expect(parsePrintedKbBounds('Not stated in the examination notice')).toBeNull();
     expect(parsePrintedKbBounds('200 pixels (preferred)')).toBeNull();
     expect(parsePrintedKbBounds(null)).toBeNull();
@@ -220,7 +230,7 @@ describe('Option B size enforcement, generalized', () => {
     }
   });
 
-  it('converts the RRB ALP signature range but leaves the strict certificate bound unresolved', () => {
+  it('converts the RRB ALP signature range and the strict certificate bound', () => {
     // CEN 01/2026 §13.5.1 prints the signature at 30–49 KB: enforced.
     const signature = ruleFor(entryFor('rrb-alp'), 'signature');
     expect(sizeCheck(signature)?.kind).toBe('MACHINE');
@@ -230,11 +240,31 @@ describe('Option B size enforcement, generalized', () => {
     expect(ruleFor(entryFor('rrb-alp'), 'live-photo').preparationMethod).toBe('OFFICIAL_PORTAL');
     expect(ruleFor(entryFor('rrb-alp'), 'sc-st-certificate').preparationMethod).toBe('EXTERNAL_FILE');
     // §13.5.2 prints the SC/ST certificate as "less than 400 KB" — a strict
-    // bound the adapter's inclusive cap cannot express, so it stays
-    // UNRESOLVED rather than being enforced loosely.
-    const certificate = sizeCheck(ruleFor(entryFor('rrb-alp'), 'sc-st-certificate'));
-    expect(certificate?.kind).toBe('UNRESOLVED');
-    expect(certificate?.value).toBeNull();
+    // bound, enforced as an exclusive maximum (FUNC-006): 399,999 bytes
+    // passes, 400,000 fails.
+    const certificateRule = ruleFor(entryFor('rrb-alp'), 'sc-st-certificate');
+    const certificate = sizeCheck(certificateRule);
+    expect(certificate?.kind).toBe('MACHINE');
+    expect(certificate?.value).toEqual({ unit: 'kB', min: null, max: 400, maxInclusive: false });
+    expect(checkBound(certificate?.value, 399_999)).toBe('PASS');
+    expect(checkBound(certificate?.value, 400_000)).toBe('NEEDS_CHANGES');
+    // The notice does specify a size, so the UI must not claim otherwise.
+    expect(technicalUnverifiedAspects(certificateRule)).toEqual([]);
+    // Boundary warning advice respects the strict limit.
+    expect(sizeBoundaryWarning(certificateRule, 399_999)).toBeNull();
+    expect(sizeBoundaryWarning(certificateRule, 400_000)).toContain('399,999 bytes or less');
+  });
+
+  it('no profile leaves a numeric printed size limit UNRESOLVED (FUNC-006)', () => {
+    for (const entry of EXAM_PROFILE_ENTRIES) {
+      for (const rule of entry.profile.rules) {
+        const size = sizeCheck(rule);
+        if (size?.kind === 'UNRESOLVED') {
+          expect(size.sourceValueText ?? '', `${entry.slug}/${rule.documentKey}`)
+            .not.toMatch(/\d+\s*kb/i);
+        }
+      }
+    }
   });
 
   it('checks banking preferred dimensions as PREFERRED guidance, never as mandatory gates', () => {

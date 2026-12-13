@@ -177,8 +177,9 @@ describe('D-1: unspecified technical requirements, one consistent policy', () =>
         ).toBe(true);
       }
     }
-    // UPSC x4, RRB ALP x2, SSC x10, DSSSB x2, APPSC x3.
-    expect(exercised).toBe(21);
+    // UPSC x4, RRB ALP x1 (SC/ST certificate size now enforced, FUNC-006),
+    // SSC x10, DSSSB x2, APPSC x3.
+    expect(exercised).toBe(20);
   });
 
   it('UPSC photo: disclosure shown, no resize-to-target wording (D-2)', async () => {

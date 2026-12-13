@@ -11,7 +11,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DocumentSpec } from '../types';
 import { formatBytes } from '../types';
-import { ToolkitProvider } from '../state/ToolkitContext';
+import { ToolkitProvider, useToolkit } from '../state/ToolkitContext';
 import ImageTool from './ImageTool';
 import SpecForm, { blankSpec } from './SpecForm';
 import ImageToolPage from '../pages/ImageToolPage';
@@ -406,5 +406,206 @@ describe('live-QA fixes (2026-12-12)', () => {
     const h1s = [...container.querySelectorAll('h1')];
     expect(h1s).toHaveLength(1);
     expect(h1s[0].textContent).toBe('Set Image Size Yourself');
+  });
+});
+
+describe('audit batch A1 regressions (FUNC-001/002/011, MOB-004)', () => {
+  async function settle(ms = 30) {
+    await act(async () => { await new Promise((r) => setTimeout(r, ms)); });
+  }
+
+  function stubDeferredImages() {
+    const instances: Array<{ onload: (() => void) | null; onerror: (() => void) | null }> = [];
+    class DeferredImage {
+      naturalWidth = 800;
+      naturalHeight = 1000;
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      set src(_value: string) {
+        instances.push(this);
+      }
+    }
+    vi.stubGlobal('Image', DeferredImage);
+    return instances;
+  }
+
+  function stubDeferredEncode() {
+    const pending: Array<(blob: Blob | null) => void> = [];
+    HTMLCanvasElement.prototype.toBlob = function toBlob(callback: (blob: Blob | null) => void) {
+      pending.push(callback);
+    } as never;
+    return pending;
+  }
+
+  async function flushEncode(pending: Array<(blob: Blob | null) => void>) {
+    for (let i = 0; i < 30 && pending.length > 0; i++) {
+      const callback = pending.shift()!;
+      await act(async () => {
+        callback(new Blob([new Uint8Array(50_000)], { type: 'image/jpeg' }));
+        await new Promise((r) => setTimeout(r, 0));
+      });
+    }
+    await settle();
+  }
+
+  function PreparedProbe() {
+    const toolkit = useToolkit();
+    return <p>{`prepared-keys:${Object.keys(toolkit.prepared).join(',')}`}</p>;
+  }
+
+  it('FUNC-001: a slow first file cannot overwrite the second choice', async () => {
+    const images = stubDeferredImages();
+    await render(<ImageTool spec={photoSpec()} variant="photo" />);
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    await choose(input, jpegFile('first-slow.jpg'));
+    await choose(input, jpegFile('second-fast.jpg'));
+    expect(images).toHaveLength(2);
+    // Second choice finishes first and is selected.
+    await act(async () => { images[1].onload?.(); });
+    await settle();
+    expect(container.textContent).toContain('Selected: second-fast.jpg');
+    // The stale first load finishing later must not flip the selection.
+    await act(async () => { images[0].onload?.(); });
+    await settle();
+    expect(container.textContent).toContain('Selected: second-fast.jpg');
+    expect(container.textContent).not.toContain('first-slow.jpg');
+  });
+
+  it('FUNC-001: a late error from a superseded file is ignored', async () => {
+    const images = stubDeferredImages();
+    await render(<ImageTool spec={photoSpec()} variant="photo" />);
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    await choose(input, jpegFile('bad-slow.jpg'));
+    await choose(input, jpegFile('good-fast.jpg'));
+    await act(async () => { images[1].onload?.(); });
+    await settle();
+    expect(container.textContent).toContain('Selected: good-fast.jpg');
+    await act(async () => { images[0].onerror?.(); });
+    await settle();
+    expect(container.textContent).toContain('Selected: good-fast.jpg');
+    expect(container.textContent).not.toContain('This file cannot be used');
+  });
+
+  it('FUNC-002: editing zoom during Prepare discards the stale result', async () => {
+    await render(
+      <>
+        <ImageTool spec={photoSpec()} variant="photo" registerKey="photo-slot" />
+        <PreparedProbe />
+      </>,
+    );
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    await choose(input, jpegFile());
+    const pending = stubDeferredEncode();
+    await act(async () => { button('Prepare file')!.click(); });
+    expect(pending.length).toBeGreaterThan(0);
+    // Edit while the encode is still in flight.
+    await setInputValue(container.querySelector('input[aria-label="Zoom"]') as HTMLInputElement, '1.5');
+    await flushEncode(pending);
+    // No Download for the old settings, and nothing registered for ZIP.
+    expect(button('Download')).toBeUndefined();
+    expect(container.textContent).not.toContain('prepared-keys:photo-slot');
+    // Preparing again at the current settings works normally.
+    await act(async () => { button('Prepare file')!.click(); });
+    await flushEncode(pending);
+    expect(button('Download')).toBeTruthy();
+    expect(container.textContent).toContain('prepared-keys:photo-slot');
+  });
+
+  it('FUNC-002: choosing a new file during Prepare discards the stale result', async () => {
+    await render(
+      <>
+        <ImageTool spec={photoSpec()} variant="photo" registerKey="photo-slot" />
+        <PreparedProbe />
+      </>,
+    );
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    await choose(input, jpegFile('first.jpg'));
+    const pending = stubDeferredEncode();
+    await act(async () => { button('Prepare file')!.click(); });
+    expect(pending.length).toBeGreaterThan(0);
+    await choose(input, jpegFile('second.jpg'));
+    expect(container.textContent).toContain('Selected: second.jpg');
+    await flushEncode(pending);
+    expect(button('Download')).toBeUndefined();
+    expect(container.textContent).not.toContain('prepared-keys:photo-slot');
+    expect(container.textContent).toContain('Selected: second.jpg');
+  });
+
+  it('FUNC-011: JPEG output paints a white background; PNG keeps transparency', async () => {
+    await render(<ImageTool spec={photoSpec()} variant="photo" />);
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    await choose(input, jpegFile('transparent.png'));
+    (globalThis as { __exports?: unknown[] }).__exports = [];
+    await act(async () => { button('Prepare file')!.click(); });
+    await settle();
+    const exports_ = (globalThis as { __exports?: Array<{ ops: unknown[][] }> }).__exports!;
+    expect(exports_.length).toBeGreaterThan(0);
+    // Background is painted first, over the whole output, in white.
+    expect(exports_[exports_.length - 1].ops[0]).toEqual(['fillRect', 0, 0, 350, 450]);
+    const canvases = (globalThis as {
+      __canvases?: Array<HTMLCanvasElement & { __ops?: unknown[][]; __ctx?: { fillStyle: string } }>;
+    }).__canvases!;
+    const painted = [...canvases].reverse().find((c) => c.__ops?.some((op) => op[0] === 'fillRect'));
+    expect(painted?.__ctx?.fillStyle).toBe('#ffffff');
+    expect(button('Download')).toBeTruthy();
+
+    // Same photo with PNG output: no background paint.
+    const current = root;
+    root = undefined;
+    if (current) await act(async () => current.unmount());
+    await render(<ImageTool spec={photoSpec({ outputFormat: 'PNG' })} variant="photo" />);
+    const input2 = container.querySelector('input[type="file"]') as HTMLInputElement;
+    await choose(input2, jpegFile('transparent.png'));
+    (globalThis as { __exports?: unknown[] }).__exports = [];
+    await act(async () => { button('Prepare file')!.click(); });
+    await settle();
+    const pngExports = (globalThis as { __exports?: Array<{ ops: unknown[][] }> }).__exports!;
+    expect(pngExports.length).toBeGreaterThan(0);
+    expect(pngExports[pngExports.length - 1].ops.some((op) => op[0] === 'fillRect')).toBe(false);
+    expect(button('Download')).toBeTruthy();
+  });
+
+  it('FUNC-011: JPEG flattens even when the white-background toggle is off', async () => {
+    await render(<ImageTool spec={photoSpec()} variant="signature" />);
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    await choose(input, jpegFile('sign.png'));
+    const toggle = container.querySelector('input[type="checkbox"]') as HTMLInputElement;
+    expect(toggle.checked).toBe(true);
+    await act(async () => { toggle.click(); });
+    expect(toggle.checked).toBe(false);
+    (globalThis as { __exports?: unknown[] }).__exports = [];
+    await act(async () => { button('Prepare file')!.click(); });
+    await settle();
+    const exports_ = (globalThis as { __exports?: Array<{ ops: unknown[][] }> }).__exports!;
+    expect(exports_[exports_.length - 1].ops[0]).toEqual(['fillRect', 0, 0, 350, 450]);
+  });
+
+  it('MOB-004: mobile bar duplicates are touch-only, one of each in tab order', async () => {
+    await render(<ImageTool spec={photoSpec()} variant="photo" />);
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    await choose(input, jpegFile());
+    await act(async () => { button('Prepare file')!.click(); });
+    await settle();
+    expect(button('Download')).toBeTruthy();
+
+    for (const text of ['Prepare file', 'Download']) {
+      const matches = [...container.querySelectorAll('button')]
+        .filter((b) => b.textContent?.includes(text)) as HTMLButtonElement[];
+      expect(matches, text).toHaveLength(2);
+      const accessible = matches.filter(
+        (b) => b.tabIndex !== -1 && !b.closest('[aria-hidden="true"]'),
+      );
+      expect(accessible, `${text} accessible`).toHaveLength(1);
+      const duplicate = matches.find((b) => b.tabIndex === -1);
+      expect(duplicate, `${text} duplicate`).toBeTruthy();
+      expect(duplicate!.closest('[aria-hidden="true"]')).toBeTruthy();
+    }
+
+    // The touch duplicate still works: tapping it prepares again.
+    const duplicatePrepare = [...container.querySelectorAll('button')]
+      .find((b) => b.textContent?.includes('Prepare file') && (b as HTMLButtonElement).tabIndex === -1) as HTMLButtonElement;
+    await act(async () => { duplicatePrepare.click(); });
+    await settle();
+    expect(button('Download')).toBeTruthy();
   });
 });

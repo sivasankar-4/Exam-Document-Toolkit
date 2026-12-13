@@ -94,6 +94,15 @@ export default function ImageTool({ spec, variant, registerKey, hideDimensionCon
   const [result, setResult] = useState<{ blob: Blob; url: string } | null>(null);
   const [report, setReport] = useState<ValidationReport | null>(null);
   const previewRef = useRef<HTMLCanvasElement>(null);
+  // Monotonic id for file choices: only the last-chosen file may update
+  // the tool, however slowly an earlier file finishes loading (FUNC-001).
+  const fileRequestRef = useRef(0);
+  const originalUrlRef = useRef<string | null>(null);
+  // Latest file/settings, refreshed on every render, so prepare() can
+  // tell whether anything changed while encoding was in flight and
+  // discard a result that no longer matches the screen (FUNC-002).
+  const latestRef = useRef({ img, fileName, spec, registerKey, transform, brightness, contrast, flattenWhite, targetW, targetH });
+  latestRef.current = { img, fileName, spec, registerKey, transform, brightness, contrast, flattenWhite, targetW, targetH };
 
   const exactSize = spec.widthPx != null && spec.heightPx != null;
 
@@ -121,7 +130,9 @@ export default function ImageTool({ spec, variant, registerKey, hideDimensionCon
 
   useEffect(() => {
     return () => {
-      if (originalUrl) URL.revokeObjectURL(originalUrl);
+      // Cancel any in-flight file load and release the original preview.
+      fileRequestRef.current += 1;
+      if (originalUrlRef.current) URL.revokeObjectURL(originalUrlRef.current);
       if (result) URL.revokeObjectURL(result.url);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -136,7 +147,9 @@ export default function ImageTool({ spec, variant, registerKey, hideDimensionCon
         targetHeight: targetH,
         cropAspect: targetW / targetH,
         transform,
-        flattenWhite,
+        // JPEG has no transparency, so the preview shows the same white
+        // background the prepared JPEG will have (FUNC-011).
+        flattenWhite: flattenWhite || outFormat === 'JPEG',
         brightness,
         contrast,
       });
@@ -148,12 +161,14 @@ export default function ImageTool({ spec, variant, registerKey, hideDimensionCon
     } catch {
       // Preview failures surface on Prepare.
     }
-  }, [img, targetW, targetH, transform, flattenWhite, brightness, contrast]);
+  }, [img, targetW, targetH, transform, flattenWhite, brightness, contrast, outFormat]);
 
   const MAX_SOURCE_BYTES = 25 * 1024 * 1024;
 
   async function onFileChosen(file: File | undefined) {
     if (!file) return;
+    const requestId = ++fileRequestRef.current;
+    const isCurrent = () => fileRequestRef.current === requestId;
     setError(null);
     setFileError(null);
     setSelectedInfo(null);
@@ -171,6 +186,7 @@ export default function ImageTool({ spec, variant, registerKey, hideDimensionCon
     }
     try {
       const head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+      if (!isCurrent()) return;
       const detected = detectFormat(head);
       if (detected === 'UNKNOWN' || detected === 'PDF') {
         setFileError({
@@ -184,10 +200,13 @@ export default function ImageTool({ spec, variant, registerKey, hideDimensionCon
         });
         return;
       }
-      if (originalUrl) URL.revokeObjectURL(originalUrl);
       const image = await loadImage(file);
+      if (!isCurrent()) return;
+      if (originalUrlRef.current) URL.revokeObjectURL(originalUrlRef.current);
+      const url = URL.createObjectURL(file);
+      originalUrlRef.current = url;
       setImg(image);
-      setOriginalUrl(URL.createObjectURL(file));
+      setOriginalUrl(url);
       setFileName(file.name.replace(/\.[^.]+$/, ''));
       setSelectedInfo(`${file.name} · ${formatBytes(file.size)} · ${image.naturalWidth} × ${image.naturalHeight} px`);
       setSourceSize(file.size);
@@ -198,6 +217,7 @@ export default function ImageTool({ spec, variant, registerKey, hideDimensionCon
         setTargetH(Math.max(1, Math.round(image.naturalHeight * scale)));
       }
     } catch {
+      if (!isCurrent()) return;
       setFileError({
         what: 'The image could not be opened. It may be damaged.',
         expected: 'A JPEG or PNG image that opens normally.',
@@ -208,6 +228,26 @@ export default function ImageTool({ spec, variant, registerKey, hideDimensionCon
 
   async function prepare() {
     if (!img) return;
+    // Snapshot the file and settings this run is for. If the user edits
+    // a setting or picks another file while encoding, the result no
+    // longer matches the screen and is discarded instead of offering a
+    // stale Download (or registering it for download-all) (FUNC-002).
+    const snapshot = latestRef.current;
+    const isStale = () => {
+      const latest = latestRef.current;
+      return (
+        latest.img !== snapshot.img ||
+        latest.fileName !== snapshot.fileName ||
+        latest.spec !== snapshot.spec ||
+        latest.registerKey !== snapshot.registerKey ||
+        latest.transform !== snapshot.transform ||
+        latest.brightness !== snapshot.brightness ||
+        latest.contrast !== snapshot.contrast ||
+        latest.flattenWhite !== snapshot.flattenWhite ||
+        latest.targetW !== snapshot.targetW ||
+        latest.targetH !== snapshot.targetH
+      );
+    };
     setBusy(true);
     setError(null);
     try {
@@ -228,17 +268,21 @@ export default function ImageTool({ spec, variant, registerKey, hideDimensionCon
         spec.minSizeBytes,
         spec.maxSizeBytes,
       );
+      if (isStale()) return;
+      const validation = await validateBlob(encoded.blob, spec);
+      if (isStale()) return;
       if (result) URL.revokeObjectURL(result.url);
       const url = URL.createObjectURL(encoded.blob);
       setResult({ blob: encoded.blob, url });
-      const validation = await validateBlob(encoded.blob, spec);
       setReport(validation);
       const outName = `${safeFileName(fileName)}-${safeFileName(spec.documentTypeName)}.${outFormat === 'PNG' ? 'png' : 'jpg'}`;
       if (registerKey) {
         toolkit.setPrepared({ specKey: registerKey, fileName: outName, blob: encoded.blob, report: validation });
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Processing failed. Try a different image.');
+      if (!isStale()) {
+        setError(err instanceof Error ? err.message : 'Processing failed. Try a different image.');
+      }
     } finally {
       setBusy(false);
     }
@@ -443,7 +487,10 @@ export default function ImageTool({ spec, variant, registerKey, hideDimensionCon
               className="btn-ghost"
               disabled={busy}
               onClick={() => {
-                if (originalUrl) URL.revokeObjectURL(originalUrl);
+                // Cancel any file still loading so it cannot reappear.
+                fileRequestRef.current += 1;
+                if (originalUrlRef.current) URL.revokeObjectURL(originalUrlRef.current);
+                originalUrlRef.current = null;
                 if (result) URL.revokeObjectURL(result.url);
                 setImg(null);
                 setOriginalUrl(null);
@@ -474,15 +521,19 @@ export default function ImageTool({ spec, variant, registerKey, hideDimensionCon
 
           {/* Mobile-only sticky action bar: on small screens the primary
               actions above sit after the long control panels, so repeat
-              them in a fixed bottom bar. Desktop layout is unchanged. */}
+              them in a fixed bottom bar. Desktop layout is unchanged.
+              The repeats are touch-only duplicates: hidden from assistive
+              technology and out of the tab order, so keyboard and screen
+              reader users meet exactly one Prepare and one Download —
+              the inline buttons above (MOB-004). */}
           <div aria-hidden="true" className="h-20 md:hidden" />
-          <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface px-4 py-3 md:hidden">
+          <div aria-hidden="true" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface px-4 py-3 md:hidden">
             <div className="flex gap-2">
-              <button type="button" className="btn-primary flex-1" disabled={busy} onClick={() => void prepare()}>
+              <button type="button" tabIndex={-1} className="btn-primary flex-1" disabled={busy} onClick={() => void prepare()}>
                 {busy ? <Spinner label="Preparing your file…" /> : 'Prepare file'}
               </button>
               {result && (
-                <button type="button" className="btn-secondary flex-1" onClick={() => downloadBlob(result.blob, downloadName)}>
+                <button type="button" tabIndex={-1} className="btn-secondary flex-1" onClick={() => downloadBlob(result.blob, downloadName)}>
                   Download ({formatBytes(result.blob.size)})
                 </button>
               )}

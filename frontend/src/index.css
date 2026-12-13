@@ -19,7 +19,11 @@
   --color-bg-subtle: #f7f8fa;
   --color-surface: #ffffff;
   --color-border: #e4e7ec;
-  --color-border-strong: #d0d5dd;
+  /* Interactive boundaries (inputs, secondary buttons, chips) need
+     >=3:1 against white/subtle (WCAG 1.4.11): #7c8698 is 3.67:1 on
+     white and 3.45:1 on bg-subtle. Card dividers keep the light
+     --color-border above. */
+  --color-border-strong: #7c8698;
   --color-success: #15803d;
   --color-success-subtle: #ecfdf3;
   --color-warning: #b7791f;
@@ -146,7 +150,7 @@
   }
 
   .input {
-    @apply min-h-[44px] w-full rounded-sm border border-line-strong bg-surface px-3 py-2.5 text-base text-ink placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-subtle sm:text-sm;
+    @apply min-h-[44px] w-full rounded-sm border border-line-strong bg-surface px-3 py-2.5 text-base text-ink placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary sm:text-sm;
   }
   select.input {
     @apply pr-8;
