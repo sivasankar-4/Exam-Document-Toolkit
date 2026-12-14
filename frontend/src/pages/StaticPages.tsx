@@ -55,8 +55,16 @@ export function Privacy() {
           only in your own browser. It stays on your device.
         </p>
       </Section>
-      <Section heading="5. Cookies">
-        <p>The app does not set tracking cookies. External sites you choose to visit may use their own cookies.</p>
+      <Section heading="5. Cookies and advertising">
+        <p>
+          The app itself does not set tracking cookies. This site may display advertising served
+          by Google AdSense. Google and its partners may use cookies to serve ads based on your
+          visits to this and other websites. You can opt out of personalised advertising at{' '}
+          <a href="https://www.google.com/settings/ads" target="_blank" rel="noreferrer">
+            Google Ads Settings
+          </a>
+          . External sites you choose to visit may use their own cookies.
+        </p>
       </Section>
       <Section heading="6. Third parties">
         <p>

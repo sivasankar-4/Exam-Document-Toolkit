@@ -38,7 +38,7 @@ describe('Privacy page', () => {
   it('distinguishes browser drafts, API requests, external links and admin PDF imports', () => {
     expect(privacyHtml).toContain('not sent to the configured server');
     expect(privacyHtml).toContain('files and your checklist confirmations are saved in this browser');
-    expect(privacyHtml).toContain('The app does not set tracking cookies.');
+    expect(privacyHtml).toContain('Google AdSense');
     expect(privacyHtml).toContain('External sites you choose to visit may use their own cookies.');
     expect(privacyHtml).toContain('Public requests can include the exam search text or exam IDs');
     expect(privacyHtml).toContain('Share options send a pre-written message and the toolkit link');
