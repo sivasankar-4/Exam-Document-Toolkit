@@ -110,9 +110,24 @@ export default function ImageTool({ spec, variant, registerKey, hideDimensionCon
   // (or arriving with an exam preset) moves the output size with it,
   // instead of silently preparing at the dimensions from first mount.
   useEffect(() => {
-    if (spec.widthPx != null) setTargetW(spec.widthPx);
-    if (spec.heightPx != null) setTargetH(spec.heightPx);
-  }, [spec.widthPx, spec.heightPx]);
+    if (spec.widthPx != null && spec.heightPx != null) {
+      setTargetW(spec.widthPx);
+      setTargetH(spec.heightPx);
+    } else if (spec.widthPx != null) {
+      // Width only: output is exactly that width, height follows the
+      // image's own shape instead of staying at the old size.
+      setTargetW(spec.widthPx);
+      if (img) {
+        setTargetH(Math.max(1, Math.round((spec.widthPx * img.naturalHeight) / img.naturalWidth)));
+      }
+    } else if (spec.heightPx != null) {
+      // Height only: symmetric — exact height, width follows the shape.
+      setTargetH(spec.heightPx);
+      if (img) {
+        setTargetW(Math.max(1, Math.round((spec.heightPx * img.naturalWidth) / img.naturalHeight)));
+      }
+    }
+  }, [spec.widthPx, spec.heightPx, img]);
 
   // A prepared file matches the settings at Prepare time only. Any later
   // edit clears the result so Download can never hand over a file that
@@ -212,9 +227,17 @@ export default function ImageTool({ spec, variant, registerKey, hideDimensionCon
       setSourceSize(file.size);
       setTransform(DEFAULT_TRANSFORM);
       if (!exactSize) {
-        const scale = Math.min(1, 1200 / Math.max(image.naturalWidth, image.naturalHeight));
-        setTargetW(Math.max(1, Math.round(image.naturalWidth * scale)));
-        setTargetH(Math.max(1, Math.round(image.naturalHeight * scale)));
+        if (spec.widthPx != null && spec.heightPx == null) {
+          setTargetW(spec.widthPx);
+          setTargetH(Math.max(1, Math.round((spec.widthPx * image.naturalHeight) / image.naturalWidth)));
+        } else if (spec.heightPx != null && spec.widthPx == null) {
+          setTargetH(spec.heightPx);
+          setTargetW(Math.max(1, Math.round((spec.heightPx * image.naturalWidth) / image.naturalHeight)));
+        } else {
+          const scale = Math.min(1, 1200 / Math.max(image.naturalWidth, image.naturalHeight));
+          setTargetW(Math.max(1, Math.round(image.naturalWidth * scale)));
+          setTargetH(Math.max(1, Math.round(image.naturalHeight * scale)));
+        }
       }
     } catch {
       if (!isCurrent()) return;

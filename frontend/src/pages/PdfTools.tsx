@@ -185,6 +185,26 @@ export default function PdfTools() {
   // never land its result/error on the current screen.
   const runSeqRef = useRef(0);
   const tabRef = useRef<Tab>('inspect');
+  const maxKbTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  /**
+   * Any change to the inputs (file picked/added/removed, angle, page
+   * range) makes the previous outcome stale: clear error/note/download
+   * immediately and cancel any in-flight run so it cannot land a result
+   * for inputs that are no longer on screen.
+   */
+  function clearOutcome() {
+    runSeqRef.current++;
+    setBusy(false);
+    setError(null);
+    setNote(null);
+    setResult(null);
+  }
+
+  function pickSingle(file: File | undefined) {
+    clearOutcome();
+    setSingle(file ?? null);
+  }
 
   async function run(fn: (isCurrent: () => boolean) => Promise<void>) {
     const seq = ++runSeqRef.current;
@@ -225,7 +245,7 @@ export default function PdfTools() {
     }
   }
 
-  async function onInspect(file: File | undefined) {
+  async function onInspect(file: File | undefined, maxKbValue: string = maxKb) {
     if (!file) return;
     setSingle(file);
     // Clear the previous file's pages/report first: a corrupt file must
@@ -239,11 +259,12 @@ export default function PdfTools() {
       if (!isCurrent()) return;
       setInfo(pdfInfo);
       setInspectedKey(fileKey(file));
-      const spec: DocumentSpec | null = maxKb
+      const maxKbNumber = Number(maxKbValue);
+      const spec: DocumentSpec | null = maxKbValue && Number.isFinite(maxKbNumber) && maxKbNumber > 0
         ? {
             key: 'pdf-inspect', documentTypeCode: 'CERTIFICATE', documentTypeName: 'PDF document',
             mandatory: true, acceptedInputFormats: ['PDF'], outputFormat: 'PDF',
-            minSizeBytes: null, maxSizeBytes: Number(maxKb) * 1000,
+            minSizeBytes: null, maxSizeBytes: maxKbNumber * 1000,
             widthPx: null, heightPx: null, minWidthPx: null, maxWidthPx: null,
             minHeightPx: null, maxHeightPx: null, aspectRatio: null, backgroundRule: null,
             additionalInstructions: null, sourceReference: 'Entered by you', needsReview: false,
@@ -253,6 +274,22 @@ export default function PdfTools() {
       if (!isCurrent()) return;
       setReport(validation);
     });
+  }
+
+  /**
+   * Changing the maximum size after a check must not leave a PASS/FAIL
+   * report computed against the old limit: clear the report at once and
+   * re-check the same file against the new limit (debounced while typing).
+   */
+  function onMaxKbChange(value: string) {
+    setMaxKb(value);
+    if (maxKbTimerRef.current) clearTimeout(maxKbTimerRef.current);
+    if (!single || (!info && !report)) return;
+    setReport(null);
+    const file = single;
+    maxKbTimerRef.current = setTimeout(() => {
+      if (tabRef.current === 'inspect') void onInspect(file, value);
+    }, 400);
   }
 
   /**
@@ -266,7 +303,9 @@ export default function PdfTools() {
   ) {
     const forTab = tabRef.current;
     setValidatingAdd(true);
-    setError(null);
+    // The list is about to change: the previous download/message no
+    // longer matches it.
+    clearOutcome();
     try {
       const accepted: File[] = [];
       const rejected: string[] = [];
@@ -341,7 +380,7 @@ export default function PdfTools() {
           <>
             <div>
               <label className="label" htmlFor="pdf-inspect-max-size-kb">Maximum file size from your notification (KB, optional)</label>
-              <input id="pdf-inspect-max-size-kb" type="number" min={1} value={maxKb} onChange={(e) => setMaxKb(e.target.value)} className="input w-48" placeholder="e.g. 300" />
+              <input id="pdf-inspect-max-size-kb" type="number" min={1} value={maxKb} onChange={(e) => onMaxKbChange(e.target.value)} className="input w-48" placeholder="e.g. 300" />
             </div>
             <SinglePdfPicker id="pdf-inspect-file" file={single} onPick={(file) => void onInspect(file)} />
             {info && (
@@ -364,7 +403,7 @@ export default function PdfTools() {
               addLabel="Add image"
               helper={`${images.length} image(s) added. Pages are made in the order shown.`}
               onAdd={(picked) => void onAddFiles(picked, 'image', (files) => setImages((prev) => [...prev, ...files]))}
-              onRemove={(index) => setImages((prev) => prev.filter((_, i) => i !== index))}
+              onRemove={(index) => { clearOutcome(); setImages((prev) => prev.filter((_, i) => i !== index)); }}
             />
             <button type="button" className="btn-primary" disabled={busy || validatingAdd || images.length === 0}
               onClick={() => void run(async (isCurrent) => {
@@ -391,7 +430,7 @@ export default function PdfTools() {
                 ? '1 PDF added. Add one more PDF to merge.'
                 : `${pdfs.length} PDF(s) added.`}
               onAdd={(picked) => void onAddFiles(picked, 'pdf', (files) => setPdfs((prev) => [...prev, ...files]))}
-              onRemove={(index) => setPdfs((prev) => prev.filter((_, i) => i !== index))}
+              onRemove={(index) => { clearOutcome(); setPdfs((prev) => prev.filter((_, i) => i !== index)); }}
             />
             <button type="button" className="btn-primary" disabled={busy || validatingAdd || pdfs.length < 2}
               onClick={() => void run(async (isCurrent) => {
@@ -408,10 +447,10 @@ export default function PdfTools() {
 
         {tab === 'split' && (
           <>
-            <SinglePdfPicker id="pdf-split-file" file={single} onPick={(file) => setSingle(file ?? null)} />
+            <SinglePdfPicker id="pdf-split-file" file={single} onPick={pickSingle} />
             <div>
               <label className="label" htmlFor="pdf-split-pages">Pages to extract (e.g. 1-3 or 1,4,6)</label>
-              <input id="pdf-split-pages" value={range} onChange={(e) => setRange(e.target.value)} className="input w-48" />
+              <input id="pdf-split-pages" value={range} onChange={(e) => { clearOutcome(); setRange(e.target.value); }} className="input w-48" />
             </div>
             <button type="button" className="btn-primary" disabled={busy || !single}
               onClick={() => void run(async (isCurrent) => {
@@ -431,10 +470,10 @@ export default function PdfTools() {
 
         {tab === 'rotate' && (
           <>
-            <SinglePdfPicker id="pdf-rotate-file" file={single} onPick={(file) => setSingle(file ?? null)} />
+            <SinglePdfPicker id="pdf-rotate-file" file={single} onPick={pickSingle} />
             <div>
               <label className="label" htmlFor="pdf-rotate-angle">Rotate all pages by</label>
-              <select id="pdf-rotate-angle" value={angle} onChange={(e) => setAngle(Number(e.target.value) as 90 | 180 | 270)} className="input w-48">
+              <select id="pdf-rotate-angle" value={angle} onChange={(e) => { clearOutcome(); setAngle(Number(e.target.value) as 90 | 180 | 270); }} className="input w-48">
                 <option value={90}>90° clockwise</option>
                 <option value={180}>180°</option>
                 <option value={270}>270° clockwise</option>
@@ -462,7 +501,7 @@ export default function PdfTools() {
               still too large, scan it again at 200 DPI in greyscale, or split it into parts.
               Never make a certificate hard to read just to reach a size.
             </div>
-            <SinglePdfPicker id="pdf-compress-file" file={single} onPick={(file) => setSingle(file ?? null)} />
+            <SinglePdfPicker id="pdf-compress-file" file={single} onPick={pickSingle} />
             <button type="button" className="btn-primary" disabled={busy || !single}
               onClick={() => void run(async (isCurrent) => {
                 if (!single) return;
