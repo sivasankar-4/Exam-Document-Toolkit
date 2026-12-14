@@ -1,21 +1,43 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!--
-  Intentionally empty (Phase 2, D3, 2026-12-10).
-
-  No canonical production domain is verified yet — hosting/domain are
-  deferred and deployment is held — and sitemap URLs must be absolute, so
-  no URLs are listed rather than publishing placeholder ones. The previous
-  version listed placeholder-domain URLs; those were removed, along with
-  the matching canonical/og:url tags in index.html and the Sitemap line in
-  robots.txt.
-
-  Deployment-dependent work: once the production domain is verified,
-  regenerate this file with absolute URLs for the public pages — the
-  homepage, /exams, each /exams/category/<slug> listing, /exams/neet,
-  /exams/<slug> for every profile in frontend/src/modelB/profiles.ts, the
-  /tools pages, /how-it-works, /about, /privacy, /terms and /contact —
-  and restore the Sitemap line in robots.txt and the canonical/og:url tags
-  in index.html with the same domain. See docs/LAUNCH_RUNBOOK.md.
--->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://www.examdocs.app/</loc></url>
+  <url><loc>https://www.examdocs.app/exams</loc></url>
+  <url><loc>https://www.examdocs.app/exams/category/ssc</loc></url>
+  <url><loc>https://www.examdocs.app/exams/category/upsc</loc></url>
+  <url><loc>https://www.examdocs.app/exams/category/banking</loc></url>
+  <url><loc>https://www.examdocs.app/exams/category/railways</loc></url>
+  <url><loc>https://www.examdocs.app/exams/category/state-psc</loc></url>
+  <url><loc>https://www.examdocs.app/exams/category/other-government-exams</loc></url>
+  <url><loc>https://www.examdocs.app/exams/neet</loc></url>
+  <url><loc>https://www.examdocs.app/exams/jee-main</loc></url>
+  <url><loc>https://www.examdocs.app/exams/ssc-cgl</loc></url>
+  <url><loc>https://www.examdocs.app/exams/ssc-chsl</loc></url>
+  <url><loc>https://www.examdocs.app/exams/ssc-selection-post</loc></url>
+  <url><loc>https://www.examdocs.app/exams/ssc-stenographer</loc></url>
+  <url><loc>https://www.examdocs.app/exams/ssc-je</loc></url>
+  <url><loc>https://www.examdocs.app/exams/ssc-jht</loc></url>
+  <url><loc>https://www.examdocs.app/exams/ssc-cpo</loc></url>
+  <url><loc>https://www.examdocs.app/exams/upsc-cds</loc></url>
+  <url><loc>https://www.examdocs.app/exams/upsc-nda</loc></url>
+  <url><loc>https://www.examdocs.app/exams/ibps-po</loc></url>
+  <url><loc>https://www.examdocs.app/exams/ibps-clerk</loc></url>
+  <url><loc>https://www.examdocs.app/exams/ibps-rrb-po</loc></url>
+  <url><loc>https://www.examdocs.app/exams/ibps-rrb-clerk</loc></url>
+  <url><loc>https://www.examdocs.app/exams/sbi-po</loc></url>
+  <url><loc>https://www.examdocs.app/exams/sbi-clerk</loc></url>
+  <url><loc>https://www.examdocs.app/exams/rrb-alp</loc></url>
+  <url><loc>https://www.examdocs.app/exams/dsssb</loc></url>
+  <url><loc>https://www.examdocs.app/exams/appsc-group-1</loc></url>
+  <url><loc>https://www.examdocs.app/tools</loc></url>
+  <url><loc>https://www.examdocs.app/tools/photo</loc></url>
+  <url><loc>https://www.examdocs.app/tools/signature</loc></url>
+  <url><loc>https://www.examdocs.app/tools/thumb</loc></url>
+  <url><loc>https://www.examdocs.app/tools/declaration</loc></url>
+  <url><loc>https://www.examdocs.app/tools/pdf</loc></url>
+  <url><loc>https://www.examdocs.app/tools/custom</loc></url>
+  <url><loc>https://www.examdocs.app/how-it-works</loc></url>
+  <url><loc>https://www.examdocs.app/about</loc></url>
+  <url><loc>https://www.examdocs.app/privacy</loc></url>
+  <url><loc>https://www.examdocs.app/terms</loc></url>
+  <url><loc>https://www.examdocs.app/contact</loc></url>
 </urlset>

@@ -2,5 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /admin
 
-# No Sitemap line yet: no canonical production domain is verified, and the
-# sitemap is intentionally empty until deployment (see sitemap.xml).
+Sitemap: https://www.examdocs.app/sitemap.xml
