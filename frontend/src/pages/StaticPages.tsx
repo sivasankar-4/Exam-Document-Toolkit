@@ -55,7 +55,12 @@ export function Privacy() {
           only in your own browser. It stays on your device.
         </p>
       </Section>
-      <Section heading="5. Cookies and advertising">
+      <Section heading="5. Cookies, advertising and analytics">
+        <p>
+          We use Vercel Web Analytics to count visits and see which pages are used, so we can
+          improve the site. It does not use cookies, does not track you across other websites,
+          and never sees your documents or anything you type into the tools.
+        </p>
         <p>
           The app itself does not set tracking cookies. This site may display advertising served
           by Google AdSense. Google and its partners may use cookies to serve ads based on your
