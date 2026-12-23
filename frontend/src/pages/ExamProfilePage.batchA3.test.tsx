@@ -104,12 +104,11 @@ describe('batch A3 exam page fixes', () => {
     expect(box.disabled).toBe(false);
   });
 
-  it('LIVE-005: spec line shows the fallback once when format and size are both unstated', () => {
+  it('LIVE-005: spec line omits placeholder values when format and size are both unstated', () => {
     const entry = profileEntryForSlug('dsssb')!;
     const photoRule = entry.profile.rules.find((r) => r.documentKey === 'photo')!;
     const line = specLine(photoRule);
-    expect(line).toBe('See the official exam instructions');
-    expect(line.match(/See the official exam instructions/g)).toHaveLength(1);
+    expect(line).toBe('');
   });
 
   it('A11Y-001: every exam file input is immediately followed by its focus-pairing label', async () => {

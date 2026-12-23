@@ -122,7 +122,7 @@ describe('My Drafts cards (owner directions, 2026-12-08)', () => {
       </StaticRouter>,
     );
 
-    expect(html).toContain('Drafts expire after 30 days and are removed the next time you open My Drafts or that exam page.');
+    expect(html).toContain('Drafts expire 30 days after the last save and are removed the next time you open My Drafts or that exam page.');
     expect(html).not.toContain('Drafts are deleted automatically after 30 days.');
   });
 });

@@ -135,9 +135,9 @@ describe('JEE Main combined page (requirements + preparation, one page)', () => 
   });
 
   it('shows the exact published requirements with sources and the byte-definition caveat', () => {
-    expect(html).toContain('10–200 kB');
-    expect(html).toContain('10–100 kB');
-    expect(html).toContain('50–300 kB');
+    expect(html).toContain('10–200 KB');
+    expect(html).toContain('10–100 KB');
+    expect(html).toContain('50–300 KB');
     expect(html).toContain('JPG/JPEG');
     expect(html).toContain('NTA JEE Main 2027 Information Bulletin');
     expect(html).not.toContain('NTA does not say whether 1 kB means 1,000 or 1,024 bytes.'); // owner: removed from page 2026-12-12
@@ -176,13 +176,13 @@ describe('JEE Main combined page (requirements + preparation, one page)', () => 
     expect(html.indexOf('We reviewed these requirements using')).toBeGreaterThan(html.indexOf('Download All (ZIP)'));
   });
 
-  it('gives every empty card a plain action line instead of "Not started yet"', () => {
-    // Owner feedback, 2026-12-07: the empty state tells the student what
-    // to do, in the document's own printed format and range.
-    expect(html).not.toContain('Not started yet');
-    expect(html).toContain('Resize your photo here to 10–200 kB.');
-    expect(html).toContain('Resize your signature here to 10–100 kB.');
-    expect(html).toContain('Add your class 10 or equivalent certificate OR marksheet here — PDF · 50–300 kB.');
+  it('shows the requirements without repeating titles or size prompts', () => {
+    expect(html).toContain('Choose one legible PDF:');
+    expect(html).toContain('certificate or marksheet');
+    expect(html).not.toContain('Resize your photo here to');
+    expect(html).not.toContain('I confirm: Confirm');
+    expect(html).not.toContain('Size limits filled in.');
+    expect(html).not.toContain('Opens in a new tab.');
   });
 
   it('presents the exam simply as JEE Main — no session wording anywhere on the page', () => {
@@ -194,8 +194,8 @@ describe('JEE Main combined page (requirements + preparation, one page)', () => 
 
   it('keeps cards scannable: one spec line, details collapsed, portal steps as one-liners', () => {
     // One spec line per card/row, in the printed wording.
-    expect(html).toContain('JPG/JPEG · 10–200 kB');
-    expect(html).toContain('JPG/JPEG · 10–100 kB');
+    expect(html).toContain('JPG/JPEG · 10–200 KB');
+    expect(html).toContain('JPG/JPEG · 10–100 KB');
     // Secondary detail (instructions, sources, check rows) is collapsed.
     expect(html).toContain('<details');
     expect(html).toContain('>Details</summary>');

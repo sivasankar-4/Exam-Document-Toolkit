@@ -12,7 +12,7 @@ function LegalPage({ title, subtitle, children }: { title: string; subtitle: str
         <p className="mt-2 text-sm text-secondary">{subtitle}</p>
       </div>
       {children}
-      <p className="text-xs text-secondary">Last updated: 7 December 2026</p>
+      <p className="text-xs text-secondary">Last updated: 22 December 2026</p>
     </div>
   );
 }
@@ -30,36 +30,22 @@ export function Privacy() {
   return (
     <LegalPage title="Privacy Policy" subtitle="How your documents are handled, in plain words.">
       <Section heading="1. What we process">
-        <p>
-          When you use a tool, you choose a document — a photo, a signature, a certificate or a
-          PDF. The tool works on it in your browser, on your own device.
-        </p>
+        <p>The tools work with the images and PDFs you choose in your browser.</p>
       </Section>
       <Section heading="2. Why we process it">
-        <p>
-          So the document matches the size, format and other rules your exam asks for, and to show
-          you whether it passes those rules.
-        </p>
+        <p>We help you prepare documents and check them against the settings shown.</p>
       </Section>
       <Section heading="3. Application files and drafts">
-        <p>
-          Files you prepare for your application are processed in your browser and are not sent to
-          the configured server. If you choose Save Draft, the files and your checklist
-          confirmations are saved in this browser on this device. There is no applicant account
-          and no sign-up.
-        </p>
+        <p>Application files are processed on this device and are not sent to our server. When you save a draft, your files, answers and checklist confirmations stay in this browser. No applicant account is required.</p>
       </Section>
       <Section heading="4. Progress in your browser">
-        <p>
-          The site may remember your progress — for example, which documents you have finished —
-          only in your own browser. It stays on your device.
-        </p>
+        <p>Checklist progress and download summaries may also be stored in your browser.</p>
       </Section>
       <Section heading="5. Cookies, advertising and analytics">
         <p>
           We use Vercel Web Analytics to count visits and see which pages are used, so we can
           improve the site. It does not use cookies, does not track you across other websites,
-          and never sees your documents or anything you type into the tools.
+          and may record which exam page you visit. We do not send application files to Analytics.
         </p>
         <p>
           The app itself does not set tracking cookies. This site may display advertising served
@@ -73,20 +59,17 @@ export function Privacy() {
       </Section>
       <Section heading="6. Third parties">
         <p>
-          The site contacts its configured server to load exam information. Public requests can
-          include the exam search text or exam IDs you choose, but not your application files.
-          The server address depends on the site setup.
+          To load exam information, the site may send your search text or the exam you select to our server.
         </p>
         <p>
           Opening an official source or portal, or choosing a share option, contacts that external
           site. Share options send a pre-written message and the toolkit link, not your files.
         </p>
         <p>
-          Admin sign-in details are kept in this browser tab's session storage and sent to the
-          configured server with admin requests.
+          <strong>Administrators</strong> — Signing in sends your credentials to the server. This tab stores a session token and sends it with authenticated admin requests.
         </p>
         <p>
-          The admin Import assistant sends an official notification PDF to the configured server
+          The admin Import assistant sends an official notification PDF to our server
           for text extraction. Previewing it does not save the imported notice. If an admin saves
           it, the application database stores extracted details and evidence, not the original PDF.
         </p>
@@ -96,20 +79,16 @@ export function Privacy() {
         </p>
       </Section>
       <Section heading="7. Your choices">
-        <p>
-          Closing the tab clears files that you did not save as a draft. Saved drafts stay in this
-          browser until you delete them or clear browser data. Drafts expire after 30 days and are
-          removed the next time you open My Drafts or that exam page.
-        </p>
+        <p>You can delete saved drafts or clear your browser data. Drafts expire 30 days after the last save and are removed the next time you open My Drafts or that exam page. Closing the tab clears unsaved work in the app.</p>
       </Section>
       <Section heading="8. Changes to this policy">
         <p>If this policy changes, the new version will appear on this page with a new date.</p>
       </Section>
       <Section heading="9. Contact">
         <p>
-          Questions about privacy? See the{' '}
+          No email is listed for privacy questions. See{' '}
           <Link to="/contact" className="font-medium inline-flex min-h-[44px] items-center py-2 text-primary underline">Contact / Support</Link>{' '}
-          page.
+          for help finding official exam information.
         </p>
       </Section>
     </LegalPage>
@@ -120,25 +99,13 @@ export function Terms() {
   return (
     <LegalPage title="Terms & Conditions" subtitle="The simple terms for using this site.">
       <Section heading="1. What this site does">
-        <p>
-          This site helps you prepare the documents an exam application asks for — photo,
-          signature, thumb impression, handwritten declaration and PDFs — and checks them against
-          the official rules.
-        </p>
+        <p>Prepare images and PDFs for your application and check the requirements listed for supported exams.</p>
       </Section>
       <Section heading="2. Where the rules come from">
-        <p>
-          Every specification comes from the official notification for that exam, and we work to
-          keep them exact. If anything here differs from the notification, the notification is
-          correct.
-        </p>
+        <p>Exam guidance is based on official notices. You can also enter your own settings. If instructions differ, follow the current official notice.</p>
       </Section>
       <Section heading="3. A check is not a guarantee">
-        <p>
-          A pass on this site is a technical check only. It is not a guarantee that an authority
-          will accept your file. The official notification and the authority's own portal are
-          final.
-        </p>
+        <p>A pass covers only the checks shown. The exam authority decides whether to accept your file. Follow its official notice and portal instructions.</p>
       </Section>
       <Section heading="4. Acceptable use">
         <p>
@@ -154,9 +121,9 @@ export function Terms() {
       </Section>
       <Section heading="7. Contact">
         <p>
-          Questions about these terms? See the{' '}
+          No email is listed for questions about these terms. See{' '}
           <Link to="/contact" className="font-medium inline-flex min-h-[44px] items-center py-2 text-primary underline">Contact / Support</Link>{' '}
-          page.
+          for help finding official exam information.
         </p>
       </Section>
     </LegalPage>
@@ -165,19 +132,12 @@ export function Terms() {
 
 export function About() {
   return (
-    <LegalPage title="About Us" subtitle="What this site is, in plain words.">
-      <Section heading="1. What it is">
-        <p>
-          Exam Document Toolkit helps applicants for Indian government and entrance exams prepare
-          their application documents. Pick your exam, see exactly what it needs, prepare each
-          document, and check it before you apply.
-        </p>
+    <LegalPage title="About Us" subtitle="Document preparation for Indian government and entrance exams.">
+      <Section heading="1. What you can do">
+        <p>Choose a supported exam, review its checklist and prepare your files before applying.</p>
       </Section>
-      <Section heading="2. How specifications are verified">
-        <p>
-          Every rule is taken from the official notification for that exact exam, and the source
-          is recorded with the rule. Nothing is guessed.
-        </p>
+      <Section heading="2. Exam guidance">
+        <p>Use the source links in each checklist to compare the guidance with the current official notice.</p>
       </Section>
       <Section heading="3. How it is designed">
         <p>
@@ -219,36 +179,14 @@ export function HowItWorks() {
     <div className="card max-w-reading space-y-3">
       <h1 className="type-h1">How it works</h1>
       <ol className="list-decimal space-y-2 pl-5 text-sm text-slate-600">
-        <li>
-          <strong className="text-ink">Pick your exam.</strong> One page shows exactly what it needs.
-        </li>
-        <li>
-          <strong className="text-ink">Check the official requirements.</strong> The checklist shows
-          every required document with the size, dimension and format rules recorded from the
-          official notification, together with its source and verification status.
-        </li>
-        <li>
-          <strong className="text-ink">Prepare your documents.</strong> Choose each original from
-          your device. The applicant tools crop, resize and compress it in your browser; they do
-          not send these files to a server.
-        </li>
-        <li>
-          <strong className="text-ink">Validate the files.</strong> Every prepared file is checked
-          against the technical rules — format, file signature, size and dimensions — and each
-          result explains what passed, what needs your review, and what failed and how to fix it.
-        </li>
-        <li>
-          <strong className="text-ink">Download and use them in your application.</strong> Download
-          files one by one or together as a ZIP, then upload them to the official application
-          portal yourself.
-        </li>
+        <li><strong className="text-ink">Choose your exam.</strong> Check the document list and official sources.</li>
+        <li><strong className="text-ink">Prepare your files.</strong> Resize images or work with PDFs in your browser. You can save your checklist as a draft.</li>
+        <li><strong className="text-ink">Check and download.</strong> Review file type, file size and dimensions where available. The tools check file contents to identify the format. Fix any issues, then download files individually or as a ZIP.</li>
       </ol>
-      <h2 className="font-bold text-brand-900">The important limitation</h2>
+      <h2 className="font-bold text-brand-900">Before submitting</h2>
       <p className="text-sm text-slate-600">
-        Validation is a technical check against the recorded specification. It is not a guarantee
-        that an examination authority will accept a file — appearance rules (for example, how a
-        photograph looks) can only be confirmed by you, and the official notification always wins
-        if anything disagrees.
+        Check appearance and content yourself. A pass cannot guarantee acceptance.
+        Follow the current official notice and submit your files on the official portal.
       </p>
     </div>
   );

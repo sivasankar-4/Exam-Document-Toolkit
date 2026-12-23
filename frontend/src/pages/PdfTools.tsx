@@ -1,14 +1,8 @@
 import { useEffect, useRef, useState, type ComponentType } from 'react';
 import {
-  bestEffortCompress,
-  extractPages,
-  imagesToPdf,
   inspectPdf,
   isReadableImage,
   isReadablePdf,
-  mergePdfs,
-  parsePageRange,
-  rotatePages,
   type PdfInfo,
 } from '../processing/pdf';
 import { downloadBlob } from '../processing/image';
@@ -25,6 +19,10 @@ import {
 } from '../components/ToolIcons';
 import { validateBlob, type ValidationReport } from '../validation/validate';
 import { simplifyPdfValidation } from './pdfValidationCopy';
+import ImagePages, { imageAccept } from '../components/ImagePages';
+import { runPdfJob } from '../processing/pdfJobClient';
+import type { PdfJob } from '../processing/pdfJob';
+import { previewSources, type ImagePage } from '../processing/imagePage';
 
 type Tab = 'inspect' | 'images' | 'merge' | 'split' | 'rotate' | 'compress';
 
@@ -32,7 +30,7 @@ const TABS: Array<{ id: Tab; label: string; icon: ComponentType }> = [
   { id: 'inspect', label: 'Check a PDF', icon: InspectIcon },
   { id: 'images', label: 'Images to PDF', icon: ImagesToPdfIcon },
   { id: 'merge', label: 'Merge PDFs', icon: MergeIcon },
-  { id: 'split', label: 'Split / extract', icon: SplitIcon },
+  { id: 'split', label: 'Extract PDF pages', icon: SplitIcon },
   { id: 'rotate', label: 'Rotate', icon: RotateIcon },
   { id: 'compress', label: 'Compress', icon: CompressIcon },
 ];
@@ -71,7 +69,7 @@ function SinglePdfPicker({
         }}
       />
       <label htmlFor={id} className="file-picker-label btn-secondary cursor-pointer">
-        {file ? 'Change file' : 'Choose file'}
+        {file ? 'Change PDF' : 'Choose PDF'}
       </label>
       {file && <p className="mt-1 text-sm text-secondary" role="status">Selected: {file.name}</p>}
     </div>
@@ -87,8 +85,9 @@ function FileListPicker({
   id,
   label,
   accept,
-  files,
+  files = [],
   addLabel,
+  checking,
   helper,
   onAdd,
   onRemove,
@@ -96,16 +95,17 @@ function FileListPicker({
   id: string;
   label: string;
   accept: string;
-  files: File[];
+  files?: File[];
   addLabel: string;
+  checking: boolean;
   helper: string;
   onAdd: (files: File[]) => void;
-  onRemove: (index: number) => void;
+  onRemove?: (index: number) => void;
 }) {
   return (
     <div>
       <label className="label" htmlFor={id}>{label}</label>
-      {files.length > 0 && (
+      {onRemove && files.length > 0 && (
         <ul className="mb-2 space-y-1">
           {files.map((file, index) => (
             <li
@@ -132,6 +132,7 @@ function FileListPicker({
         type="file"
         accept={accept}
         multiple
+        disabled={checking}
         className="file-picker-input sr-only"
         onChange={(e) => {
           const picked = fileList(e.target.files);
@@ -143,13 +144,24 @@ function FileListPicker({
       <label htmlFor={id} className="file-picker-label btn-secondary cursor-pointer">
         {addLabel}
       </label>
-      <p className="mt-1 text-xs text-slate-500" role="status">{helper}</p>
+      <p className="mt-1 text-xs text-slate-600" role="status">
+        {checking ? 'Checking files on this device…' : helper}
+      </p>
     </div>
   );
 }
 
 function fileKey(file: File): string {
   return `${file.name}:${file.size}:${file.lastModified}`;
+}
+
+function pdfLimitBytes(input: string): number | null | 'invalid' {
+  const value = input.trim();
+  if (!value) return null;
+  if (!/^(?:\d+\.?\d*|\.\d+)$/.test(value)) return 'invalid';
+  // Shift the decimal point before parsing. 1.001 * 1000 rounds below 1001.
+  const bytes = Number(`${value}e3`);
+  return Number.isFinite(bytes) && bytes > 0 ? bytes : 'invalid';
 }
 
 export default function PdfTools() {
@@ -169,9 +181,11 @@ export default function PdfTools() {
   const [inspectAttemptedKey, setInspectAttemptedKey] = useState<string | null>(null);
   const [report, setReport] = useState<ValidationReport | null>(null);
   const [maxKb, setMaxKb] = useState('');
+  const maxBytes = pdfLimitBytes(maxKb);
 
   // multi-file ops
-  const [images, setImages] = useState<File[]>([]);
+  const [images, setImages] = useState<ImagePage[]>([]);
+  const nextPageId = useRef(1);
   const [pdfs, setPdfs] = useState<File[]>([]);
   // Inspected file already carried into Merge once; removing it must stick.
   const [mergeSeededKey, setMergeSeededKey] = useState<string | null>(null);
@@ -187,6 +201,55 @@ export default function PdfTools() {
   const tabRef = useRef<Tab>('inspect');
   const maxKbTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  function cancelRecheck() {
+    if (maxKbTimerRef.current !== null) clearTimeout(maxKbTimerRef.current);
+    maxKbTimerRef.current = null;
+  }
+  const jobRef = useRef<AbortController | null>(null);
+  const [progress, setProgress] = useState('');
+  const cancelButton = useRef<HTMLButtonElement>(null);
+  const downloadButton = useRef<HTMLButtonElement>(null);
+  const startButton = useRef<HTMLButtonElement>(null);
+  const returnToStart = useRef(false);
+  useEffect(() => {
+    // Leave focus alone if the user has already moved to another control.
+    if (document.activeElement === document.body ||
+        (busy && document.activeElement === startButton.current)) {
+      if (progress && busy) cancelButton.current?.focus();
+      else if (result) downloadButton.current?.focus();
+      else if (returnToStart.current || (error && !busy)) startButton.current?.focus();
+    }
+    returnToStart.current = false;
+  }, [progress, busy, result, error, note]);
+  useEffect(() => () => {
+    cancelRecheck();
+    runSeqRef.current++;
+    jobRef.current?.abort();
+  }, []);
+
+  function stopJob() {
+    jobRef.current?.abort();
+    jobRef.current = null;
+    setProgress('');
+    setValidatingAdd(false);
+  }
+
+  async function generate(job: PdfJob) {
+    const controller = new AbortController();
+    jobRef.current = controller;
+    setProgress('Starting PDF processing...');
+    try {
+      return await runPdfJob(job, controller.signal, text => {
+        if (!controller.signal.aborted) setProgress(text);
+      });
+    } finally {
+      if (jobRef.current === controller) {
+        jobRef.current = null;
+        setProgress('');
+      }
+    }
+  }
+
   /**
    * Any change to the inputs (file picked/added/removed, angle, page
    * range) makes the previous outcome stale: clear error/note/download
@@ -194,6 +257,7 @@ export default function PdfTools() {
    * for inputs that are no longer on screen.
    */
   function clearOutcome() {
+    stopJob();
     runSeqRef.current++;
     setBusy(false);
     setError(null);
@@ -207,6 +271,7 @@ export default function PdfTools() {
   }
 
   async function run(fn: (isCurrent: () => boolean) => Promise<void>) {
+    stopJob();
     const seq = ++runSeqRef.current;
     const isCurrent = () => seq === runSeqRef.current;
     setBusy(true);
@@ -222,7 +287,9 @@ export default function PdfTools() {
       setError(
         err instanceof Error && (err.message.startsWith('This PDF could not be opened') || err.message.startsWith('Enter a page range') || err.message.startsWith('Invalid page range') || err.message.startsWith('Pages must be') || err.message.includes('could not be opened'))
           ? err.message
-          : 'The operation failed. Please try again with the original PDF file.',
+          : tabRef.current === 'images'
+            ? 'Could not create the PDF. Try fewer images at a time or use smaller JPEG or PNG copies.'
+            : 'The operation failed. Please try again with the original PDF file.',
       );
     } finally {
       if (isCurrent()) setBusy(false);
@@ -230,14 +297,11 @@ export default function PdfTools() {
   }
 
   function switchTab(next: Tab) {
-    // Cancel any in-flight run so its completion cannot land on the new tab.
-    runSeqRef.current++;
+    if (next === tab) return;
+    cancelRecheck();
+    clearOutcome();
     tabRef.current = next;
     setTab(next);
-    setBusy(false);
-    setError(null);
-    setNote(null);
-    setResult(null);
     // An inspection cancelled by leaving the tab (no report yet) may run
     // again on return.
     if (next !== 'inspect' && single && !report) {
@@ -245,8 +309,9 @@ export default function PdfTools() {
     }
   }
 
-  async function onInspect(file: File | undefined, maxKbValue: string = maxKb) {
+  async function onInspect(file: File | undefined, limit = maxBytes) {
     if (!file) return;
+    cancelRecheck();
     setSingle(file);
     // Clear the previous file's pages/report first: a corrupt file must
     // never sit under the last file's PASS report.
@@ -254,17 +319,20 @@ export default function PdfTools() {
     setReport(null);
     setInspectedKey(null);
     setInspectAttemptedKey(fileKey(file));
+    if (limit === 'invalid') {
+      clearOutcome();
+      return;
+    }
     await run(async (isCurrent) => {
       const pdfInfo = await inspectPdf(file);
       if (!isCurrent()) return;
       setInfo(pdfInfo);
       setInspectedKey(fileKey(file));
-      const maxKbNumber = Number(maxKbValue);
-      const spec: DocumentSpec | null = maxKbValue && Number.isFinite(maxKbNumber) && maxKbNumber > 0
+      const spec: DocumentSpec | null = limit !== null
         ? {
             key: 'pdf-inspect', documentTypeCode: 'CERTIFICATE', documentTypeName: 'PDF document',
             mandatory: true, acceptedInputFormats: ['PDF'], outputFormat: 'PDF',
-            minSizeBytes: null, maxSizeBytes: maxKbNumber * 1000,
+            minSizeBytes: null, maxSizeBytes: limit,
             widthPx: null, heightPx: null, minWidthPx: null, maxWidthPx: null,
             minHeightPx: null, maxHeightPx: null, aspectRatio: null, backgroundRule: null,
             additionalInstructions: null, sourceReference: 'Entered by you', needsReview: false,
@@ -283,12 +351,14 @@ export default function PdfTools() {
    */
   function onMaxKbChange(value: string) {
     setMaxKb(value);
-    if (maxKbTimerRef.current) clearTimeout(maxKbTimerRef.current);
-    if (!single || (!info && !report)) return;
+    cancelRecheck();
+    // Also invalidate an in-flight inspection, even before it has any info.
+    clearOutcome();
     setReport(null);
-    const file = single;
+    const limit = pdfLimitBytes(value);
+    if (!single || limit === 'invalid') return;
     maxKbTimerRef.current = setTimeout(() => {
-      if (tabRef.current === 'inspect') void onInspect(file, value);
+      if (tabRef.current === 'inspect') void onInspect(single, limit);
     }, 400);
   }
 
@@ -301,25 +371,31 @@ export default function PdfTools() {
     kind: 'pdf' | 'image',
     append: (files: File[]) => void,
   ) {
-    const forTab = tabRef.current;
-    setValidatingAdd(true);
+
     // The list is about to change: the previous download/message no
     // longer matches it.
     clearOutcome();
+    const controller = new AbortController();
+    jobRef.current = controller;
+    setValidatingAdd(true);
     try {
       const accepted: File[] = [];
       const rejected: string[] = [];
-      for (const file of picked) {
+      for (const [index, file] of picked.entries()) {
+        setProgress(`Checking file ${index + 1} of ${picked.length}...`);
         const readable = kind === 'pdf' ? await isReadablePdf(file) : await isReadableImage(file);
+        if (controller.signal.aborted) return;
         if (readable) accepted.push(file);
         else rejected.push(kind === 'pdf'
           ? `${file.name} is not a readable PDF and was not added.`
-          : `${file.name} is not a readable JPEG or PNG image and was not added.`);
+          : `${file.name} could not be opened on this device and was not added. HEIC/HEIF needs a compatible browser. Try a smaller JPEG or PNG copy.`);
       }
       if (accepted.length > 0) append(accepted);
-      if (rejected.length > 0 && tabRef.current === forTab) setError(rejected.join(' '));
+      if (rejected.length > 0) setError(rejected.join(' '));
+    } catch {
+      if (!controller.signal.aborted) setError('Could not check these files. Please try again.');
     } finally {
-      setValidatingAdd(false);
+      if (jobRef.current === controller) stopJob();
     }
   }
 
@@ -340,18 +416,37 @@ export default function PdfTools() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, single, inspectedKey, inspectAttemptedKey, pdfs.length, mergeSeededKey]);
 
+  const outcome = <>
+    <div className={progress ? 'flex flex-wrap items-center gap-3' : note
+      ? 'rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-sm text-brand-900' : 'sr-only'}>
+      <span role="status" aria-atomic="true">{progress || note}</span>
+      {progress && (
+        <button type="button" ref={cancelButton} className="btn-secondary" onClick={() => {
+          returnToStart.current = true;
+          clearOutcome();
+          setNote('Cancelled. Your previous selections are unchanged.');
+        }}>Cancel</button>
+      )}
+    </div>
+    {!progress && busy && <Spinner label="Checking your PDF on this device." />}
+    {error && <div className="rounded-lg border border-danger bg-danger-subtle px-3 py-2 text-sm text-danger" role="alert">{error}</div>}
+    {result && (
+      <button type="button" ref={downloadButton} className="btn-primary max-w-full break-words" onClick={() => downloadBlob(result.blob, result.filename)}>
+        Download {result.filename} ({formatBytes(result.blob.size)})
+      </button>
+    )}
+  </>;
+
   return (
     <div className="space-y-5">
       <div>
         <h1 className="type-h1">PDF Tools</h1>
         <p className="mt-1 max-w-2xl text-sm text-slate-600">
-          Everything runs in your browser. Your PDFs are never uploaded. We never make a
-          certificate hard to read just to make it smaller — if a size cannot be reached safely,
-          the tool tells you.
+          Your files stay on this device.
         </p>
       </div>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2" role="group" aria-label="PDF tools">
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -366,22 +461,24 @@ export default function PdfTools() {
         ))}
       </div>
 
-      {busy && <Spinner label="Working on your PDF. This happens on your device and may take a moment for large files." />}
-      {error && <div className="rounded-lg border border-danger bg-danger-subtle px-3 py-2 text-sm text-danger" role="alert">{error}</div>}
-      {note && <div className="rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-sm text-brand-900" role="status">{note}</div>}
-      {result && (
-        <button type="button" className="btn-primary" onClick={() => downloadBlob(result.blob, result.filename)}>
-          Download {result.filename} ({formatBytes(result.blob.size)})
-        </button>
-      )}
+      {tab !== 'images' && outcome}
 
       <div className="card space-y-4">
         {tab === 'inspect' && (
           <>
             <div>
-              <label className="label" htmlFor="pdf-inspect-max-size-kb">Maximum file size from your notification (KB, optional)</label>
-              <input id="pdf-inspect-max-size-kb" type="number" min={1} value={maxKb} onChange={(e) => onMaxKbChange(e.target.value)} className="input w-48" placeholder="e.g. 300" />
+              <label className="label" htmlFor="pdf-inspect-max-size-kb">Maximum file size (KB, optional)</label>
+              <input id="pdf-inspect-max-size-kb" type="text" inputMode="decimal" value={maxKb}
+                aria-invalid={maxBytes === 'invalid'}
+                aria-describedby={maxBytes === 'invalid' ? 'pdf-limit-error' : undefined}
+                onChange={(e) => onMaxKbChange(e.target.value)} className="input w-48" placeholder="e.g. 300" />
+              {maxBytes === 'invalid' && (
+                <p id="pdf-limit-error" role="alert" className="mt-1 text-sm text-danger">
+                  Enter a maximum greater than 0 KB or leave it blank for no size limit.
+                </p>
+              )}
             </div>
+            <p className="text-sm">Check file size, page count and whether the PDF opens. 1 KB = 1,000 bytes.</p>
             <SinglePdfPicker id="pdf-inspect-file" file={single} onPick={(file) => void onInspect(file)} />
             {info && (
               <p className="text-sm text-slate-700">
@@ -395,47 +492,61 @@ export default function PdfTools() {
 
         {tab === 'images' && (
           <>
+            <ImagePages pages={images} checking={validatingAdd}
+              onChange={next => { clearOutcome(); setImages(next); }}
+              onReplace={(id, file) => void onAddFiles([file], 'image', ([replacement]) => {
+                setImages(prev => prev.map(page => page.id === id
+                  ? { ...page, file: replacement, turns: 0 } : page));
+              })}
+            />
             <FileListPicker
               id="pdf-images-files"
               label="Images (in page order)"
-              accept="image/jpeg,image/png"
-              files={images}
+              accept={imageAccept}
               addLabel="Add image"
-              helper={`${images.length} image(s) added. Pages are made in the order shown.`}
-              onAdd={(picked) => void onAddFiles(picked, 'image', (files) => setImages((prev) => [...prev, ...files]))}
-              onRemove={(index) => { clearOutcome(); setImages((prev) => prev.filter((_, i) => i !== index)); }}
+              checking={validatingAdd}
+              helper={`${images.length ? images.length + (images.length === 1 ? ' image added.' : ' images added.') : 'No images added yet.'} Pages are made in the order shown. Use JPEG, PNG (up to 32 megapixels) or, on supported browsers, HEIC/HEIF.`}
+              onAdd={(picked) => void onAddFiles(picked, 'image', (files) => {
+                const added = files.map(file => ({ file, id: nextPageId.current++, turns: 0 as const }));
+                setImages(prev => [...prev, ...added]);
+              })}
             />
-            <button type="button" className="btn-primary" disabled={busy || validatingAdd || images.length === 0}
+            <button type="button" ref={startButton} className="btn-primary" disabled={busy || validatingAdd || images.length === 0}
               onClick={() => void run(async (isCurrent) => {
-                const blob = await imagesToPdf(images);
-                const pages = (await inspectPdf(blob)).pageCount;
+                const { blob, pages } = await generate({
+                  kind: 'images',
+                  files: images.map(({ file }) => previewSources.get(file)?.source ?? file),
+                  turns: images.map(page => page.turns),
+                });
                 if (!isCurrent()) return;
                 setResult({ blob, filename: 'images-combined.pdf' });
                 setNote(`Created a ${pages}-page PDF (${formatBytes(blob.size)}). Use the Download button to save it.`);
               })}>
               {busy ? 'Working…' : 'Create PDF'}
             </button>
+            {outcome}
           </>
         )}
 
         {tab === 'merge' && (
           <>
+            <p className="text-sm">Combine PDFs in the order you add them.</p>
             <FileListPicker
               id="pdf-merge-files"
               label="PDF files (in merge order)"
               accept="application/pdf"
               files={pdfs}
               addLabel="Add PDF"
+              checking={validatingAdd}
               helper={pdfs.length === 1
-                ? '1 PDF added. Add one more PDF to merge.'
-                : `${pdfs.length} PDF(s) added.`}
+                ? 'Add one more PDF to merge.'
+                : !pdfs.length ? 'No PDFs added yet.' : `${pdfs.length} PDFs added.`}
               onAdd={(picked) => void onAddFiles(picked, 'pdf', (files) => setPdfs((prev) => [...prev, ...files]))}
               onRemove={(index) => { clearOutcome(); setPdfs((prev) => prev.filter((_, i) => i !== index)); }}
             />
-            <button type="button" className="btn-primary" disabled={busy || validatingAdd || pdfs.length < 2}
+            <button type="button" ref={startButton} className="btn-primary" disabled={busy || validatingAdd || pdfs.length < 2}
               onClick={() => void run(async (isCurrent) => {
-                const blob = await mergePdfs(pdfs);
-                const pages = (await inspectPdf(blob)).pageCount;
+                const { blob, pages } = await generate({ kind: 'merge', files: pdfs });
                 if (!isCurrent()) return;
                 setResult({ blob, filename: 'merged.pdf' });
                 setNote(`Merged into one ${pages}-page PDF (${formatBytes(blob.size)}). Use the Download button to save it.`);
@@ -449,19 +560,16 @@ export default function PdfTools() {
           <>
             <SinglePdfPicker id="pdf-split-file" file={single} onPick={pickSingle} />
             <div>
-              <label className="label" htmlFor="pdf-split-pages">Pages to extract (e.g. 1-3 or 1,4,6)</label>
+              <label className="label" htmlFor="pdf-split-pages">Pages to extract (example: 1-3 or 1,4,6)</label>
               <input id="pdf-split-pages" value={range} onChange={(e) => { clearOutcome(); setRange(e.target.value); }} className="input w-48" />
             </div>
-            <button type="button" className="btn-primary" disabled={busy || !single}
+            <button type="button" ref={startButton} className="btn-primary" disabled={busy || !single}
               onClick={() => void run(async (isCurrent) => {
                 if (!single) return;
-                const infoSingle = await inspectPdf(single);
-                const indices = parsePageRange(range, infoSingle.pageCount);
-                const blob = await extractPages(single, indices);
-                await inspectPdf(blob);
+                const { blob, pages } = await generate({ kind: 'split', file: single, range });
                 if (!isCurrent()) return;
                 setResult({ blob, filename: 'extracted-pages.pdf' });
-                setNote(`Extracted ${indices.length} page(s) into a new PDF (${formatBytes(blob.size)}). Use the Download button to save it.`);
+                setNote(`Extracted ${pages} page(s) into a new PDF (${formatBytes(blob.size)}). Use the Download button to save it.`);
               })}>
               {busy ? 'Working…' : 'Extract pages'}
             </button>
@@ -479,11 +587,10 @@ export default function PdfTools() {
                 <option value={270}>270° clockwise</option>
               </select>
             </div>
-            <button type="button" className="btn-primary" disabled={busy || !single}
+            <button type="button" ref={startButton} className="btn-primary" disabled={busy || !single}
               onClick={() => void run(async (isCurrent) => {
                 if (!single) return;
-                const blob = await rotatePages(single, angle);
-                const pages = (await inspectPdf(blob)).pageCount;
+                const { blob, pages } = await generate({ kind: 'rotate', file: single, angle });
                 if (!isCurrent()) return;
                 setResult({ blob, filename: 'rotated.pdf' });
                 setNote(`Rotated all ${pages} page(s) by ${angle}° (${formatBytes(blob.size)}). Use the Download button to save it.`);
@@ -496,25 +603,27 @@ export default function PdfTools() {
         {tab === 'compress' && (
           <>
             <div className="rounded-lg border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-text">
-              Please note: a browser tool cannot always make a PDF much smaller. This tool re-saves
-              your file in a more compact way, which shrinks some PDFs. If your scanned PDF is
-              still too large, scan it again at 200 DPI in greyscale, or split it into parts.
-              Never make a certificate hard to read just to reach a size.
+              Compression is best effort. Re-saving a PDF can reduce its size, but it may still
+              exceed your limit. Use Check a PDF to recheck the downloaded file. If needed,
+              try a smaller, legible scan.
             </div>
             <SinglePdfPicker id="pdf-compress-file" file={single} onPick={pickSingle} />
-            <button type="button" className="btn-primary" disabled={busy || !single}
+            <button type="button" ref={startButton} className="btn-primary" disabled={busy || !single}
               onClick={() => void run(async (isCurrent) => {
                 if (!single) return;
-                const { blob, note: compressNote } = await bestEffortCompress(single);
+                const { blob, note: compressNote } = await generate({ kind: 'compress', file: single });
                 if (!isCurrent()) return;
                 if (blob.size < single.size) {
-                  await inspectPdf(blob);
-                  if (!isCurrent()) return;
                   setResult({ blob, filename: 'compressed.pdf' });
                 }
-                setNote(`${compressNote} Original: ${formatBytes(single.size)} · Result: ${formatBytes(blob.size)}.`);
+                const stillOver = typeof maxBytes === 'number' && inspectedKey === fileKey(single)
+                  && Math.min(blob.size, single.size) > maxBytes;
+                const advice = stillOver
+                  ? `Still above your ${maxKb} KB limit. Try a smaller, legible original and recheck it.`
+                  : 'Recheck the file against your limit in Check a PDF.';
+                setNote(`${compressNote} Original: ${formatBytes(single.size)} · Result: ${formatBytes(blob.size)}. ${advice}`);
               })}>
-              {busy ? 'Working…' : 'Compress (best effort)'}
+              {busy ? 'Working…' : 'Compress PDF'}
             </button>
           </>
         )}

@@ -1,21 +1,5 @@
 import { Link } from 'react-router-dom';
-import {
-  CustomSpecIcon,
-  DeclarationIcon,
-  PdfIcon,
-  PhotoIcon,
-  SignatureIcon,
-  ThumbIcon,
-} from '../components/ToolIcons';
-
-const TOOLS = [
-  { to: '/tools/photo', title: 'Photo Resizer', text: 'Make a photo to the exact size you need.', icon: PhotoIcon },
-  { to: '/tools/signature', title: 'Signature Resizer', text: 'Clean background, exact size.', icon: SignatureIcon },
-  { to: '/tools/thumb', title: 'Thumb Impression Resizer', text: 'Crop and size a thumb impression.', icon: ThumbIcon },
-  { to: '/tools/declaration', title: 'Declaration Resizer', text: 'Trim and size a handwritten declaration.', icon: DeclarationIcon },
-  { to: '/tools/pdf', title: 'PDF Tools', text: 'Merge, split, rotate, compress and check PDFs.', icon: PdfIcon },
-  { to: '/tools/custom', title: 'Set Image Size Yourself', text: 'Enter the required width, height and file size from your exam notice.', icon: CustomSpecIcon },
-];
+import { TOOLS } from './toolCards';
 
 export default function IndependentTools() {
   return (
@@ -23,7 +7,7 @@ export default function IndependentTools() {
       <div>
         <h1 className="type-h1">Independent tools</h1>
         <p className="mt-1 max-w-2xl text-sm text-slate-600">
-          Use any tool on its own. Everything runs in your browser.
+          Choose a tool. Your files stay on this device.
         </p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

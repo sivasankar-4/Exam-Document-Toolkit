@@ -8,8 +8,8 @@ describe('homepage hero (owner fixes 2026-12-07)', () => {
   it('describes preparation for supported exams and renders exactly one Find your exam button', () => {
     const home = renderToStaticMarkup(<StaticRouter location="/"><Home /></StaticRouter>);
     expect(home).toContain('Prepare Documents for Supported Exams');
-    expect(home).toContain('Find requirements for supported exams, prepare your photo, signature and other documents,');
-    expect(home).toContain('and check them before you apply.');
+    expect(home).toContain('Find your exam, check its requirements and prepare your documents.');
+    expect(home).toContain('No applicant account needed.');
     expect(home).not.toContain('Every Exam Document');
     expect(home).not.toContain('Ready in Minutes');
     expect(home).not.toContain('Without the Hassle');
@@ -19,9 +19,9 @@ describe('homepage hero (owner fixes 2026-12-07)', () => {
 
   it('uses everyday wording without hiding important check limits', () => {
     const home = renderToStaticMarkup(<StaticRouter location="/"><Home /></StaticRouter>);
-    expect(home).toContain('check them before you apply');
-    expect(home).toContain('Set your photo’s width, height and file size');
-    expect(home).toContain('A pass means your file meets the checks we can make');
+    expect(home).toContain('check its requirements');
+    expect(home).toContain('Resize your photo to the required dimensions and file size');
+    expect(home).toContain('A pass covers only the checks shown');
     expect(home).toContain('It does not guarantee acceptance.');
     expect(home).not.toContain('technical rules');
     expect(home).not.toContain('Validate a file');
@@ -36,8 +36,8 @@ describe('homepage PDF inspection card', () => {
     expect(home).toContain('PDF Tools');
     expect(home).not.toContain('>Check a PDF<');
     expect(home.match(/href="\/tools\/pdf"/g)).toHaveLength(1);
-    expect(home).toContain('Check a PDF’s size and page count, see if it opens');
-    expect(home).toContain('This does not check exam eligibility or acceptance by an exam authority.');
+    expect(home).toContain('Check, combine, extract, rotate or compress PDFs.');
+    expect(home).toContain('It does not guarantee acceptance.');
     expect(home).not.toContain('Check a Document');
     expect(home).not.toContain('Check your file against the official exam requirements');
   });
@@ -146,12 +146,13 @@ describe('UPSC category page — CDS and NDA wired, the rest pending (2026-12-07
   it('names the unpublished and unverified UPSC exams honestly — no page, no specs', () => {
     expect(html).toContain('Civil Services Examination 2027');
     expect(html).toContain('Indian Forest Service 2027');
+    expect(html.match(/13 January 2027/g)).toHaveLength(2);
     expect(html).toContain('IES / ISS 2027');
     expect(html).toContain('Combined Medical Services 2027');
     expect(html).toContain('CDS (II) 2027');
-    expect(html).toContain('The official notification has not been published yet');
+    expect(html).toContain('Notice not yet published.');
     expect(html).toContain('CISF AC (Exe) LDCE 2027');
-    expect(html).toContain('could not be verified from the official UPSC website yet');
+    expect(html).toContain('Notice not yet verified.');
     expect(html).not.toContain('href="/exams/upsc-cse"');
     expect(html).not.toContain('href="/exams/cisf-ldce"');
     const cseCard = html.slice(html.indexOf('Civil Services Examination 2027'));
@@ -173,7 +174,7 @@ describe('Railways category page — ALP wired, the rest pending verification (2
     expect(html).toContain('RRB Group D (Level 1)');
     expect(html).toContain('RRB Junior Engineer');
     expect(html).toContain('RRB CEN 09/2026 (Isolated Categories)');
-    expect(html).toContain('could not be verified from an official RRB website yet');
+    expect(html).toContain('Notice not yet verified.');
     expect(html).not.toContain('href="/exams/rrb-ntpc"');
     expect(html).not.toContain('href="/exams/rrb-group-d"');
     const ntpcCard = html.slice(html.indexOf('RRB NTPC'));
@@ -195,7 +196,7 @@ describe('Banking category page — six wired exams, RBI pending (2026-12-07)', 
   it('names the RBI exams as not yet verified — no page, no specs', () => {
     expect(html).toContain('RBI Assistant');
     expect(html).toContain('RBI Grade B');
-    expect(html).toContain('could not be verified from the official RBI website yet');
+    expect(html).toContain('Notice not yet verified.');
     expect(html).not.toContain('href="/exams/rbi-assistant"');
     expect(html).not.toContain('href="/exams/rbi-grade-b"');
     const rbiCard = html.slice(html.indexOf('RBI Assistant'));
@@ -227,7 +228,7 @@ describe('SSC category page — all nine SSC exams (2026-12-07)', () => {
   it('names MTS & Havaldar and GD Constable as not yet published — no page, no specs', () => {
     expect(html).toContain('SSC MTS &amp; Havaldar 2026');
     expect(html).toContain('SSC GD Constable 2027');
-    expect(html).toContain('The official notification has not been published yet');
+    expect(html).toContain('Notice not yet verified.');
     // The pending cards must not route anywhere or carry invented specs.
     expect(html).not.toContain('href="/exams/ssc-mts"');
     expect(html).not.toContain('href="/exams/ssc-gd-constable"');

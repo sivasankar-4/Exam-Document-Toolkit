@@ -1,25 +1,7 @@
 import { Link } from 'react-router-dom';
 import { EXAM_CATEGORIES, categoryHasChecklists, examCategoryHref } from './ExamDirectory';
-import {
-  CustomSpecIcon,
-  DeclarationIcon,
-  PdfIcon,
-  PhotoIcon,
-  SignatureIcon,
-  StepDownloadIcon,
-  StepFindIcon,
-  StepPrepareIcon,
-  ThumbIcon,
-} from '../components/ToolIcons';
-
-const TOOLS = [
-  { to: '/tools/photo', title: 'Photo Resizer', text: 'Set your photo’s width, height and file size to match your exam requirements.', icon: PhotoIcon },
-  { to: '/tools/signature', title: 'Signature Resizer', text: 'Set a white background and resize your signature while keeping thin lines clear.', icon: SignatureIcon },
-  { to: '/tools/thumb', title: 'Thumb Impression Resizer', text: 'Prepare your left or right thumb impression to match your exam requirements.', icon: ThumbIcon },
-  { to: '/tools/declaration', title: 'Declaration Resizer', text: 'Prepare a photo of your handwritten declaration to match your exam requirements.', icon: DeclarationIcon },
-  { to: '/tools/pdf', title: 'PDF Tools', text: 'Turn images into PDFs. Combine, split or rotate PDFs. Check a PDF’s size and page count, see if it opens, or reduce its file size. This does not check exam eligibility or acceptance by an exam authority.', icon: PdfIcon },
-  { to: '/tools/custom', title: 'Set Image Size Yourself', text: 'Enter the required width, height and file size from your exam notice.', icon: CustomSpecIcon },
-];
+import { StepDownloadIcon, StepFindIcon, StepPrepareIcon } from '../components/ToolIcons';
+import { TOOLS } from './toolCards';
 
 const FAQS = [
   {
@@ -32,7 +14,7 @@ const FAQS = [
   },
   {
     q: 'Does a pass mean the exam authority will accept my file?',
-    a: 'A pass means your file meets the checks we can make: file type, file size, and image width and height. It does not guarantee acceptance. Check the latest official notice before you apply.',
+    a: 'A pass covers only the checks shown. It does not guarantee acceptance. Check the current official notice.',
   },
 ];
 
@@ -44,8 +26,7 @@ export default function Home() {
           Prepare Documents for Supported Exams
         </h1>
         <p className="type-body-lg mx-auto mt-4 max-w-2xl text-secondary">
-          Find requirements for supported exams, prepare your photo, signature and other documents,
-          and check them before you apply.
+          Find your exam, check its requirements and prepare your documents.
         </p>
         <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
           <Link to="/exams" className="btn-primary">Find your exam</Link>
@@ -122,7 +103,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="faq" aria-labelledby="home-faq">
+      <section id="faq" aria-labelledby="home-faq" tabIndex={-1} className="scroll-mt-20">
         <h2 id="home-faq" className="type-h3">Frequently asked questions</h2>
         <div className="mt-3 space-y-3">
           {FAQS.map((faq) => (

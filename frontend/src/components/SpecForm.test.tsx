@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import SpecForm from './SpecForm';
 
 describe('SpecForm numeric fields', () => {
-  it('all four numeric fields use inputMode="numeric"', async () => {
+  it('uses numeric keyboards for pixels and decimal keyboards for KB', async () => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     const container = document.createElement('div');
     document.body.append(container);
@@ -19,9 +19,8 @@ describe('SpecForm numeric fields', () => {
         />,
       );
     });
-    const numeric = [...container.querySelectorAll('input[type="number"]')];
-    expect(numeric).toHaveLength(4);
-    for (const input of numeric) expect(input.getAttribute('inputmode')).toBe('numeric');
+    expect([...container.querySelectorAll('input')].map((input) => input.inputMode))
+      .toEqual(['numeric', 'numeric', 'decimal', 'decimal']);
     await act(async () => root.unmount());
     container.remove();
     vi.unstubAllGlobals();

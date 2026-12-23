@@ -4,7 +4,7 @@ import { ToolkitProvider } from './state/ToolkitContext';
 import Home from './pages/Home';
 import { ApplicantSessionProvider, applicantJourneyEnabled } from './pages/ApplicantSession';
 import ExamDirectory, { EXAM_CATEGORIES } from './pages/ExamDirectory';
-import { browserScrollEnvironment, createScrollManager } from './scrollManager';
+import { browserScrollEnvironment, createScrollManager, hashTargetId } from './scrollManager';
 import { About, Contact, HowItWorks, Privacy, Terms } from './pages/StaticPages';
 import ThankYouPage from './pages/ThankYouPage';
 import NeetPage from './pages/NeetPage';
@@ -291,7 +291,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/tools/thumb': 'Thumb Impression Resizer — Exam Document Toolkit',
   '/tools/declaration': 'Declaration Resizer — Exam Document Toolkit',
   '/tools/pdf': 'PDF Tools — Exam Document Toolkit',
-  '/tools/custom': 'Set Image Size Yourself — Exam Document Toolkit',
+  '/tools/custom': 'Custom Image Resizer — Exam Document Toolkit',
   '/thank-you': 'Thank You — Exam Document Toolkit',
   '/drafts': 'My Drafts — Exam Document Toolkit',
   '/exams/neet': 'NEET — Exam Document Toolkit',
@@ -348,8 +348,16 @@ export default function App() {
     document.title = titleForPath(location.pathname);
   }, [location.pathname]);
   useEffect(() => {
-    if (previousPathname.current === location.pathname) return;
+    const pathChanged = previousPathname.current !== location.pathname;
     previousPathname.current = location.pathname;
+    // Preserve the scroll manager's destination. Focusing the page heading
+    // after a fragment jump would scroll the visitor back to the hero.
+    const target = location.hash && document.getElementById(hashTargetId(location.hash));
+    if (target) {
+      target.focus({ preventScroll: true });
+      return;
+    }
+    if (!pathChanged) return;
 
     let observer: MutationObserver | undefined;
     let focusTimer: number | undefined;
@@ -383,7 +391,7 @@ export default function App() {
       observer?.disconnect();
       if (focusTimer !== undefined) window.clearTimeout(focusTimer);
     };
-  }, [location.pathname]);
+  }, [location.pathname, location.hash]);
   // The admin platform is a separate experience (UI spec §3): it renders
   // without the applicant header/footer and brings its own sidebar layout.
   const isAdmin = location.pathname.startsWith('/admin');

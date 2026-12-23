@@ -1,9 +1,11 @@
 import { PDFArray, PDFDocument, decodePDFRawStream } from 'pdf-lib';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import * as imageProcessing from './image';
 import { bestEffortCompress } from './pdf';
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 async function createPdfBytes(): Promise<Uint8Array> {
@@ -27,6 +29,21 @@ describe('bestEffortCompress wording', () => {
       `Reduced the PDF by ${savedPct}%. Scanned pages cannot be made smaller with this tool; that would require turning them into images and rebuilding the PDF.`,
     );
     expect(result.note).not.toMatch(/rasterising engine|object streams/i);
+  });
+
+  it.each([
+    [1, 'Reduced the PDF by less than 1% (1 byte)'],
+    [0, 'This PDF did not get smaller'],
+    [-1, 'This PDF did not get smaller'],
+  ] as const)('compares exact bytes before rounding a saving of %i byte(s)', async (saving, message) => {
+    const bytes = await createPdfBytes();
+    const original = new Blob([bytes.buffer as ArrayBuffer], { type: 'application/pdf' });
+    expect(original.size).toBeGreaterThan(200);
+    vi.spyOn(PDFDocument.prototype, 'save').mockResolvedValue(new Uint8Array(original.size - saving));
+    const { blob, note } = await bestEffortCompress(original);
+    expect(original.size - blob.size).toBe(saving);
+    expect(note).toContain(message);
+    expect(note).not.toContain('by 0%');
   });
 
   it('explains when saving again does not reduce the PDF size', async () => {
@@ -92,6 +109,21 @@ describe('valid PDF operations (Task 3)', () => {
     expect(doc.getPageCount()).toBe(2);
     expect(doc.getPage(0).getRotation().angle).toBe(90);
   });
+  it('rejects oversized PNG dimensions before asking pdf-lib to allocate pixel buffers', async () => {
+    const bytes = new Uint8Array(24);
+    bytes.set([0x89, 0x50, 0x4e, 0x47]);
+    const header = new DataView(bytes.buffer);
+    header.setUint32(16, 8000);
+    header.setUint32(20, 5000);
+    const decode = vi.spyOn(PDFDocument.prototype, 'embedPng');
+    try {
+      expect(await isReadableImage(new Blob([bytes]))).toBe(false);
+      expect(decode).not.toHaveBeenCalled();
+    } finally {
+      decode.mockRestore();
+    }
+  });
+
   it('imagesToPdf rejects corrupt image friendly', async () => {
     await expect(imagesToPdf([new Blob(['not an image'])])).rejects.toThrow(/could not be opened/);
   });
@@ -122,9 +154,9 @@ function exifJpeg(width: number, height: number, orientation: number): Uint8Arra
  * stream's cm operators. Corners are [bottom-left, bottom-right, top-left,
  * top-right] of the stored image.
  */
-async function drawnImageCorners(pdf: Blob): Promise<Array<[number, number]>> {
+async function drawnImageCorners(pdf: Blob, pageIndex = 0): Promise<Array<[number, number]>> {
   const doc = await PDFDocument.load(new Uint8Array(await pdf.arrayBuffer()));
-  const contents = doc.getPage(0).node.Contents() as PDFArray;
+  const contents = doc.getPage(pageIndex).node.Contents() as PDFArray;
   let text = '';
   for (let i = 0; i < contents.size(); i++) {
     const stream = doc.context.lookup(contents.get(i)) as Parameters<typeof decodePDFRawStream>[0];
@@ -170,6 +202,15 @@ describe('EXIF orientation in Images to PDF (FUNC-010)', () => {
     else expect(topEdgeX).toBeCloseTo(Math.min(...xs), 3);
   });
 
+  it.each([[1, 1, 6], [6, 1, 3], [8, 1, 1], [2, 1, 7], [5, 2, 7], [7, 3, 2]] as const)(
+    'composes EXIF %i and %i clockwise turns in the actual PDF matrix', async (original, turns, expected) => {
+      const image = (orientation: number) => new Blob([exifJpeg(500, 400, orientation).buffer as ArrayBuffer]);
+      const actual = await drawnImageCorners(await imagesToPdf([image(original)], 36, [turns]));
+      const reference = await drawnImageCorners(await imagesToPdf([image(expected)]));
+      expect(actual).toEqual(reference);
+    },
+  );
+
   it('Orientation 1 keeps the stored landscape shape', async () => {
     const pdf = await imagesToPdf([
       new Blob([exifJpeg(500, 400, 1).buffer as ArrayBuffer], { type: 'image/jpeg' }),
@@ -178,6 +219,80 @@ describe('EXIF orientation in Images to PDF (FUNC-010)', () => {
     const xs = corners.map(([x]) => x);
     const ys = corners.map(([, y]) => y);
     expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(Math.max(...ys) - Math.min(...ys));
+  });
+});
+
+describe('HEIC and HEIF in Images to PDF', () => {
+  // A generated 64 x 32 HEVC still with a 90-degree irot transform. libheif
+  // renders this as 32 x 64. Node has no native HEIC decoder, so only the
+  // browser image and canvas calls are simulated; pdf-lib runs normally.
+  const heic = Uint8Array.from(atob(
+    'AAAAGGZ0eXBoZWljAAAAAG1pZjFoZWljAAABRG1ldGEAAAAAAAAAIWhkbHIAAAAAAAAAAHBpY3QAAAAAAAAAAAAAAAAAAAAADnBpdG0AAAAAAAEAAAAeaWxvYwAAAABEAAABAAEAAAABAAABZAAAAA8AAAAjaWluZgAAAAAAAQAAABVpbmZlAgAAAAABAABodmMxAAAAAMhpcHJwAAAAqWlwY28AAAAUaXNwZQAAAAAAAABAAAAAIAAAAHRodmNDAQFgAAAAkAAAAAAAHvAA/P34+AAADwOgAAEAGEABDAH//wFgAAADAJAAAAMAAAMAHpWUCaEAAQAoQgEBAWAAAAMAkAAAAwAAAwAeoCCCFllZUpMLmgIAAAMAAgAAAwAyEKIAAQAGRAHAcYESAAAAEHBpeGkAAAAAAwgICAAAAAlpcm90AQAAABdpcG1hAAAAAAAAAAEAAQQBggOEAAAAF21kYXQAAAALKAGsXuOJ//Iy9fw=',
+  ), (c) => c.charCodeAt(0));
+
+  function mockBrowserPhoto(width: number, height: number) {
+    const photo = { naturalWidth: width, naturalHeight: height, removeAttribute: vi.fn() };
+    const load = vi.spyOn(imageProcessing, 'loadImage').mockResolvedValue(photo as unknown as HTMLImageElement);
+    const drawImage = vi.fn();
+    const canvas = {
+      width: 0, height: 0,
+      getContext: () => ({ fillRect: vi.fn(), drawImage }),
+      toBlob(callback: BlobCallback) {
+        callback(new Blob([exifJpeg(this.width, this.height, 1).buffer as ArrayBuffer], { type: 'image/jpeg' }));
+      },
+    };
+    vi.stubGlobal('document', { createElement: () => canvas });
+    return { photo, load, canvas, drawImage };
+  }
+
+  it('uses the displayed orientation once and preserves JPEG, HEIC and PNG page order', async () => {
+    const { load, drawImage, photo, canvas } = mockBrowserPhoto(32, 64);
+    const original = new File([heic], 'photo.HEIC'); // picker supplied no MIME
+    const jpeg = new File([exifJpeg(500, 400, 1).buffer as ArrayBuffer], 'already-converted.heic', { type: 'image/heic' });
+    const png = new Blob([Uint8Array.from(atob(
+      'iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAAFUlEQVR42mNMYUhhwA2YGPCCkSoNAP3yANw3BibQAAAAAElFTkSuQmCC',
+    ), (c) => c.charCodeAt(0))]);
+    expect(await isReadableImage(original)).toBe(true);
+    const pdf = await imagesToPdf([jpeg, original, png]);
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(load.mock.calls[0][0].type).toBe('image/heic');
+    expect(drawImage).toHaveBeenCalledWith(photo, 0, 0, 32, 64);
+    expect(canvas.width).toBe(0);
+    expect(photo.removeAttribute).toHaveBeenCalledWith('src');
+    expect((await inspectPdf(pdf)).pageCount).toBe(3);
+    for (const [index, ratio] of [1.25, 0.5, 1].entries()) {
+      const [bl, br, tl] = await drawnImageCorners(pdf, index);
+      expect((br[0] - bl[0]) / (tl[1] - bl[1])).toBeCloseTo(ratio);
+    }
+  });
+
+  it('accepts a 15.5 MB HEIF and bounds the canvas for a large decoded photo', async () => {
+    const { drawImage, photo, load } = mockBrowserPhoto(6048, 8064);
+    const heif = heic.slice();
+    heif.set(new TextEncoder().encode('mif1'), 8);
+    // An ISO BMFF free box increases input bytes without a giant fixture.
+    const free = new Uint8Array(15_500_000);
+    new DataView(free.buffer).setUint32(0, free.length);
+    free.set(new TextEncoder().encode('free'), 4);
+    const original = new File([heif, free], 'phone.heif', { type: 'application/octet-stream' });
+    expect(await isReadableImage(original)).toBe(true);
+    expect(load.mock.calls[0][0].type).toBe('image/heif');
+    expect(drawImage).toHaveBeenCalledWith(photo, 0, 0, 2400, 3200);
+    expect((await inspectPdf(await imagesToPdf([original]))).pageCount).toBe(1);
+  });
+
+  it('rejects unavailable HEIC decoding and names the file with a local alternative', async () => {
+    const file = new File([heic], 'photo.heic');
+    vi.spyOn(imageProcessing, 'loadImage').mockRejectedValue(new Error('unsupported'));
+    expect(await isReadableImage(file)).toBe(false);
+    await expect(imagesToPdf([file])).rejects.toThrow(/photo\.heic.*JPEG or PNG.*HEIC/);
+  });
+
+  it('handles files the picker can no longer read', async () => {
+    const file = new File([''], 'unavailable.jpg');
+    vi.spyOn(file, 'arrayBuffer').mockRejectedValue(new Error('read failed'));
+    expect(await isReadableImage(file)).toBe(false);
+    await expect(imagesToPdf([file])).rejects.toThrow(/unavailable\.jpg.*could not be opened/);
   });
 });
 

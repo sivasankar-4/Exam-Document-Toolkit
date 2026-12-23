@@ -26,6 +26,8 @@ export interface DocumentRule {
   preparationMethod: PreparationMethod;
   instructions: string;
   condition: Condition | null;
+  /** Static profile only. Selecting this conditional upload replaces the named document. */
+  replaces?: string;
   checks: DocumentCheck[];
 }
 export interface PublicSource {

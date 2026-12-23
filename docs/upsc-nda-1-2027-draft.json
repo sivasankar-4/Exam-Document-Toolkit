@@ -242,7 +242,7 @@
       "condition": null,
       "documentKey": "photo",
       "fulfillment": "TOOLKIT",
-      "instructions": "Upload your photograph while filling up the Common Application Form (CAF). The uploaded photograph must be clear. The notice does not state a file format, size or dimensions for the photograph; follow the Instructions to upload documents on the home page of the online application portal.",
+      "instructions": "Upload a clear photograph in the Common Application Form (CAF).\nThe notice does not state format, size or dimensions. Follow the upload instructions on the online application portal's home page.",
       "label": "Photograph",
       "requiredness": "REQUIRED"
     },
@@ -285,7 +285,7 @@
       "condition": null,
       "documentKey": "signature",
       "fulfillment": "TOOLKIT",
-      "instructions": "Sign three times, one below the other, on a plain white paper using black ink, and upload the sheet while filling up the Common Application Form (CAF). The uploaded signatures should be clear and legible. The notice does not state a file format, size or dimensions for the signature upload; follow the instruction for uploading the signature under 'Instructions and FAQs' on https://upsconline.nic.in.",
+      "instructions": "Sign three times, one below the other, in black ink on plain white paper. Upload the clear, legible sheet in the CAF.\nThe notice does not state format, size or dimensions. Follow the signature upload instructions under 'Instructions and FAQs' at https://upsconline.nic.in.",
       "label": "Signature sheet (three signatures)",
       "requiredness": "REQUIRED"
     },
@@ -306,7 +306,7 @@
       "condition": null,
       "documentKey": "live-photo",
       "fulfillment": "OFFICIAL_PORTAL",
-      "instructions": "Capture your live photograph while filling up the Common Application Form (CAF) on the official portal. This is separate from the uploaded photograph. The captured live photograph must be clear.",
+      "instructions": "Capture a clear live photograph on the official portal while filling the CAF.\nThis is separate from the uploaded photograph.",
       "label": "Capture your live photograph on the UPSC portal",
       "requiredness": "REQUIRED"
     },
@@ -327,7 +327,7 @@
       "condition": null,
       "documentKey": "photo-id-details",
       "fulfillment": "OFFICIAL_PORTAL",
-      "instructions": "Have the details of one Photo ID Card - Aadhaar Card, Voter Card (EPIC), PAN Card, Passport, Driving License, School Photo ID, or any other Photo ID Card issued by the State/Central Government - and provide those details while filling up the Universal Registration Number (URN) Profile. The notice asks for the details of the card only; it does not ask you to upload a copy of the ID card with the application. Carry the same Photo ID Card while appearing for the Examination/SSB.",
+      "instructions": "Enter details of one photo ID in the Universal Registration Number (URN) profile: Aadhaar, voter card (EPIC), PAN, passport, driving licence, school photo ID or another State/Central Government-issued photo ID.\nThe notice asks for details only, not an ID copy upload.\nCarry the same ID to the Examination/SSB.",
       "label": "Enter details of one photo ID card in the Universal Registration (URN) Profile",
       "requiredness": "REQUIRED"
     }

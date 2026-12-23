@@ -239,7 +239,7 @@
       "editionOrCorrigendum": "CRP RRBs XV, notification dated 01.09.2026 (Revised PDF)",
       "excerpt": "Reviewed source summary: The applicant has to write the declaration in English only clearly on a white paper with black ink. File type: jpg / jpeg. Dimensions: 800 x 400 pixels in 200 DPI (Preferred for required quality) i.e. 10 cm * 5 cm (Width * Height). File Size: 50 KB – 100 KB. The declaration must be in the candidate's own hand writing and in English only, and the text should NOT BE IN CAPITAL LETTERS; the prescribed declaration text follows in the notification, ending 'I will submit the supporting documents as and when required.'",
       "key": "handwritten-declaration-source",
-      "locator": "Annexure III, Hand-written declaration Image, printed p. 57",
+      "locator": "Annexure III, Hand-written declaration Image, printed pp. 57-58",
       "supports": [
         {
           "documentKey": "handwritten-declaration",
@@ -283,7 +283,7 @@
         }
       ],
       "title": "IBPS Detailed Notification CRP RRBs XV",
-      "url": "https://www.ibps.in/wp-content/uploads/CRP-RRBs-XV-notification_Revised.pdf#page=58"
+      "url": "https://www.ibps.in/wp-content/uploads/CRP-RRBs-XV-notification_Revised.pdf#page=59"
     },
     {
       "editionOrCorrigendum": "CRP RRBs XV, notification dated 01.09.2026 (Revised PDF)",
@@ -606,7 +606,7 @@
       "condition": null,
       "documentKey": "photo",
       "fulfillment": "TOOLKIT",
-      "instructions": "Use a recent passport style colour photograph (4.5cm × 3.5cm), taken against a light-coloured, preferably white, background. Look straight at the camera with a relaxed face. Caps, hats and dark glasses are not acceptable; religious headwear is allowed but must not cover your face.",
+      "instructions": "Use a recent 4.5 x 3.5 cm passport-style colour photograph against a light-coloured, preferably white background.\nLook straight at the camera with a relaxed face.\nNo caps, hats or dark glasses; religious headwear is allowed if it does not cover your face.",
       "label": "Scanned photograph",
       "requiredness": "REQUIRED"
     },
@@ -628,7 +628,7 @@
       "condition": null,
       "documentKey": "live-photo",
       "fulfillment": "OFFICIAL_PORTAL",
-      "instructions": "During registration, capture and upload your photograph through a webcam or mobile phone on the official IBPS application portal, using the Capture Photo option or the QR-code scan option. Ensure the photo is captured against a light coloured, preferably white background with adequate light, look straight at the webcam/camera, and do not wear coloured glasses, sunglasses or a cap. This is separate from the scanned photograph. IBPS prints no file format, size or pixel dimensions for the live photograph.",
+      "instructions": "During registration, capture and upload your live photograph on the official IBPS application portal using Capture Photo (webcam) or QR-code scan (mobile phone).\nUse adequate light and a light-coloured, preferably white background; look straight at the camera. Do not wear coloured glasses, sunglasses or a cap.\nThis is separate from the scanned photograph. IBPS prints no format, size or pixel dimensions for the live photograph.",
       "label": "Capture your live photograph on the IBPS application portal",
       "requiredness": "REQUIRED"
     },
@@ -708,7 +708,7 @@
       "condition": null,
       "documentKey": "signature",
       "fulfillment": "TOOLKIT",
-      "instructions": "Sign on white paper with a black ink pen. A signature in CAPITAL LETTERS will not be accepted. The signature must be yours and clearly visible.",
+      "instructions": "Sign on white paper with a black ink pen; use your own clearly visible signature.\nSignatures in capital letters are not accepted.",
       "label": "Scanned signature",
       "requiredness": "REQUIRED"
     },
@@ -787,7 +787,7 @@
       "condition": null,
       "documentKey": "thumb-impression",
       "fulfillment": "TOOLKIT",
-      "instructions": "Put your left thumb impression on white paper with black or blue ink. Printed size guidance: 240 x 240 pixels in 200 DPI (preferred), i.e. 3 cm x 3 cm (width x height). If you do not have a left thumb, use your right thumb; if both thumbs are missing, use a finger of the left hand starting from the forefinger, then a finger of the right hand, then the left toe. Where the left thumb impression is not uploaded, specify the name of the finger and the left/right hand or toe in the uploaded document.",
+      "instructions": "Put your left thumb impression on white paper in black or blue ink.\nPrinted size guidance: 240 x 240 pixels at 200 DPI (preferred), i.e. 3 x 3 cm (width x height).\nIf you have no left thumb, use your right thumb. If both are missing, use a left-hand finger starting with the forefinger, then a right-hand finger, then the left toe.\nIf not uploading the left thumb impression, specify the finger and left/right hand or toe in the uploaded document.",
       "label": "Left thumb impression",
       "requiredness": "REQUIRED"
     },
@@ -866,7 +866,7 @@
       "condition": null,
       "documentKey": "handwritten-declaration",
       "fulfillment": "TOOLKIT",
-      "instructions": "Write the declaration in English, in your own handwriting, clearly on white paper with black ink. The text must NOT be in capital letters; a declaration written by anybody else, or in any other language, makes the application invalid. Printed size guidance: 800 x 400 pixels in 200 DPI (preferred), i.e. 10 cm x 5 cm (width x height). The prescribed text is: I, (name of the candidate), hereby declare that all the information submitted by me in the application form is correct, true and valid. I will submit the supporting documents as and when required. Candidates who cannot write may get the text typed and put their left hand thumb impression (if not able to sign also) below the typed declaration.",
+      "instructions": "Write clearly in English, in your own handwriting, on white paper with black ink; do not use capital letters. A declaration by anybody else or in another language makes the application invalid.\nPrinted size guidance: 800 x 400 pixels at 200 DPI (preferred), i.e. 10 x 5 cm (width x height).\nThe prescribed text is: “I, __________ (Name of the candidate), hereby declare that all the information submitted by me in the application form is correct, true and valid. I will submit the supporting documents as and when required.” Candidates who cannot write may get the text typed and put their left hand thumb impression (if not able to sign also) below the typed declaration.",
       "label": "Hand-written declaration",
       "requiredness": "REQUIRED"
     },
@@ -911,7 +911,7 @@
       "condition": null,
       "documentKey": "class10-certificate",
       "fulfillment": "EXTERNAL_FILE",
-      "instructions": "Upload your SSC/ SSLC/ 10th standard or equivalent certificate as a PDF on A4 page size. The file size should not exceed 500 KB. IBPS prints no minimum file size for this document. Ensure the uploaded document is clear and readable.",
+      "instructions": "Upload your SSC/SSLC/10th standard or equivalent certificate as a clear, readable A4 PDF.\nMaximum: 500 KB; IBPS states no minimum size.",
       "label": "SSC/ SSLC/ 10th standard or equivalent certificate",
       "requiredness": "REQUIRED"
     },
@@ -962,7 +962,7 @@
       },
       "documentKey": "disability-certificate-udid",
       "fulfillment": "EXTERNAL_FILE",
-      "instructions": "Upload only if eligible/applicable: the Certificate / UDID card as mentioned in Clause J (ix) — a valid Disability certificate / UDID CARD in prescribed format issued by the District Medical Board in case of Persons with Benchmark Disability category. Annexure III gives this document the same upload specifications as the SSC/ SSLC/ 10th certificate: PDF format, A4 page size, file size not exceeding 500 KB.",
+      "instructions": "If eligible/applicable, upload the Clause J (ix) certificate/UDID card: a valid disability certificate or UDID card in the prescribed format issued by the District Medical Board for Persons with Benchmark Disability.\nAnnexure III specifies an A4 PDF up to 500 KB, as for the SSC/SSLC/10th certificate.",
       "label": "Certificate / UDID card as mentioned in Clause J (ix) — Persons with Benchmark Disability",
       "requiredness": "CONDITIONAL"
     },
@@ -1013,7 +1013,7 @@
       },
       "documentKey": "specified-disability-certificate",
       "fulfillment": "EXTERNAL_FILE",
-      "instructions": "Upload only if eligible/applicable: the Certificate as mentioned in Clause J (x) — certificate in case of persons with disability covered under the definition of Section 2 (s) of the RPwD Act, 2016 and having difficulty in writing, to the effect that the person concerned has limitation to write and that scribe is essential to write examination on his/her behalf, from competent medical authority of a Government healthcare institution as per proforma attached as Appendix I. Annexure III gives this certificate the same upload specifications as the SSC/ SSLC/ 10th certificate: PDF format, A4 page size, file size not exceeding 500 KB.",
+      "instructions": "If eligible/applicable, upload the Clause J (x) certificate for a person with a Section 2(s) disability under the RPwD Act, 2016 and difficulty writing.\nObtain it from a competent medical authority of a Government healthcare institution in the Appendix I proforma. It must certify the limitation to write and that a scribe is essential to write the examination on the person's behalf.\nAnnexure III specifies an A4 PDF up to 500 KB, as for the SSC/SSLC/10th certificate.",
       "label": "Certificate as mentioned in Clause J (x) — specified disability (difficulty in writing)",
       "requiredness": "CONDITIONAL"
     }

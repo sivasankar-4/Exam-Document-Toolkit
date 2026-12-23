@@ -34,6 +34,8 @@ const PLAIN_NAMES: Record<string, string> = {
   'Exact dimensions': 'Dimensions',
   'Aspect ratio': 'Image shape',
   'Background rule': 'Background',
+  'Image readability': 'Opening the image',
+  'PDF readability': 'Opening the PDF',
   'PDF page count': 'Pages',
   'Specification review flag': 'Check it yourself',
 };
@@ -42,7 +44,7 @@ const STATUS_RANK: Record<CheckStatus, number> = { PASS: 0, REVIEW: 1, FAIL: 2 }
 
 interface DisplayRow {
   name: string;
-  status: CheckStatus;
+  status: CheckStatus | null;
   action: string | null;
 }
 
@@ -54,10 +56,10 @@ function toDisplayRows(checks: ValidationCheck[]): DisplayRow[] {
     if (!existing) {
       rows.push({
         name,
-        status: check.status,
+        status: check.name === 'File size' && !check.mandatory ? null : check.status,
         action: check.status === 'PASS' ? null : check.action,
       });
-    } else if (STATUS_RANK[check.status] > STATUS_RANK[existing.status]) {
+    } else if (!existing.status || STATUS_RANK[check.status] > STATUS_RANK[existing.status]) {
       existing.status = check.status;
       existing.action = check.action;
     }
@@ -70,15 +72,18 @@ export default function ValidationResults({ report }: { report: ValidationReport
   return (
     <div className="mt-4 rounded-card border border-line bg-subtle p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="type-h4">Validation results</h3>
+        <h3 className="type-h4">File check results</h3>
         <StatusBadge status={report.overall} />
       </div>
+      {report.overall === 'PASS' && (
+        <p className="mt-1 text-sm text-secondary">PASS covers only the checks performed. Exam acceptance is not guaranteed.</p>
+      )}
       <ul className="mt-3 space-y-2">
         {rows.map((row) => (
           <li key={row.name} className="rounded bg-surface px-3 py-2 text-sm">
             <div className="flex items-center justify-between gap-3">
               <span className="font-medium text-ink">{row.name}</span>
-              <StatusBadge status={row.status} />
+              {row.status ? <StatusBadge status={row.status} /> : <span>No size limit entered</span>}
             </div>
             {row.action && <p className="mt-1 text-xs text-secondary">{row.action}</p>}
           </li>

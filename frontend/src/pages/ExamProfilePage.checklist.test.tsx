@@ -94,6 +94,44 @@ function jpegFile(name = 'photo.jpg', bytes = 30_000): File {
   return new File([data], name, { type: 'image/jpeg' });
 }
 
+// Transcribed from the upload annexures, independently of the app's draft JSON.
+// These are 1-based PDF viewer pages, not the printed page numbers.
+const csa = '“I, _______ (Name of the candidate), hereby declare that all the information submitted by me in the application form is correct, true and valid. I will present the supporting documents as and when required.”';
+const po = '“I, __________ (Name of the candidate), hereby declare that all the information submitted by me in the application form is correct, true and valid. I will present the supporting documents as and when required.”';
+const rrb = '“I, __________ (Name of the candidate), hereby declare that all the information submitted by me in the application form is correct, true and valid. I will submit the supporting documents as and when required.”';
+const juniorAssociate = '“I,_____________________________ (Name of the candidate), Date of Birth ___________hereby declare that all the information submitted by me in the application form is correct, true and valid. I will present the supporting documents as and when required. The signature, photograph and left thumb impression is of mine”.';
+const probationaryOfficer = '“I________(Name of the candidate), _______(Date of Birth) hereby declare that all the information submitted by me in the application form is correct, true and valid. I will present the supporting documents as and when required. The signature, photograph and left-hand thumb impression is of mine”.';
+
+describe('official banking declaration annexures', () => {
+  it.each([
+    ['ibps-clerk', csa, 'Notification_CRP_CSA_XVI-Final.pdf', 57],
+    ['ibps-po', po, 'Detailed-Notification_CRP-PO-XVI_Final_V1_30.06.2026.pdf', 41],
+    ['ibps-rrb-clerk', rrb, 'CRP-RRBs-XV-notification_Revised.pdf', 59],
+    ['ibps-rrb-po', rrb, 'CRP-RRBs-XV-notification_Revised.pdf', 59],
+    ['sbi-clerk', juniorAssociate, '935be45b-8796-77d0-0701-eecc6ba02abe', 10],
+    ['sbi-po', probationaryOfficer, '1f1a9532-8a2f-6e59-08a0-616d62a497b1', 15],
+  ] as const)('%s renders the prescribed text and links to its PDF page', async (slug, text, documentId, page) => {
+    const entry = profileEntryForSlug(slug)!;
+    await renderEntry(entry);
+    const details = container.querySelector('blockquote')!.closest('details')!;
+    expect(details.querySelector('blockquote')?.textContent).toBe(text);
+    const links = [...details.querySelectorAll('a')].map((a) => new URL(a.href));
+    const bank = slug.startsWith('sbi');
+    expect(links.some((url) => url.origin === (bank ? 'https://sbi.bank.in' : 'https://www.ibps.in')
+      && url.pathname.endsWith('/' + documentId) && url.hash === '#page=' + page)).toBe(true);
+    if (bank) {
+      expect(details.textContent).not.toContain('cannot write');
+      const thumb = entry.profile.rules.find((rule) => rule.documentKey === 'thumb-impression')!;
+      expect(cardFor(thumb.label).querySelector('details')?.textContent).toMatch(/right[- ](?:hand )?thumb/i);
+      if (slug === 'sbi-clerk') {
+        for (const source of entry.profile.sources) expect(new URL(source.url).hash).toBe('#page=10');
+      }
+    } else {
+      expect(details.textContent).toMatch(/cannot write.*typed.*left hand thumb impression.*if not able to sign also.*below the typed declaration/i);
+    }
+  });
+});
+
 describe('all 19 profiles render their defined requirements', () => {
   it('registry holds exactly 19 profiles', () => {
     expect(EXAM_PROFILE_ENTRIES).toHaveLength(19);
@@ -109,11 +147,29 @@ describe('all 19 profiles render their defined requirements', () => {
         }
         if (rule.requiredness === 'REQUIRED' && rule.fulfillment !== 'OFFICIAL_PORTAL') {
           expect(card.querySelector('input[type="file"]')).toBeTruthy();
-          if (rule.instructions) expect(card.textContent).toContain(rule.instructions.slice(0, 60));
+          if (entry.authorityName === 'UPSC') {
+            expect(card.textContent).toContain('The notice does not specify format, file size or dimensions.');
+            expect(card.textContent).toContain('UPSC portal');
+            expect(card.textContent).not.toContain('Size limits filled in');
+          } else if (rule.instructions) {
+            expect(card.textContent).toContain(rule.instructions.split('\n')[0].slice(0, 60));
+          }
+          expect(card.textContent).not.toContain('I confirm: Confirm');
+          expect(card.textContent).not.toContain('Size limits filled in.');
+          expect(card.textContent).not.toContain('Opens in a new tab.');
+          if (rule.documentKey === 'handwritten-declaration') {
+            const declaration = card.querySelector('blockquote')?.textContent;
+            expect(declaration).toContain('hereby declare');
+            expect(rule.instructions).toContain(declaration);
+          }
+          if (entry.slug === 'ssc-cgl' && rule.documentKey === 'signature') {
+            expect(card.querySelector('label:has(input[type="checkbox"])')?.textContent).toContain('I confirm this is my legible signature.');
+            expect(card.textContent).toContain('4 × 2 cm and 6 × 2 cm');
+          }
         }
         if (rule.requiredness === 'CONDITIONAL') {
           expect(card.querySelector('input[type="file"]')).toBeNull();
-          expect(card.textContent).toContain('Answer the question first.');
+          expect(card.textContent).not.toContain('Answer the question first.');
         }
       }
       const questions = new Set(
@@ -135,7 +191,7 @@ describe('conditional questions: unanswered, applies, N/A, not sure, change, cle
       const selects = [...container.querySelectorAll('select')] as HTMLSelectElement[];
       for (const select of selects) {
         await setSelect(select, 'not-sure');
-        expect(container.textContent).toContain('Answer the question first.');
+        expect(container.textContent).not.toContain('Answer the question first.');
         expect(progress().total).toBe(entry.profile.rules.length);
         await setSelect(select, 'yes');
         await setSelect(select, 'no');
@@ -143,18 +199,23 @@ describe('conditional questions: unanswered, applies, N/A, not sure, change, cle
         await setSelect(select, 'yes');
         expect(container.textContent).not.toMatch(/Doesn.t apply to you — nothing to prepare/);
       }
-      expect(progress().total).toBe(entry.profile.rules.length);
+      // An affirmative answer replaces one document only for the configured alternative.
+      expect(progress().total).toBe(entry.profile.rules.length - (entry.slug === 'ssc-cgl' ? 1 : 0));
       // N/A on everything: conditional items leave the total.
       for (const select of [...container.querySelectorAll('select')] as HTMLSelectElement[]) {
         await setSelect(select, 'no');
       }
       expect(progress().total).toBe(entry.profile.rules.length - conditional.length);
+      for (const rule of conditional) {
+        if (!rule.instructions) continue;
+        expect(cards().some((card) => rule.instructions!.split('\n').every((line) => card.querySelector('details')?.textContent?.includes(line)))).toBe(true);
+      }
       // Clearing restores the initial unanswered state exactly.
       for (const select of [...container.querySelectorAll('select')] as HTMLSelectElement[]) {
         await setSelect(select, '');
       }
       expect(progress()).toEqual(initial);
-      expect(container.textContent).toContain('Answer the question first.');
+      expect(container.textContent).not.toContain('Answer the question first.');
     });
   }
 });
@@ -186,11 +247,13 @@ describe('D-1: unspecified technical requirements, one consistent policy', () =>
     await renderEntry(profileEntryForSlug('upsc-cds')!);
     const card = cardFor('Photograph');
     expect(card.textContent).toContain(
-      'The official notice does not specify the format and file size for this document.',
+      'The notice does not specify format, file size or dimensions.',
     );
-    expect(card.textContent).toContain('Technical compliance is not verified by this toolkit');
+    expect(card.textContent).toContain('The toolkit cannot verify format or file size');
     expect(card.textContent).not.toContain('Resize your photo here');
-    expect(card.textContent).toContain('Prepare your photo here.');
+    expect(card.textContent).toContain('Check the official UPSC portal instructions.');
+    expect(card.textContent).not.toContain('Size limits filled in.');
+    expect(card.textContent).not.toContain('Not stated in the examination notice');
     // Photo Resizer stays available without implying a validated target.
     expect(card.textContent).toContain('Open Photo Resizer');
   });
@@ -216,7 +279,7 @@ describe('D-1: unspecified technical requirements, one consistent policy', () =>
     const entry = profileEntryForSlug('dsssb')!;
     const photoRule = entry.profile.rules.find((r) => r.documentKey === 'photo')!;
     const card = cardFor(photoRule.label);
-    expect(card.textContent).toContain('Technical compliance is not verified by this toolkit');
+    expect(card.textContent).toContain('The toolkit cannot verify format or file size');
     const input = card.querySelector('input[type="file"]') as HTMLInputElement;
     await chooseFile(input, jpegFile());
     const box = card.querySelector('input[type="checkbox"]') as HTMLInputElement;

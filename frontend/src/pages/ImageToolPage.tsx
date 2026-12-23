@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { DocumentSpec } from '../types';
 import ImageTool, { type ImageToolVariant } from '../components/ImageTool';
 import SpecForm, { blankSpec } from '../components/SpecForm';
+import { parsePrintedKbBounds, printedSizeRange } from '../modelB/draftProfile';
 
 interface Config {
   title: string;
@@ -48,53 +49,87 @@ const CONFIGS: Record<ImageToolVariant, Config> = {
   },
 };
 
-export default function ImageToolPage({ variant, custom = false }: { variant: ImageToolVariant; custom?: boolean }) {
-  const config = CONFIGS[variant];
+interface Props {
+  variant: ImageToolVariant;
+  custom?: boolean;
+}
+
+interface SizePreset {
+  id: string;
+  minKb: number;
+  maxKb: number;
+}
+
+export default function ImageToolPage(props: Props) {
   const [searchParams] = useSearchParams();
-  // Optional pre-set from an exam requirements/workspace page: the published
-  // size range (in KB, as printed) is filled into the form so the applicant
-  // does not have to type it. Dimensions are never pre-set this way — an exam
-  // preset is applied only where the official research states the value.
-  const preset = searchParams.get('preset');
-  const presetMinKb = Number(searchParams.get('minKb'));
-  const presetMaxKb = Number(searchParams.get('maxKb'));
-  const hasPresetRange = !!preset && Number.isSafeInteger(presetMinKb) && presetMinKb >= 0
-    && Number.isSafeInteger(presetMaxKb) && presetMaxKb > 0;
-  const [spec, setSpec] = useState<DocumentSpec>(() => {
+  const id = searchParams.get('preset');
+  const minKb = Number(searchParams.get('minKb'));
+  const maxKb = Number(searchParams.get('maxKb'));
+  // Keep explicit zero/negative bounds visible so the same form validation
+  // blocks them. A missing pair does not supply a preset.
+  const preset = id && searchParams.get('minKb')?.trim() && searchParams.get('maxKb')?.trim()
+    && Number.isSafeInteger(minKb) && Number.isSafeInteger(maxKb)
+    ? { id, minKb, maxKb } : null;
+  // A different tool or link starts a fresh form, including Back/Forward.
+  return <ImageEditor key={`${props.variant}:${id}:${minKb}:${maxKb}`} {...props} preset={preset} />;
+}
+
+function ImageEditor({ variant, custom, preset }: Props & { preset: SizePreset | null }) {
+  const config = CONFIGS[variant];
+  const [initial] = useState<DocumentSpec>(() => {
     const base = blankSpec(`custom-${variant}`, config.code, config.name, config.width, config.height);
-    if (!hasPresetRange) return base;
+    if (!preset) return base;
     return {
       ...base,
-      minSizeBytes: presetMinKb > 0 ? presetMinKb * 1000 : null,
-      maxSizeBytes: presetMaxKb * 1000,
-      sourceReference: 'Pre-filled from the exam requirements page (published guidance)',
+      minSizeBytes: preset.minKb * 1000,
+      maxSizeBytes: preset.maxKb * 1000,
     };
   });
+  const [spec, setSpec] = useState(initial);
+  const [examName, setExamName] = useState<string | null>(null);
+
+  // URL values alone cannot establish published guidance. Only attribute a
+  // matching range for this tool, and keep the profiles lazy for direct visits.
+  useEffect(() => {
+    if (!preset || preset.minKb <= 0 || preset.maxKb < preset.minKb) return;
+    let cancelled = false;
+    import('../modelB/profiles').then(({ EXAM_PROFILE_ENTRIES }) => {
+      const entry = EXAM_PROFILE_ENTRIES.find((item) => item.toolPreset === preset.id);
+      const method = variant === 'photo' ? 'PHOTO' : config.code;
+      if (!entry || cancelled) return;
+      const matches = entry.profile.rules.some((rule) => {
+        if (rule.preparationMethod !== method) return false;
+        const bounds = parsePrintedKbBounds(printedSizeRange(rule));
+        return bounds?.min === preset.minKb && bounds.max === preset.maxKb;
+      });
+      if (matches) setExamName(entry.examName);
+    }).catch(() => { /* Unavailable guidance leaves the limits labelled custom. */ });
+    return () => { cancelled = true; };
+  }, [preset, variant, config.code]);
+
+  const edited = spec.minSizeBytes !== initial.minSizeBytes || spec.maxSizeBytes !== initial.maxSizeBytes;
+  const sizePreset = preset ? { ...preset, examName, custom: edited || !examName } : undefined;
 
   return (
     <div className="space-y-5">
       <div>
-        {/* Embedded under the Set Image Size Yourself page heading, this
-            is a section heading, not a second page H1. */}
-        {custom
-          ? <h2 className="type-h1">{config.title}</h2>
-          : <h1 className="type-h1">{config.title}</h1>}
-        <p className="mt-1 max-w-2xl text-sm text-slate-600">{config.intro}</p>
+        {!custom && <h1 className="type-h1">{config.title}</h1>}
+        {!custom && <p className="mt-1 max-w-2xl text-sm text-slate-600">{config.intro}</p>}
         <p className="mt-1 max-w-2xl text-sm text-slate-600">
-          Starting dimensions are {config.width} × {config.height} px. Edit them to match your exam notice;
-          these values are not confirmed requirements for any exam.
+          Starting dimensions are examples. Check your exam notice before preparing.
         </p>
-        {hasPresetRange && (
+        {preset && (
           <p className="card mt-3 max-w-2xl text-sm" role="status">
-            We filled in the size range from the exam requirements page ({presetMinKb}–{presetMaxKb} KB,
-            as published). The authority has not confirmed the exact byte limits, so use this as a
-            guide and check your official notification.
+            {examName
+              ? `The ${examName} preset is ${preset.minKb}–${preset.maxKb} KB. The exact byte limits are unconfirmed.`
+              : `The link supplied ${preset.minKb}–${preset.maxKb} KB. These limits are unverified.`}
+
           </p>
         )}
       </div>
-      <SpecForm initial={spec} onChange={setSpec} variant={custom ? 'custom' : variant} />
+      <SpecForm initial={initial} onChange={setSpec} variant={custom ? 'custom' : variant} showSizeReset={!!preset && edited} />
       <div className="card">
-        <ImageTool spec={spec} variant={variant} registerKey={`custom-${variant}`} hideDimensionControls />
+        <ImageTool spec={spec} sizePreset={sizePreset} variant={variant} registerKey={`custom-${variant}`} hideDimensionControls />
       </div>
     </div>
   );

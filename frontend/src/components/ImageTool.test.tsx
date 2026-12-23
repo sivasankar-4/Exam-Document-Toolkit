@@ -99,7 +99,7 @@ afterEach(async () => {
 });
 
 async function render(node: React.ReactNode) {
-  const pageRoot = createRoot(container);
+  const pageRoot = root ?? createRoot(container);
   root = pageRoot;
   await act(async () => {
     pageRoot.render(<ToolkitProvider>{node}</ToolkitProvider>);
@@ -135,6 +135,21 @@ async function setInputValue(input: HTMLInputElement, value: string) {
     setter.call(input, value);
     input.dispatchEvent(new Event('input', { bubbles: true }));
     input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+}
+
+// Keep the encoded bytes fixed while the active requirements change. Use
+// the real encoder, file signature detection, size checks and result UI.
+function stubSmallJpeg(width: number, height: number) {
+  vi.stubGlobal('createImageBitmap', async () => ({ width, height, close() {} }));
+  HTMLCanvasElement.prototype.toBlob = (callback) => callback(jpegFile('prepared.jpg', 2_800));
+}
+
+async function prepareAndCheck(status: 'PASS' | 'FAIL') {
+  await act(async () => { button('Prepare file')!.click(); });
+  await vi.waitFor(async () => {
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 10)); });
+    expect(container.querySelector('h3 + [aria-label]')?.getAttribute('aria-label')).toBe(`Status: ${status}`);
   });
 }
 
@@ -188,12 +203,12 @@ describe('requirement context and output size', () => {
         </MemoryRouter>,
       );
       expect(container.textContent, variant).toContain(
-        'these values are not confirmed requirements for any exam',
+        'Starting dimensions are examples.',
       );
     }
   });
 
-  it('SpecForm warns when minimum exceeds maximum and ignores non-positive values', async () => {
+  it('SpecForm warns when minimum exceeds maximum and keeps zero distinct from blank', async () => {
     let current: DocumentSpec | null = null;
     await render(
       <SpecForm initial={photoSpec()} variant="photo" onChange={(next) => { current = next; }} />,
@@ -201,7 +216,186 @@ describe('requirement context and output size', () => {
     await setInputValue(container.querySelector('#spec-custom-photo-min-size-kb') as HTMLInputElement, '300');
     expect(container.textContent).toContain('minimum size is larger than the maximum');
     await setInputValue(container.querySelector('#spec-custom-photo-width') as HTMLInputElement, '0');
+    expect(current!.widthPx).toBe(0);
+    expect(container.textContent).toContain('greater than zero for width');
+    await setInputValue(container.querySelector('#spec-custom-photo-width') as HTMLInputElement, '');
     expect(current!.widthPx).toBeNull();
+  });
+
+  it('distinguishes a custom-only PASS from the SSC CGL size preset and restores the original checks', async () => {
+    await render(
+      <MemoryRouter initialEntries={['/tools/signature?preset=ssc-cgl-2026&minKb=10&maxKb=20']}>
+        <ImageToolPage variant="signature" />
+      </MemoryRouter>,
+    );
+    await act(async () => { await vi.dynamicImportSettled(); });
+    const min = container.querySelector<HTMLInputElement>('#spec-custom-signature-min-size-kb')!;
+    const max = container.querySelector<HTMLInputElement>('#spec-custom-signature-max-size-kb')!;
+    const source = () => container.querySelector('dl div:last-child dd')?.textContent;
+    expect(source()).toContain('SSC CGL 2026 (published guidance)');
+    stubSmallJpeg(280, 120);
+    await choose(container.querySelector('input[type="file"]')!, jpegFile('signature.jpg'));
+    await prepareAndCheck('FAIL');
+    expect(container.textContent).toContain('Compression is automatic');
+    expect(container.textContent).not.toContain('less compression');
+
+    await setInputValue(min, '2');
+    expect(source()).toBe('Custom size limits');
+    expect(container.textContent).not.toContain('published guidance');
+    expect(button('Download')).toBeUndefined();
+    await prepareAndCheck('PASS');
+    expect(container.textContent).toContain('outside the SSC CGL 2026 preset (10–20 KB)');
+    expect(container.textContent).toContain('Exam acceptance is not guaranteed');
+    HTMLCanvasElement.prototype.toBlob = (callback) => callback(jpegFile('inside.jpg', 12_000));
+    await prepareAndCheck('PASS');
+    expect(container.textContent).not.toContain('outside the SSC CGL');
+    expect(container.textContent).not.toContain('The size check uses your custom limits.');
+    stubSmallJpeg(280, 120);
+
+    await setInputValue(max, '25');
+    await setInputValue(min, '10');
+    expect(source()).toBe('Custom size limits');
+    await act(async () => { button('Reset size limits')!.click(); });
+    expect([min.value, max.value]).toEqual(['10', '20']);
+    expect(source()).toContain('SSC CGL 2026 (published guidance)');
+    expect(container.textContent).not.toContain('custom limits');
+    await prepareAndCheck('FAIL');
+    await setInputValue(min, '');
+    expect(source()).toBe('Custom size limits');
+    await setInputValue(min, '10');
+    expect(source()).toContain('published guidance');
+  });
+
+  it('never treats an edited URL as a published exam range', async () => {
+    await render(
+      <MemoryRouter initialEntries={['/tools/signature?preset=ssc-cgl-2026&minKb=2&maxKb=20']}>
+        <ImageToolPage variant="signature" />
+      </MemoryRouter>,
+    );
+    await act(async () => { await vi.dynamicImportSettled(); });
+    expect(container.textContent).toContain('Custom size limits');
+    expect(container.textContent).not.toContain('published guidance');
+  });
+
+  it('blocks both Prepare buttons for inverted bounds, then accepts equality and clears a stale PASS', async () => {
+    await render(<MemoryRouter><CustomSpecPage /></MemoryRouter>);
+    const min = container.querySelector<HTMLInputElement>('#spec-custom-photo-min-size-kb')!;
+    const max = container.querySelector<HTMLInputElement>('#spec-custom-photo-max-size-kb')!;
+    const prepare = () => [...container.querySelectorAll('button')].filter((b) => b.textContent === 'Prepare file');
+    await setInputValue(min, '100');
+    await setInputValue(max, '10');
+    stubSmallJpeg(350, 450);
+    await choose(container.querySelector('input[type="file"]')!, jpegFile());
+    expect(prepare()).toHaveLength(2);
+    expect(prepare().every((b) => b.disabled)).toBe(true);
+    expect(min.getAttribute('aria-invalid')).toBe('true');
+    expect(max.getAttribute('aria-invalid')).toBe('true');
+    expect(container.textContent).toContain('Minimum size exceeds maximum size');
+    await act(async () => { prepare().forEach((b) => b.click()); });
+    expect(container.textContent).not.toContain('File check results');
+    expect(button('Download')).toBeUndefined();
+
+    await setInputValue(min, '2.8');
+    await setInputValue(max, '2.8');
+    expect(prepare().every((b) => !b.disabled)).toBe(true);
+    await prepareAndCheck('PASS');
+    expect(container.textContent).toContain('Prepared image: 350 \u00d7 450 px');
+    await setInputValue(min, '2.801');
+    expect(button('Download')).toBeUndefined();
+    expect(container.textContent).not.toContain('Prepared image:');
+    expect(container.textContent).not.toContain('PASS');
+    expect(prepare().every((b) => b.disabled)).toBe(true);
+
+    await setInputValue(max, '');
+    await prepareAndCheck('FAIL');
+    expect(button('Download anyway')).toBeDefined();
+    await setInputValue(min, '');
+    await setInputValue(max, '2.799');
+    await prepareAndCheck('FAIL');
+    await setInputValue(max, '');
+    await prepareAndCheck('PASS');
+  });
+
+  it.each(['min', 'max'])('rejects invalid %s KB values after preparation until cleared', async (bound) => {
+    await render(<MemoryRouter><CustomSpecPage /></MemoryRouter>);
+    const input = container.querySelector<HTMLInputElement>('#spec-custom-photo-' + bound + '-size-kb')!;
+    stubSmallJpeg(350, 450);
+    await choose(container.querySelector('input[type="file"]')!, jpegFile());
+    await prepareAndCheck('PASS');
+    for (const value of ['0', '-1', '0.0001', 'invalid']) {
+      await setInputValue(input, value);
+      expect(input.getAttribute('aria-invalid')).toBe('true');
+      expect(document.getElementById(input.getAttribute('aria-describedby')!)?.textContent).toContain('positive size');
+      expect(button('Prepare file')?.disabled).toBe(true);
+      expect(button('Download')).toBeUndefined();
+      expect(container.textContent).not.toContain('PASS');
+    }
+    await setInputValue(input, '');
+    expect(input.getAttribute('aria-invalid')).toBe('false');
+    await prepareAndCheck('PASS');
+  });
+
+  it('compares a 1.001 KB maximum at the exact 1001-byte boundary', async () => {
+    await render(<MemoryRouter><CustomSpecPage /></MemoryRouter>);
+    await setInputValue(container.querySelector('#spec-custom-photo-max-size-kb')!, '1.001');
+    stubSmallJpeg(350, 450);
+    HTMLCanvasElement.prototype.toBlob = (callback) => callback(jpegFile('prepared.jpg', 1001));
+    await choose(container.querySelector('input[type="file"]')!, jpegFile());
+    await prepareAndCheck('PASS');
+    HTMLCanvasElement.prototype.toBlob = (callback) => callback(jpegFile('prepared.jpg', 1002));
+    await prepareAndCheck('FAIL');
+  });
+
+  it('blocks an explicit zero from a link and shows decoded dimensions even on a failed check', async () => {
+    await render(
+      <MemoryRouter initialEntries={['/tools/photo?preset=test&minKb=0&maxKb=10']}>
+        <ImageToolPage variant="photo" />
+      </MemoryRouter>,
+    );
+    stubSmallJpeg(349, 448);
+    await choose(container.querySelector('input[type="file"]')!, jpegFile());
+    expect(button('Prepare file')?.disabled).toBe(true);
+    await setInputValue(container.querySelector('#spec-custom-photo-min-size-kb')!, '');
+    await prepareAndCheck('FAIL');
+    expect(container.textContent).toContain('Output: 350 \u00d7 450 px');
+    expect(container.textContent).toContain('Prepared image: 349 \u00d7 448 px');
+    expect(button('Download anyway')).toBeDefined();
+  });
+
+  it('rejects invalid dimensions before or after upload and accepts blank or positive dimensions', async () => {
+    await render(<MemoryRouter><CustomSpecPage /></MemoryRouter>);
+    const width = container.querySelector<HTMLInputElement>('#spec-custom-photo-width')!;
+    const height = container.querySelector<HTMLInputElement>('#spec-custom-photo-height')!;
+    await setInputValue(width, '0');
+    await setInputValue(container.querySelector('#spec-custom-photo-max-size-kb')!, '10');
+    await choose(container.querySelector('input[type="file"]')!, jpegFile());
+    expect(width.getAttribute('aria-invalid')).toBe('true');
+    expect(button('Prepare file')).toBeUndefined();
+    expect(container.textContent).not.toContain('Output:');
+
+    await setInputValue(width, '');
+    expect(width.getAttribute('aria-invalid')).toBe('false');
+    expect(container.textContent).toContain('Output: 360 × 450 px');
+    stubSmallJpeg(360, 450);
+    await prepareAndCheck('PASS');
+    expect(container.textContent).toContain('Exact height');
+
+    for (const input of [width, height]) {
+      for (const value of ['0', '-1', '0.5']) {
+        await setInputValue(input, value);
+        expect(input.getAttribute('aria-invalid')).toBe('true');
+        expect(button('Prepare file')).toBeUndefined();
+        expect(button('Download')).toBeUndefined();
+        expect(container.textContent).not.toContain('PASS');
+      }
+      await setInputValue(input, input === width ? '360' : '');
+      expect(input.getAttribute('aria-invalid')).toBe('false');
+    }
+    await prepareAndCheck('PASS');
+    expect(container.textContent).toContain('Exact width');
+    await setInputValue(height, '450');
+    await prepareAndCheck('PASS');
+    expect(container.textContent).toContain('Dimensions');
   });
 });
 
@@ -360,7 +554,7 @@ describe('live-QA fixes (2026-12-12)', () => {
     expect(container.textContent).toContain('This file is larger than your original');
   });
 
-  it('Set Image Size Yourself shows the same larger-file line (live-QA fix 2026-12-12)', async () => {
+  it('Custom Image Resizer shows the same larger-file line (live-QA fix 2026-12-12)', async () => {
     await render(
       <MemoryRouter>
         <CustomSpecPage />
@@ -405,7 +599,7 @@ describe('live-QA fixes (2026-12-12)', () => {
     );
     const h1s = [...container.querySelectorAll('h1')];
     expect(h1s).toHaveLength(1);
-    expect(h1s[0].textContent).toBe('Set Image Size Yourself');
+    expect(h1s[0].textContent).toBe('Custom Image Resizer');
   });
 });
 

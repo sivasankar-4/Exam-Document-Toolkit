@@ -12,6 +12,7 @@ import {
 } from '../processing/image';
 import { detectFormat, validateBlob, type ValidationReport } from '../validation/validate';
 import ValidationResults from './ValidationResults';
+import { imageSizeErrors, validDimension } from './SpecForm';
 import { SpecSummary, Spinner } from './ui';
 import { useToolkit } from '../state/ToolkitContext';
 
@@ -57,6 +58,8 @@ const UPLOAD_LABELS: Record<ImageToolVariant, string> = {
 interface Props {
   spec: DocumentSpec;
   variant: ImageToolVariant;
+  /** Attribution changes must not invalidate a prepared file when the range itself is unchanged. */
+  sizePreset?: { examName: string | null; minKb: number; maxKb: number; custom: boolean };
   /** When set, the prepared file is registered under this key for the dashboard / download-all. */
   registerKey?: string;
   /**
@@ -73,7 +76,7 @@ interface Props {
  * exact resize → encode to the required byte range → validate → download.
  * All processing is local to the browser.
  */
-export default function ImageTool({ spec, variant, registerKey, hideDimensionControls = false }: Props) {
+export default function ImageTool({ spec, variant, sizePreset, registerKey, hideDimensionControls = false }: Props) {
   const defaults = VARIANT_DEFAULTS[variant];
   const toolkit = useToolkit();
   const [img, setImg] = useState<HTMLImageElement | null>(null);
@@ -105,11 +108,20 @@ export default function ImageTool({ spec, variant, registerKey, hideDimensionCon
   latestRef.current = { img, fileName, spec, registerKey, transform, brightness, contrast, flattenWhite, targetW, targetH };
 
   const exactSize = spec.widthPx != null && spec.heightPx != null;
+  const sizeErrors = imageSizeErrors(spec.minSizeBytes, spec.maxSizeBytes);
+  const validDimensions = validDimension(spec.widthPx) && validDimension(spec.heightPx);
+  const summary = sizePreset ? {
+    ...spec,
+    sourceReference: sizePreset.custom
+      ? 'Custom size limits'
+      : `Size limits from ${sizePreset.examName} (published guidance)`,
+  } : spec;
 
   // Requirement context stays live: editing the requirements form above
   // (or arriving with an exam preset) moves the output size with it,
   // instead of silently preparing at the dimensions from first mount.
   useEffect(() => {
+    if (!validDimensions) return;
     if (spec.widthPx != null && spec.heightPx != null) {
       setTargetW(spec.widthPx);
       setTargetH(spec.heightPx);
@@ -126,8 +138,12 @@ export default function ImageTool({ spec, variant, registerKey, hideDimensionCon
       if (img) {
         setTargetW(Math.max(1, Math.round((spec.heightPx * img.naturalWidth) / img.naturalHeight)));
       }
+    } else if (img) {
+      const scale = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight));
+      setTargetW(Math.max(1, Math.round(img.naturalWidth * scale)));
+      setTargetH(Math.max(1, Math.round(img.naturalHeight * scale)));
     }
-  }, [spec.widthPx, spec.heightPx, img]);
+  }, [spec.widthPx, spec.heightPx, img, validDimensions]);
 
   // A prepared file matches the settings at Prepare time only. Any later
   // edit clears the result so Download can never hand over a file that
@@ -176,7 +192,7 @@ export default function ImageTool({ spec, variant, registerKey, hideDimensionCon
     } catch {
       // Preview failures surface on Prepare.
     }
-  }, [img, targetW, targetH, transform, flattenWhite, brightness, contrast, outFormat]);
+  }, [img, targetW, targetH, transform, flattenWhite, brightness, contrast, outFormat, validDimensions]);
 
   const MAX_SOURCE_BYTES = 25 * 1024 * 1024;
 
@@ -226,19 +242,6 @@ export default function ImageTool({ spec, variant, registerKey, hideDimensionCon
       setSelectedInfo(`${file.name} · ${formatBytes(file.size)} · ${image.naturalWidth} × ${image.naturalHeight} px`);
       setSourceSize(file.size);
       setTransform(DEFAULT_TRANSFORM);
-      if (!exactSize) {
-        if (spec.widthPx != null && spec.heightPx == null) {
-          setTargetW(spec.widthPx);
-          setTargetH(Math.max(1, Math.round((spec.widthPx * image.naturalHeight) / image.naturalWidth)));
-        } else if (spec.heightPx != null && spec.widthPx == null) {
-          setTargetH(spec.heightPx);
-          setTargetW(Math.max(1, Math.round((spec.heightPx * image.naturalWidth) / image.naturalHeight)));
-        } else {
-          const scale = Math.min(1, 1200 / Math.max(image.naturalWidth, image.naturalHeight));
-          setTargetW(Math.max(1, Math.round(image.naturalWidth * scale)));
-          setTargetH(Math.max(1, Math.round(image.naturalHeight * scale)));
-        }
-      }
     } catch {
       if (!isCurrent()) return;
       setFileError({
@@ -250,7 +253,7 @@ export default function ImageTool({ spec, variant, registerKey, hideDimensionCon
   }
 
   async function prepare() {
-    if (!img) return;
+    if (!img || !validDimensions || sizeErrors.blocked) return;
     // Snapshot the file and settings this run is for. If the user edits
     // a setting or picks another file while encoding, the result no
     // longer matches the screen and is discarded instead of offering a
@@ -315,7 +318,7 @@ export default function ImageTool({ spec, variant, registerKey, hideDimensionCon
 
   return (
     <div className="space-y-4">
-      <SpecSummary spec={spec} />
+      {validDimensions && !sizeErrors.blocked && <SpecSummary spec={summary} />}
       <p className="text-sm text-slate-600">{defaults.hint}</p>
 
       <div>
@@ -362,7 +365,6 @@ export default function ImageTool({ spec, variant, registerKey, hideDimensionCon
           </label>
           <p className="mt-2 text-xs text-secondary">
             JPEG or PNG, up to 25 MB. Your {FILE_NOUNS[variant]} stays on your device.
-            It is processed in your browser and never uploaded.
           </p>
           {selectedInfo && !fileError && (
             <p className="mt-2 text-sm font-medium text-success" role="status">
@@ -385,7 +387,10 @@ export default function ImageTool({ spec, variant, registerKey, hideDimensionCon
         <div className="rounded border border-danger bg-danger-subtle px-3 py-2 text-sm text-danger" role="alert">{error}</div>
       )}
 
-      {img && (
+      {img && !validDimensions && (
+        <p className="text-sm text-danger" role="alert">Correct the dimensions above to preview and prepare your image.</p>
+      )}
+      {img && validDimensions && (
         <>
           <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-6">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
@@ -487,7 +492,7 @@ export default function ImageTool({ spec, variant, registerKey, hideDimensionCon
                 White background
               </label>
             )}
-            <button type="button" className="btn-primary" disabled={busy} onClick={() => void prepare()}>
+            <button type="button" className="btn-primary" disabled={busy || sizeErrors.blocked} onClick={() => void prepare()}>
               {busy ? <Spinner label="Preparing your file…" /> : 'Prepare file'}
             </button>
             <button
@@ -530,16 +535,34 @@ export default function ImageTool({ spec, variant, registerKey, hideDimensionCon
             </button>
             {result && (
               <button type="button" className="btn-secondary" onClick={() => downloadBlob(result.blob, downloadName)}>
-                Download ({formatBytes(result.blob.size)})
+                {report?.overall === 'FAIL' ? 'Download anyway' : 'Download'} ({formatBytes(result.blob.size)})
               </button>
             )}
           </div>
 
+          {sizeErrors.blocked && (
+            <p className="text-sm text-danger">
+              {sizeErrors.conflict ? 'Minimum size exceeds maximum size.' : 'Check the file size limits above.'}
+            </p>
+          )}
+          {report && report.widthPx != null && report.heightPx != null && (
+            <p className="text-sm font-semibold" role="status">
+              Prepared image: {report.widthPx} × {report.heightPx} px
+            </p>
+          )}
           {result && sourceSize != null && result.blob.size > sourceSize && (
             <p className="text-sm text-secondary" role="status">
               This file is larger than your original ({formatBytes(result.blob.size)}).
             </p>
           )}
+          {report && sizePreset?.custom && sizePreset.examName &&
+            (report.sizeBytes < sizePreset.minKb * 1000 || report.sizeBytes > sizePreset.maxKb * 1000) && (
+            <p className="rounded border border-warning bg-warning-subtle p-3 text-sm text-warning-text" role="status">
+              This file is outside the {sizePreset.examName} preset ({sizePreset.minKb}–{sizePreset.maxKb} KB).
+              The size check uses your custom limits.
+            </p>
+          )}
+          {report?.overall === 'FAIL' && <p className="text-sm text-danger">This file does not meet the selected requirements.</p>}
           {report && <ValidationResults report={report} />}
 
           {/* Mobile-only sticky action bar: on small screens the primary
@@ -552,12 +575,12 @@ export default function ImageTool({ spec, variant, registerKey, hideDimensionCon
           <div aria-hidden="true" className="h-20 md:hidden" />
           <div aria-hidden="true" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface px-4 py-3 md:hidden">
             <div className="flex gap-2">
-              <button type="button" tabIndex={-1} className="btn-primary flex-1" disabled={busy} onClick={() => void prepare()}>
+              <button type="button" tabIndex={-1} className="btn-primary flex-1" disabled={busy || sizeErrors.blocked} onClick={() => void prepare()}>
                 {busy ? <Spinner label="Preparing your file…" /> : 'Prepare file'}
               </button>
               {result && (
                 <button type="button" tabIndex={-1} className="btn-secondary flex-1" onClick={() => downloadBlob(result.blob, downloadName)}>
-                  Download ({formatBytes(result.blob.size)})
+                  {report?.overall === 'FAIL' ? 'Download anyway' : 'Download'} ({formatBytes(result.blob.size)})
                 </button>
               )}
             </div>

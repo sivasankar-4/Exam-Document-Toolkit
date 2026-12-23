@@ -116,7 +116,11 @@ const JEE_MAIN_ENTRY: ExamProfileEntry = {
 
 const SSC_CGL_ENTRY: ExamProfileEntry = {
   slug: 'ssc-cgl',
-  profile: profileFromDraft(sscCglDraft, 'ssc-cgl-2026-draft'),
+  // This profile explicitly describes the thumb as an alternative. Other
+  // exams can require both uploads, so never infer this from the file types.
+  profile: profileFromDraft(sscCglDraft, 'ssc-cgl-2026-draft', {
+    documentKey: 'thumb-impression', replaces: 'signature',
+  }),
   scopeLabel: 'SSC CGL 2026 · Online application',
   pageHeading: 'Prepare your SSC CGL 2026 documents',
   examName: 'SSC CGL 2026',

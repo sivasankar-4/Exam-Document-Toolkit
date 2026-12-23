@@ -6,9 +6,10 @@
  */
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { MemoryRouter } from 'react-router-dom';
+import { createMemoryRouter, MemoryRouter, RouterProvider } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import JSZip from 'jszip';
+import { createMemoryDraftStore } from '../drafts/drafts';
 import { profileEntryForSlug } from '../modelB/profiles';
 import ExamProfilePage from './ExamProfilePage';
 
@@ -174,6 +175,56 @@ describe('individual downloads', () => {
 });
 
 describe('ZIP download from the exam page', () => {
+  it('downloads the UPSC CDS ZIP in place, preserving unsaved files and real navigation warnings', async () => {
+    // Like the navigation suite, avoid mixing jsdom AbortSignal with Node Request.
+    vi.stubGlobal('Request', class {
+      method = 'GET';
+      headers = new Headers();
+      constructor(public url: string) {}
+    });
+    const store = createMemoryDraftStore();
+    const exam = '/exams/upsc-cds';
+    const router = createMemoryRouter([
+      { path: exam, element: <ExamProfilePage entry={profileEntryForSlug('upsc-cds')!} store={store} /> },
+      { path: '/tools', element: <p>Tools</p> },
+      { path: '/thank-you', element: <p>Download summary</p> },
+    ], { initialEntries: [exam] });
+    const pageRoot = createRoot(container);
+    root = pageRoot;
+    await act(async () => { pageRoot.render(<RouterProvider router={router} />); });
+    for (const [label, name] of [['Photograph', 'photo.jpg'], ['Signature sheet', 'sheet.jpg']]) {
+      const card = cardFor(label);
+      await chooseFile(card.querySelector('input[type="file"]')!, jpegFile(name, 30_000));
+      await confirm(card);
+    }
+    const button = (text: string) => [...container.querySelectorAll('button')].find((b) => b.textContent === text)!;
+    const download = async (count: number) => {
+      await act(async () => {
+        button('Download all 2 documents').click();
+        await vi.waitFor(() => expect(downloads).toHaveLength(count));
+      });
+    };
+    await download(1);
+    const zip = await JSZip.loadAsync(await downloads[0].blob.arrayBuffer());
+    expect(Object.keys(zip.files)).toEqual(['upsc-cds-photo.jpg', 'upsc-cds-signature.jpg']);
+    expect(router.state.location.pathname).toBe(exam);
+    expect(container.querySelector('[role="alertdialog"]')).toBeNull();
+    expect(container.textContent).toContain('ZIP download started');
+    expect(container.textContent).toContain('Unsaved changes');
+    expect(await store.get('upsc-cds')).toBeUndefined();
+    await act(async () => { await router.navigate('/tools'); });
+    expect(container.querySelector('[role="alertdialog"]')?.textContent).toContain('Leave without saving');
+    await act(async () => { button('Stay').click(); });
+    expect(container.querySelectorAll('article input:checked')).toHaveLength(2);
+    expect(container.textContent).toContain('Selected: photo.jpg');
+    expect(container.textContent).toContain('Selected: sheet.jpg');
+    // Preserve the existing summary page once the applicant has explicitly saved.
+    await act(async () => { button('Save Draft').click(); });
+    await download(2);
+    expect(router.state.location.pathname).toBe('/thank-you');
+    expect(container.textContent).toContain('Download summary');
+  });
+
   it('contains only the ready document; unconfirmed documents are excluded', async () => {
     await renderJee();
     const photo = cardFor('passport-size photograph');

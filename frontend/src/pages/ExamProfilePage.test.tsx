@@ -72,6 +72,14 @@ describe('IBPS PO combined page — thumb impression and declaration tool links'
     expect(html).toContain('/tools/declaration?preset=ibps-po-crp-xvi&amp;minKb=50&amp;maxKb=100');
     expect(html).toContain('Open Declaration Resizer');
   });
+  it('separates multiline guidance from the prescribed declaration', () => {
+    expect(html).toContain('<li>Write clearly in English');
+    expect(html).toContain('<li>Printed size guidance:');
+    expect(html).toMatch(/<blockquote[^>]*>“I/);
+    expect(html).toContain('application form is correct, true and valid.');
+    expect(html).toContain('Candidates who cannot write may get the text typed');
+
+  });
 });
 
 describe('Combined exam page — More document tools button at the top', () => {
@@ -114,12 +122,13 @@ describe('Combined exam page — More document tools button at the top', () => {
   it('keeps exact file requirements before upload; full instructions live in Details (owner mobile simplification 2026-12-12)', () => {
     const photoInstructionsAt = html.indexOf('Use a recent colour photograph with a white background.');
     const photoPickerAt = html.indexOf('Choose your file');
-    const sizeRequirementAt = html.indexOf('JPG/JPEG · 10–200 kB');
+    const sizeRequirementAt = html.indexOf('JPG/JPEG · 10–200 KB');
     const byteWarningAt = html.indexOf('NTA does not say whether 1 kB');
     const checkNoteAt = html.indexOf('Passing these checks does not guarantee NTA will accept the file.');
     const fileInputAt = html.indexOf('class="file-picker-input sr-only" type="file"'); // native input hidden; label button is the picker (A11Y-001 pairing)
     expect(photoInstructionsAt).toBeGreaterThanOrEqual(0);
     expect(photoInstructionsAt).toBeLessThan(photoPickerAt); // one-line summary; full text in Details
+    expect(sizeRequirementAt).toBeGreaterThanOrEqual(0);
     expect(sizeRequirementAt).toBeLessThan(fileInputAt);
     expect(byteWarningAt).toBe(-1); // removed from page
     expect(checkNoteAt).toBe(-1); // removed from page
@@ -134,7 +143,7 @@ describe('Combined exam page — More document tools button at the top', () => {
     const portalInstructionsAt = html.indexOf('This is separate from the scanned photograph.');
     const portalCheckAt = html.indexOf('I completed this step on the official website');
     expect(portalInstructionsAt).toBeGreaterThanOrEqual(0);
-    expect(portalInstructionsAt).toBeGreaterThan(portalCheckAt); // in collapsed Details
+    expect(portalInstructionsAt).toBeLessThan(portalCheckAt); // complete instruction before confirmation
     expect(html.indexOf('Enter reservation category details on the NTA portal'))
       .toBeLessThan(html.indexOf('Are you claiming a reservation category'));
     expect(html.indexOf('Passing these checks does not guarantee NTA will accept the file.')).toBe(-1);

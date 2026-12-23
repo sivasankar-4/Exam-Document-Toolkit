@@ -237,15 +237,23 @@ export function evaluateChecklist(
   const eligibleFiles: EligibleFile[] = [];
   let blocker = !rules.length;
   const choices = new Map<string, Set<Answer>>();
-  for (const { condition } of rules) {
+  const replaced = new Set<string>();
+  for (const rule of rules) {
+    const { condition } = rule;
     if (condition) {
       if (!choices.has(condition.questionKey)) choices.set(condition.questionKey, new Set());
       choices.get(condition.questionKey)!.add(condition.value);
+      // Selection changes which document applies. Its own file checks
+      // and confirmation still have to pass before it counts as ready.
+      if (rule.replaces && rule.requiredness === 'CONDITIONAL' && applicabilityFor(rule, answers) === 'REQUIRED') {
+        replaced.add(rule.replaces);
+      }
     }
   }
   for (const rule of rules) {
     const { documentKey } = rule;
-    const applicability = applicabilityFor(rule, answers, rule.condition ? choices.get(rule.condition.questionKey) : undefined);
+    const applicability = replaced.has(documentKey) ? 'NOT_APPLICABLE'
+      : applicabilityFor(rule, answers, rule.condition ? choices.get(rule.condition.questionKey) : undefined);
     const file = files[documentKey];
     const previous = validations[documentKey];
     const validation = previous?.file === file && previous?.rule === rule ? previous : undefined;

@@ -53,13 +53,9 @@ export function draftChecklistProgress(draft: ExamDraft): { done: number; total:
 }
 
 const LIMITATION_LINES = [
-  'Drafts live only in this browser, on this device.',
-  'Clearing your browser data deletes them.',
-  'Private browsing may not keep them.',
-  'Storage space varies by browser and device.',
-  'Drafts do not sync to other devices.',
-  'Drafts expire after 30 days and are removed the next time you open My Drafts or that exam page.',
-  'Nothing is uploaded to a server.',
+  'Drafts stay in this browser on this device. They do not sync. Clearing browser data deletes them.',
+  'Drafts expire 30 days after the last save and are removed the next time you open My Drafts or that exam page.',
+  'Storage is limited. Private browsing may discard drafts.',
 ];
 
 export function DraftCard({
@@ -248,7 +244,7 @@ export default function MyDraftsPage({ store = draftStore() }: { store?: DraftSt
   return (
     <section className="space-y-4">
       <h1 ref={headingRef} tabIndex={-1} className="type-h1">My Drafts</h1>
-      <p>Drafts you saved on this device. Open one to carry on where you left off.</p>
+      <p>Continue where you left off.</p>
 
       {actionError && <p role="alert" className="text-sm font-semibold">{actionError}</p>}
       {loadError ? (
@@ -267,7 +263,7 @@ export default function MyDraftsPage({ store = draftStore() }: { store?: DraftSt
       ) : drafts === null ? (
         <p role="status">Loading your drafts…</p>
       ) : drafts.length === 0 ? (
-        <p role="status">No drafts yet. Open an exam and save your progress.</p>
+        <p role="status">No drafts yet. Choose Save Draft on an exam checklist. <Link to="/exams" className="text-primary underline">Find your exam</Link></p>
       ) : (
         <>
           <div className="space-y-3">

@@ -2,8 +2,11 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { describe, expect, it, vi } from 'vitest';
+import * as validation from '../validation/validate';
+import { PDFDocument } from 'pdf-lib';
+import { ensureBlobArrayBuffer } from './pdfTestBlob';
 import PdfTools from './PdfTools';
-import { bestEffortCompress, inspectPdf, mergePdfs } from '../processing/pdf';
+import { inspectPdf, mergePdfs } from '../processing/pdf';
 
 vi.mock('../processing/pdf', () => ({
   bestEffortCompress: vi.fn(),
@@ -42,43 +45,62 @@ describe('PDF result exposure (Task 3 final)', () => {
 
   it('keeps the same PDF across tabs without re-upload (live QA 2026-12-12)', async () => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-    vi.mocked(inspectPdf).mockResolvedValue({ pageCount: 2, sizeBytes: 1234, title: null });
-    vi.mocked(bestEffortCompress).mockResolvedValue({
-      blob: new Blob(['x'], { type: 'application/pdf' }),
-      note: 'This PDF did not get smaller.',
-    });
+    ensureBlobArrayBuffer();
+    const { inspectPdf: realInspect } = await vi.importActual<typeof import('../processing/pdf')>('../processing/pdf');
+    vi.mocked(inspectPdf).mockImplementation(realInspect);
+    const doc = await PDFDocument.create();
+    doc.addPage();
+    doc.addPage();
+    const bytes = await doc.save();
+    const errors = vi.spyOn(console, 'error');
+    // Observe the real validator without substituting a result. Keep the entire
+    // file read and both resulting React updates inside a single act scope.
+    const validate = vi.spyOn(validation, 'validateBlob');
     const container = document.createElement('div');
     document.body.append(container);
     const root = createRoot(container);
-    await act(async () => root.render(<PdfTools />));
-    // Check a PDF tab: choose the file once.
-    const input = container.querySelector('#pdf-inspect-file') as HTMLInputElement;
-    const file = new File(['%PDF-1.4'], 'cert.pdf', { type: 'application/pdf' });
-    Object.defineProperty(input, 'files', { value: [file], configurable: true });
-    await act(async () => {
-      input.dispatchEvent(new Event('change', { bubbles: true }));
-      await new Promise((r) => setTimeout(r, 30));
-    });
-    expect(container.textContent).toContain('Selected: cert.pdf');
-    // Compress tab: same file is already there, button enabled.
-    const compressTab = [...container.querySelectorAll('button')]
-      .find((b) => b.textContent?.includes('Compress'))!;
-    await act(async () => compressTab.click());
-    expect(container.textContent).toContain('Selected: cert.pdf');
-    const compressBtn = [...container.querySelectorAll('button')]
-      .find((b) => b.textContent?.includes('Compress (best effort)')) as HTMLButtonElement;
-    expect(compressBtn.disabled).toBe(false);
-    // Back to Check a PDF: result still shown, no re-upload needed.
-    const checkTab = [...container.querySelectorAll('button')]
-      .find((b) => b.textContent?.includes('Check a PDF'))!;
-    await act(async () => {
-      checkTab.click();
-      await new Promise((r) => setTimeout(r, 30));
-    });
-    expect(container.textContent).toContain('Selected: cert.pdf');
-    expect(container.textContent).toContain('Pages:');
-    await act(async () => root.unmount());
-    container.remove();
+    const expectValid = () => {
+      expect(container.querySelector('[role="alert"]')).toBeNull();
+      expect(container.querySelector('h3 + [aria-label]')?.getAttribute('aria-label')).toBe('Status: PASS');
+      expect(container.textContent).toContain('Pages: 2');
+      expect(errors).not.toHaveBeenCalled();
+    };
+    try {
+      await act(async () => root.render(<PdfTools />));
+      // Check a PDF tab: choose the file once.
+      const input = container.querySelector('#pdf-inspect-file') as HTMLInputElement;
+      const file = new File([bytes.buffer as ArrayBuffer], 'cert.pdf', { type: 'application/pdf' });
+      Object.defineProperty(input, 'files', { value: [file], configurable: true });
+      await act(async () => {
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+        await vi.waitFor(() => expect(validate).toHaveBeenCalledOnce(), { timeout: 5000 });
+        const report = await validate.mock.results[0].value;
+        expect(report.overall).toBe('PASS');
+      });
+      expect(container.textContent).toContain('Selected: cert.pdf');
+      expectValid();
+      // Compress tab: same file is already there, button enabled.
+      const compressTab = [...container.querySelectorAll('button')]
+        .find((b) => b.textContent?.includes('Compress'))!;
+      await act(async () => compressTab.click());
+      expect(container.textContent).toContain('Selected: cert.pdf');
+      const compressBtn = [...container.querySelectorAll('button')]
+        .find((b) => b.textContent?.includes('Compress PDF')) as HTMLButtonElement;
+      expect(compressBtn.disabled).toBe(false);
+      // Back to Check a PDF: result still shown, no re-upload needed.
+      const checkTab = [...container.querySelectorAll('button')]
+        .find((b) => b.textContent?.includes('Check a PDF'))!;
+      await act(async () => {
+        checkTab.click();
+      });
+      expect(container.textContent).toContain('Selected: cert.pdf');
+      expectValid();
+    } finally {
+      validate.mockRestore();
+      errors.mockRestore();
+      await act(async () => root.unmount());
+      container.remove();
+    }
   });
 });
 
@@ -153,12 +175,12 @@ describe('PDF file adding (live QA 2026-12-12)', () => {
   it('native file inputs are hidden behind clear buttons on every tab', async () => {
     const { container, root, openTab } = await renderTools();
     const tabs: Array<[string, string, string]> = [
-      ['Check a PDF', '#pdf-inspect-file', 'Choose file'],
+      ['Check a PDF', '#pdf-inspect-file', 'Choose PDF'],
       ['Images to PDF', '#pdf-images-files', 'Add image'],
       ['Merge PDFs', '#pdf-merge-files', 'Add PDF'],
-      ['Split / extract', '#pdf-split-file', 'Choose file'],
-      ['Rotate', '#pdf-rotate-file', 'Choose file'],
-      ['Compress', '#pdf-compress-file', 'Choose file'],
+      ['Extract PDF pages', '#pdf-split-file', 'Choose PDF'],
+      ['Rotate', '#pdf-rotate-file', 'Choose PDF'],
+      ['Compress', '#pdf-compress-file', 'Choose PDF'],
     ];
     for (const [tabName, selector, buttonText] of tabs) {
       await openTab(tabName);

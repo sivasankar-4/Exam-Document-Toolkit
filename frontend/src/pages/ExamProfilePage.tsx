@@ -49,9 +49,9 @@ import { THANK_YOU_CHECKLIST_KEY, type ThankYouChecklist } from './ThankYouPage'
  * Downloads and drafts (owner directions, 2026-12-08): the ZIP holds
  * every file that is Ready — partial downloads are allowed — and its
  * button states the count ("Download 3 ready documents"). Files are
- * named "{exam-slug}-{document-key}.{ext}". After a Download All, the
- * thank-you page shows a checklist of what was downloaded and what is
- * still pending. "Save Draft" keeps the current files in this browser
+ * named "{exam-slug}-{document-key}.{ext}". After a Download All, saved
+ * work can go to the thank-you page. Unsaved work stays on the checklist.
+ * "Save Draft" keeps the current files in this browser
  * (IndexedDB, one draft per exam, 30-day expiry — see drafts/drafts.ts
  * and the My Drafts page); nothing is uploaded.
  */
@@ -94,46 +94,11 @@ function toolHref(entry: ExamProfileEntry, rule: DocumentRule): { href: string; 
   return tool;
 }
 
-const MAKER_SHORT_NAME: Partial<Record<DocumentRule['preparationMethod'], string>> = {
-  PHOTO: 'photo',
-  SIGNATURE: 'signature',
-  THUMB_IMPRESSION: 'thumb impression',
-  DECLARATION: 'declaration',
-};
-
-/** Short everyday name for a document, from its published label. */
-function shortName(rule: DocumentRule): string {
-  const label = rule.label.replace(/^scanned\s+/i, '');
-  // Lower-case the first letter for mid-sentence use, unless the label
-  // starts with an acronym ("SSC/ SSLC/ … certificate" keeps its capitals).
-  return label.length > 1 && /[a-z]/.test(label[1]) ? label[0].toLowerCase() + label.slice(1) : label;
-}
-
-/**
- * Empty-state status (owner feedback, 2026-12-07): students did not
- * understand "Not started yet", so the line is a plain action built only
- * from the document's own published format and size range. A part the
- * research does not print is simply left out — never invented.
- */
-function emptyStateText(rule: DocumentRule): string {
-  const printedRange = printedSizeRange(rule);
-  const range = printedRange && parsePrintedKbBounds(printedRange) ? printedRange : null;
-  const printedFmt = printedFormat(rule);
-  const format = printedFmt && !/not stated/i.test(printedFmt) ? printedFmt : null;
-  const maker = MAKER_SHORT_NAME[rule.preparationMethod];
-  if (maker) return range ? `Resize your ${maker} here to ${range}.` : `Prepare your ${maker} here.`;
-  const spec = [format, range].filter(Boolean).join(' · ');
-  const tail = spec ? ` — ${spec}.` : '.';
-  return rule.fulfillment === 'TOOLKIT'
-    ? `Make your ${shortName(rule)} here${tail}`
-    : `Add your ${shortName(rule)} here${tail}`;
-}
-
-function statusText(entry: ExamProfileEntry, rule: DocumentRule, row: RuleResult | undefined, file: File | undefined, validating = false): string {
+function statusText(rule: DocumentRule, row: RuleResult | undefined, validating = false): string {
+  if (row?.applicability === 'NOT_APPLICABLE' && rule.requiredness === 'REQUIRED') {
+    return 'You selected a thumb impression instead.';
+  }
   if (row?.applicability === 'NOT_APPLICABLE') return 'Doesn’t apply to you — nothing to prepare.';
-  if (row?.applicability === 'UNANSWERED') return 'Answer the question first.';
-  if (rule.fulfillment === 'OFFICIAL_PORTAL') return `Complete this step on the official ${entry.authorityName} portal.`;
-  if (!file) return emptyStateText(rule);
   if (validating) return 'Checking your file…';
   // A ready document stays "Ready" even when preferred guidance differs:
   // preferred checks never block readiness or the ZIP, so the card must
@@ -152,55 +117,114 @@ function statusText(entry: ExamProfileEntry, rule: DocumentRule, row: RuleResult
   return 'We could not check this file. Compare it with the official instructions.';
 }
 
-/** Required / Conditional / Optional badge text from published requiredness. */
-export function requirednessLabel(rule: DocumentRule): string {
+/** Keep the published badge unless a selected alternative changes the active upload. */
+export function requirednessLabel(rule: DocumentRule, applicability?: RuleResult['applicability']): string {
+  if (rule.requiredness === 'REQUIRED' && applicability === 'NOT_APPLICABLE') return 'Not needed';
+  if (rule.replaces && applicability === 'REQUIRED') return 'Required';
   return rule.requiredness === 'REQUIRED' ? 'Required'
     : rule.requiredness === 'CONDITIONAL' ? 'Conditional' : 'Optional';
 }
 
-/**
- * Mobile summary of long instructions: first sentence when it fits,
- * otherwise a word-boundary cut. Full text stays in Details — nothing
- * official is removed, only deferred. Short text is shown in full.
- */
-export function summarizeInstructions(text: string, limit = 180): { summary: string; truncated: boolean } {
+/** A long first sentence can contain an exception. Never show just part of it. */
+export function summarizeInstructions(text: string, limit = 180) {
   const clean = text.trim();
   if (clean.length <= limit) return { summary: clean, truncated: false };
-  // First real sentence: end punctuation that is not part of a number
-  // ("(4.5 cm", "(4.") and is followed by a new sentence or the end.
-  for (const match of clean.matchAll(/[.!?]/g)) {
-    const end = (match.index ?? 0) + 1;
-    if (end > limit) break;
-    const before = clean[end - 2] ?? '';
-    const after = clean.slice(end);
-    if (match[0] === '.' && /\d/.test(before)) continue;
-    if (!/^(\s+[A-Z(]|\s*$)/.test(after)) continue;
-    const firstSentence = clean.slice(0, end).trim();
-    if (firstSentence.length >= 40) {
-      return { summary: firstSentence, truncated: true };
-    }
-    break;
-  }
-  const cut = clean.slice(0, limit);
-  let atWord = cut.slice(0, cut.lastIndexOf(' ')).trim();
-  // Never leave a dangling fragment: drop an unclosed parenthetical and
-  // any trailing punctuation so the summary ends on a whole word.
-  while ((atWord.match(/\(/g) ?? []).length > (atWord.match(/\)/g) ?? []).length) {
-    const open = atWord.lastIndexOf('(');
-    if (open <= 0) break;
-    atWord = atWord.slice(0, open).trim();
-  }
-  atWord = atWord.replace(/[\s,;:—–-]+$/, '');
-  return { summary: `${atWord}…`, truncated: true };
+  const first = clean.match(/^.{40,}?[.!?](?=\s+[A-Z])/u)?.[0];
+  const complete = first && first.length <= limit && !/\d\.$/.test(first)
+    && (first.match(/\(/g) ?? []).length === (first.match(/\)/g) ?? []).length;
+  return { summary: complete ? first : 'Read the full requirements in Details.', truncated: true };
 }
 
-/** One spec line for a card or list row: "JPG/JPEG · 10–200 kB".
- *  When the notice prints neither part (e.g. DSSSB photo/signature),
- *  the fallback is shown once, not repeated for both parts. */
+/** Short prompts never replace the complete sourced instructions. */
+function promptFor(entry: ExamProfileEntry, rule: DocumentRule): string {
+  const text = rule.instructions ?? '';
+  const key = rule.documentKey;
+  if (entry.slug === 'upsc-cds' || entry.slug === 'upsc-nda') {
+    if (key === 'signature') return 'Sign three times, one below the other, in black ink on plain white paper. Upload the clear, legible sheet with your Common Application Form (CAF).';
+    if (key === 'photo') return 'Upload a clear photo with your Common Application Form (CAF).';
+    if (key === 'live-photo') return 'Capture a clear live photo on the UPSC portal while completing the CAF. This is separate from your uploaded photo.';
+    if (key === 'photo-id-details') {
+      const school = entry.slug === 'upsc-nda' ? 'School Photo ID, ' : '';
+      return 'Enter one photo ID in your URN profile. Use Aadhaar, Voter Card (EPIC), PAN, passport, driving licence, '
+        + school + 'or another state or central government photo ID. No copy is requested with the application. Carry the same ID to the exam or SSB.';
+    }
+  }
+  if (entry.slug === 'dsssb' && key === 'photo') {
+    return 'Use a recent, clear colour photo on a plain white or off-white background. Face forward with your full face visible and eyes open.';
+  }
+  if (entry.slug === 'rrb-alp') {
+    if (key === 'signature') return 'Sign in joined handwriting with black ink on white paper. Show your entire signature clearly. Check the scan and placement rules in Details.';
+    if (key === 'live-photo') return 'Take a live photo on the RRB portal with a webcam or your phone’s front camera at eye level.';
+    if (key === 'sc-st-certificate') return 'If you request a free train travel pass, upload a clear scan of your SC/ST certificate.';
+    if (key === 'photo-mismatch-annexure') return 'If your live photo does not match, download Annexure IX from the application. Have a Class-I Gazetted Officer sign it before uploading. Follow the steps in Details.';
+  }
+  if (entry.slug.startsWith('ssc-')) {
+    if (key === 'signature') {
+      const dimensions = text.includes('4.0 cm') && text.includes('6.0 cm')
+        ? 'The notice gives both 4 × 2 cm and 6 × 2 cm. Follow the SSC portal instructions.'
+        : text.includes('6.0 cm') ? 'Use a signature about 6 × 2 cm.' : 'Check the dimensions in Details.';
+      return dimensions + ' Blurred or miniature signatures will be rejected.';
+    }
+    if (key === 'disability-certificate') {
+      if (entry.slug === 'ssc-je') return 'PwBD and PwD candidates claiming reservation, a scribe or both must upload the applicable certificate when applying. For a scribe, technology or assistive devices, also check the certificate requirements in paragraphs 9.1–9.3.';
+      const benefit = entry.slug === 'ssc-selection-post' ? 'a scribe'
+        : entry.slug === 'ssc-chsl' ? 'reservation, a scribe or compensatory time, in any combination'
+        : 'reservation, a scribe or both';
+      return 'PwBD and PwD candidates requesting ' + benefit + ' must upload the applicable certificate when applying. See Details for the required forms.';
+    }
+  }
+  if (entry.slug.startsWith('ibps-') || entry.slug.startsWith('sbi-')) {
+    if (key === 'live-photo') return 'Capture a separate live photo on the ' + entry.authorityName + ' portal using a webcam or phone.';
+    if (key === 'handwritten-declaration') return 'Write in English in your own handwriting on white paper with black ink. Do not use capital letters. See Details for the declaration and any exceptions.';
+    if (key === 'clause-k-ix-certificate') return 'For applicants under Section 2(s) but outside Section 2(r) with less than 40% disability who have difficulty writing and need a scribe. Check Clause K(ix) and Appendix I in Details.';
+    if (entry.slug.startsWith('ibps-rrb-')) {
+      if (key === 'specified-disability-certificate') return 'For applicants under Section 2(s) who have difficulty writing and need a scribe. Check Clause J(x) and Appendix I in Details.';
+      if (key === 'disability-certificate-udid' || key === 'benchmark-disability-certificate') return 'For applicants with benchmark disabilities. See Clause J(ix) in Details for the certificate or UDID card requirements.';
+    }
+  }
+  // Keep complete conditions and alternatives. Never cut at a character count.
+  if (rule.condition) return text;
+  return summarizeInstructions(text).summary;
+}
+
+function confirmationText(entry: ExamProfileEntry, rule: DocumentRule, check: DocumentCheck) {
+  const text = typeof check.value === 'string' ? check.value : check.sourceValueText ?? '';
+  if (!text.startsWith('Confirm ')) return text;
+  if (entry.slug === 'upsc-cds' || entry.slug === 'upsc-nda') {
+    if (rule.documentKey === 'signature') return 'I confirm my signature sheet meets the instructions above and I checked the UPSC portal.';
+    if (rule.documentKey === 'photo') return 'I confirm my photo is clear and I checked the UPSC portal instructions.';
+  }
+  if (entry.slug === 'dsssb' && rule.documentKey === 'photo') {
+    return 'I confirm my photo meets the requirements above and I checked the official instructions.';
+  }
+  if (rule.documentKey === 'handwritten-declaration') return 'I confirm my declaration follows the instructions in Details.';
+  const [condition, reminder] = text.slice(8).split(' Also confirm you have checked the official instructions for this document');
+  const sentence = condition.replace(/\byour\b/g, 'my').replace(/\byou\b/g, 'I');
+  return 'I confirm ' + sentence + (reminder === undefined ? '' : ' I checked the official instructions.');
+}
+
+function InstructionDetails({ rule }: { rule: DocumentRule }) {
+  const text = rule.instructions;
+  if (!text) return null;
+  if (rule.documentKey !== 'handwritten-declaration') return text.includes('\n') ? <ul className="list-disc space-y-1 pl-5">{text.split('\n').filter(Boolean).map((line, index) => <li key={index}>{line}</li>)}</ul> : <p>{text}</p>;
+  // Split only outside the prescribed wording. Never rewrite or normalize it.
+  const parts = text.split(/\s(?=The prescribed text is: |The exact text for the hand written declaration is: )/);
+  if (parts.length !== 2) return <p>{text}</p>;
+  const [wording, ...exceptions] = parts[1].split(/ (?=Candidates who cannot write|If it is written by anybody else|In the case of candidates who cannot write)/);
+  return <>
+    {parts[0].includes('\n') ? <ul className="list-disc space-y-1 pl-5">{parts[0].split('\n').filter(Boolean).map((line, index) => <li key={index}>{line}</li>)}</ul> : <p>{parts[0]}</p>}
+    <p className="font-semibold">Declaration text</p>
+    <p>Check the wording and blanks in the official notice before copying.</p>
+    <blockquote className="border-l-2 border-line pl-3">{wording.replace(/^(?:The prescribed text is: |The exact text for the hand written declaration is: )/, '')}</blockquote>
+    {exceptions.map((part) => <p key={part}>{part}</p>)}
+  </>;
+}
+
 export function specLine(rule: DocumentRule): string {
-  const parts = [printedFormat(rule), printedSizeRange(rule)].filter(Boolean);
-  return parts.length ? [...parts, ...(parts.length === 1 ? ['See the official exam instructions'] : [])].join(' · ')
-    : 'See the official exam instructions';
+  const format = printedFormat(rule);
+  const size = printedSizeRange(rule);
+  const parts = [format, size].filter((value): value is string => !!value && !/not stated|not specified/i.test(value));
+  return parts.map((part) => part.replace(/(\d)\s*kb\b/gi, '$1 KB')).join(' · ');
 }
 
 function checkRowLabel(check: DocumentCheck): string {
@@ -209,7 +233,7 @@ function checkRowLabel(check: DocumentCheck): string {
   if (check.field === 'WIDTH_PX') return `Width — ${check.sourceValueText ?? 'as published'}`;
   if (check.field === 'HEIGHT_PX') return `Height — ${check.sourceValueText ?? 'as published'}`;
   if (check.kind === 'APPLICANT_CONFIRMATION') {
-    return typeof check.value === 'string' ? check.value : 'Your confirmation';
+    return 'Your confirmation';
   }
   return check.field;
 }
@@ -228,7 +252,7 @@ function SourceLine({ profile, rule }: { profile: ActiveProfile; rule: DocumentR
   return (
     <p className="text-xs text-secondary">
       Official source:{' '}
-      {sources.slice(0, 2).map((source, index) => (
+      {sources.map((source, index) => (
         <span key={source.key}>
           {index > 0 && '; '}
           <a className="inline-flex min-h-[44px] items-center py-2 text-primary underline" href={source.url} target="_blank" rel="noopener noreferrer">
@@ -242,32 +266,24 @@ function SourceLine({ profile, rule }: { profile: ActiveProfile; rule: DocumentR
 
 /** Collapsed secondary detail: tool note, check results, sources. */
 function CardDetails({
-  entry, rule, row, file, hasTool,
+  entry, rule, row, file,
 }: {
   entry: ExamProfileEntry;
   rule: DocumentRule;
   row: RuleResult | undefined;
   file: File | undefined;
-  hasTool: boolean;
 }) {
   const outcomeFor = (checkKey: string) => row?.checks.find((check) => check.checkKey === checkKey)?.outcome;
   return (
     <details className="text-sm">
       <summary className="flex min-h-[44px] cursor-pointer items-center font-semibold text-primary">Details</summary>
       <div className="space-y-2 pt-2">
-        {rule.instructions && (
-          <p className="text-sm">{rule.instructions}</p>
-        )}
-        {technicalUnverifiedAspects(rule).length > 0 && (
-          <p className="text-xs text-secondary">
-            The official notice does not specify the {technicalUnverifiedAspects(rule).join(' and ')} for
-            this document. Technical compliance is not verified by this toolkit — check the official
-            instructions before you apply.
-          </p>
-        )}
-        {hasTool && (
-          <p className="text-xs text-secondary">Opens in a new tab with the size range already entered.</p>
-        )}
+        {entry.authorityName === 'UPSC' && (rule.documentKey === 'signature' || rule.documentKey === 'photo')
+          ? <p>{rule.documentKey === 'signature'
+            ? 'See Instructions and FAQs on the UPSC portal for signature uploads.'
+            : 'See the document upload instructions on the UPSC portal home page.'}</p>
+          : (rule.requiredness === 'CONDITIONAL' || rule.instructions !== promptFor(entry, rule)) &&
+            <InstructionDetails rule={rule} />}
         {file && (
           <ul className="space-y-1">
             {rule.checks.map((check) => {
@@ -294,7 +310,7 @@ function CardDetails({
 /**
  * The Download All flow (thank-you page, owner 2026-12-08): the ZIP is
  * built first and handed to the browser second; only then does the
- * applicant land on the thank-you page. If the build fails, onFailure
+ * success handler run. If the build fails, onFailure
  * runs instead and the applicant stays on the exam page with the
  * fallback note — a failed download never shows the thank-you page.
  * Dependencies are injected so the behaviour is testable without a
@@ -783,11 +799,18 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
     // that is Ready now, even if some required documents are missing.
     if (readiness.eligibleFiles.length === 0) return;
     const checklist = buildChecklist();
+    const downloadRevision = revisionRef.current;
     await downloadAllZip({
       buildZip: () => buildEligibleZip(readiness.eligibleFiles, entry.slug),
       save: downloadBlob,
       fileName: entry.zipFileName,
       onSuccess: () => {
+        // A download is not a draft save. Keep the editor and its leave
+        // guard intact, including when edits arrived during ZIP assembly.
+        if (dirty || revisionRef.current !== downloadRevision) {
+          setDownloadNote('ZIP download started. Check your downloads folder.');
+          return;
+        }
         try {
           sessionStorage.setItem(THANK_YOU_CHECKLIST_KEY, JSON.stringify(checklist));
         } catch {
@@ -891,6 +914,8 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
         const notApplicable = row?.applicability === 'NOT_APPLICABLE';
         const answered = row?.applicability !== 'UNANSWERED';
         const tool = toolHref(entry, rule);
+        const unverified = technicalUnverifiedAspects(rule);
+        const specs = specLine(rule);
         const feedback = file ? entry.formatFeedback(rule, file, validations[rule.documentKey]) : '';
         // Only the actionable "needs changes" feedback stays visible; the
         // rest of the format feedback is covered by the status line and the
@@ -901,20 +926,26 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
             <h3 className="type-h4">
               {rule.label}{' '}
               <span className="ml-1 inline-block rounded-full border border-line-strong px-2 py-0.5 align-middle text-xs font-semibold">
-                {requirednessLabel(rule)}
+                {requirednessLabel(rule, row?.applicability)}
               </span>
             </h3>
             {!notApplicable && rule.instructions && (
-              <p className="text-sm text-secondary">{summarizeInstructions(rule.instructions, 100).summary}</p>
+              <p className="text-sm text-secondary">{promptFor(entry, rule)}</p>
             )}
             {ownsQuestion(rule) && questionControl(rule.condition!.questionKey)}
             {notApplicable ? (
-              <p className="font-semibold" role="status">{statusText(entry, rule, row, file)}</p>
+              <p className="font-semibold" role="status">{statusText(rule, row)}</p>
             ) : (
               <>
-                <p className="font-semibold" role="status">{statusText(entry, rule, row, file, !!validating[rule.documentKey])}</p>
+                {file && answered && <p className="font-semibold" role="status">{statusText(rule, row, !!validating[rule.documentKey])}</p>}
                 {answered && (
                   <div className="space-y-2">
+                    {unverified.length > 0 && (
+                      <p className="text-sm text-secondary">
+                        {entry.authorityName === 'UPSC' && 'The notice does not specify format, file size or dimensions. '}
+                        The toolkit cannot verify {unverified.join(' or ')}. Check the official {entry.authorityName} portal instructions.
+                      </p>
+                    )}
                     {tool && (
                       <p>
                         <Link to={tool.href} target="_blank" rel="noopener noreferrer" className="btn-secondary">
@@ -923,8 +954,7 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
                       </p>
                     )}
                     <div>
-                      <span className="block text-sm font-semibold">Choose your file</span>
-                      <span className="mt-1 block text-xs font-normal text-secondary">{specLine(rule)}</span>
+                      {specs && <span className="mt-1 block text-xs font-normal text-secondary">{specs}</span>}
                       <input
                         id={`exam-file-${rule.documentKey}`}
                         className="file-picker-input sr-only"
@@ -970,7 +1000,7 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
                               }));
                             }}
                           />
-                          I confirm: {typeof check.value === 'string' ? check.value : check.sourceValueText}
+                          {confirmationText(entry, rule, check)}
                         </label>
                       );
                     })}
@@ -988,9 +1018,9 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
                     )}
                   </div>
                 )}
-                <CardDetails entry={entry} rule={rule} row={row} file={file} hasTool={!!tool} />
               </>
             )}
+            <CardDetails entry={entry} rule={rule} row={row} file={notApplicable ? undefined : file} />
           </article>
         );
       })}
@@ -1009,15 +1039,13 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
                   {!notApplicable && (
                     <>
                       <p className="font-semibold">{rule.label}</p>
-                      {rule.instructions && <p className="text-sm text-secondary">{summarizeInstructions(rule.instructions, 100).summary}</p>}
+                      {rule.instructions && <p className="text-sm text-secondary">{promptFor(entry, rule)}</p>}
                     </>
                   )}
                   {ownsQuestion(rule) && questionControl(rule.condition!.questionKey)}
                   {notApplicable ? (
                     <p className="text-sm font-semibold" role="status">Doesn’t apply to you — nothing to do.</p>
-                  ) : !answered ? (
-                    <p className="text-sm font-semibold" role="status">Answer the question first.</p>
-                  ) : (
+                  ) : !answered ? null : (
                     <>
                       <p>
                         <a className="inline-flex min-h-[44px] items-center py-2 text-primary underline" href={entry.portalUrl} target="_blank" rel="noopener noreferrer">
@@ -1043,7 +1071,7 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
                       </label>
                     </>
                   )}
-                  <CardDetails entry={entry} rule={rule} row={row} file={undefined} hasTool={false} />
+                  <CardDetails entry={entry} rule={rule} row={row} file={undefined} />
                 </li>
               );
             })}
@@ -1051,7 +1079,7 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
         </>
       )}
 
-      <div className="sticky bottom-0 z-10 -mx-4 border-t border-line bg-surface px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+      <div className="sticky bottom-0 z-10 -mx-4 rounded-xl border border-line bg-surface px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
         <div className="mx-auto flex w-full max-w-content flex-wrap items-center gap-3">
           <button type="button" className="btn-secondary" disabled={checking} onClick={() => void validateAll()}>
             {checking ? 'Checking…' : 'Check all files'}

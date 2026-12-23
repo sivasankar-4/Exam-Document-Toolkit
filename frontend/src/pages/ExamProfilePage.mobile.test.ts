@@ -14,11 +14,10 @@ describe('mobile requirement summaries', () => {
     expect(r.truncated).toBe(true);
     expect(r.summary).toBe('Upload a recent passport size colour photograph.');
   });
-  it('cuts at word boundary when first sentence is too long', () => {
+  it('links to complete instructions when the first sentence is too long', () => {
     const r = summarizeInstructions('word '.repeat(100));
     expect(r.truncated).toBe(true);
-    expect(r.summary.length).toBeLessThanOrEqual(181);
-    expect(r.summary.endsWith('…')).toBe(true);
+    expect(r.summary).toBe('Read the full requirements in Details.');
   });
   it('never ends a summary at a decimal or numbered fragment (live-QA fix 2026-12-12)', () => {
     const text = 'Handwritten declaration in English only, in the candidate’s own handwriting '

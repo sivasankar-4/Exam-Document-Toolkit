@@ -143,7 +143,10 @@ function enforcePrintedSize(check: DraftCheckInput): DraftCheckInput {
 }
 
 /** Build the renderable profile for one researched draft. */
-export function profileFromDraft(draft: RequirementDraftInput, profileId: string): ActiveProfile {
+export function profileFromDraft(
+  draft: RequirementDraftInput, profileId: string,
+  alternative?: { documentKey: string; replaces: string },
+): ActiveProfile {
   return {
     // Local draft identifiers only — these are not database profile/version
     // ids and are never sent to the Model B API.
@@ -152,6 +155,7 @@ export function profileFromDraft(draft: RequirementDraftInput, profileId: string
     scope: draft.scope,
     rules: draft.rules.map((rule) => ({
       ...rule,
+      ...(rule.documentKey === alternative?.documentKey ? { replaces: alternative.replaces } : {}),
       checks: rule.checks.map(enforcePrintedSize),
       preparationMethod: preparationMethodFor(rule),
     })),

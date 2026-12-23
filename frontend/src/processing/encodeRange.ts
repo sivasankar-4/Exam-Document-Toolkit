@@ -107,7 +107,7 @@ export async function encodeToRangeWith(
   if (!withinMax && maxBytes != null) {
     note = `Even the lowest JPEG quality exceeds the configured maximum of ${formatLimitBytes(maxBytes)}. Reduce the pixel dimensions if the specification allows a range.`;
   } else if (!withinMin && minBytes != null) {
-    note = `The file is below the configured minimum of ${formatLimitBytes(minBytes)}. Files are never padded with junk data; increase dimensions or quality if the specification allows.`;
+    note = `The file is below the configured minimum of ${formatLimitBytes(minBytes)}. Files are never padded. JPEG quality is automatic. Try a clearer original or increase the pixel dimensions if your exam allows it.`;
   }
   return { blob: best, quality: bestQuality, withinRange: withinMin && withinMax, note };
 }

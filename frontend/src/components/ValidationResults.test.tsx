@@ -53,10 +53,25 @@ describe('ValidationResults simple display', () => {
     });
     expect(text).toContain('File format');
     expect(text).toContain('File type');
-    expect(text).toContain('PDF readability');
+    expect(text).toContain('Opening the PDF');
     // Minimum + maximum merge into one File size row.
     expect(text.match(/File size/g)).toHaveLength(1);
     expect(text).not.toMatch(/MIME|Requirement:|Your file:|Expected:|technical/);
+  });
+
+  it('uses neutral labels for failed checks and does not award a size pass without a limit', async () => {
+    const text = await render({
+      overall: 'FAIL', detectedFormat: 'JPEG', sizeBytes: 5000,
+      widthPx: null, heightPx: null, pdfPageCount: null,
+      checks: [
+        { ...check('File size', 'PASS'), mandatory: false },
+        check('Image readability', 'FAIL', 'Choose another image.'),
+      ],
+    });
+    expect(text).toContain('Opening the image');
+    expect(text).toContain('No size limit entered');
+    expect(text).not.toContain('PASS');
+    expect(text).not.toContain('opens successfully');
   });
 
   it('a failed check shows one short next step, nothing else', async () => {

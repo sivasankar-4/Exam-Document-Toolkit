@@ -32,6 +32,15 @@ export interface ScrollLocation {
 
 export type ScrollNavigationType = 'POP' | 'PUSH' | 'REPLACE';
 
+export function hashTargetId(hash: string): string {
+  const id = hash.slice(1);
+  try {
+    return decodeURIComponent(id);
+  } catch {
+    return id;
+  }
+}
+
 export function createScrollManager(env: ScrollEnvironment) {
   const positions = new Map<string, number>();
   let currentKey: string | null = null;
@@ -39,13 +48,7 @@ export function createScrollManager(env: ScrollEnvironment) {
 
   function scrollToHash(hash: string): boolean {
     if (!hash) return false;
-    let id = hash.slice(1);
-    try {
-      id = decodeURIComponent(id);
-    } catch {
-      // Malformed escape in the hash: fall back to the raw id.
-    }
-    const element = env.findElementById(id);
+    const element = env.findElementById(hashTargetId(hash));
     if (!element) return false;
     element.scrollIntoView();
     return true;
@@ -60,6 +63,9 @@ export function createScrollManager(env: ScrollEnvironment) {
     },
 
     onNavigate(location: ScrollLocation, navigationType: ScrollNavigationType): void {
+      // StrictMode replays the initial effect. It isn't a Back/Forward
+      // navigation and mustn't restore zero over the first hash scroll.
+      if (navigationType === 'POP' && currentKey === location.key) return;
       const isFirstLoad = !started;
       started = true;
       if (currentKey !== null && currentKey !== location.key) {

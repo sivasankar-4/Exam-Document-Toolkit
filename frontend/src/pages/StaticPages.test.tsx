@@ -36,15 +36,15 @@ describe('Contact page', () => {
 
 describe('Privacy page', () => {
   it('distinguishes browser drafts, API requests, external links and admin PDF imports', () => {
-    expect(privacyHtml).toContain('not sent to the configured server');
-    expect(privacyHtml).toContain('files and your checklist confirmations are saved in this browser');
+    expect(privacyHtml).toContain('not sent to our server');
+    expect(privacyHtml).toContain('files, answers and checklist confirmations stay in this browser');
     expect(privacyHtml).toContain('Google AdSense');
     expect(privacyHtml).toContain('External sites you choose to visit may use their own cookies.');
-    expect(privacyHtml).toContain('Public requests can include the exam search text or exam IDs');
+    expect(privacyHtml).toContain('may send your search text or the exam you select');
     expect(privacyHtml).toContain('Share options send a pre-written message and the toolkit link');
-    expect(privacyHtml).toContain("Admin sign-in details are kept in this browser tab&#x27;s session storage");
-    expect(privacyHtml).toContain('sent to the configured server with admin requests');
-    expect(privacyHtml).toContain('sends an official notification PDF to the configured server');
+    expect(privacyHtml).toContain("This tab stores a session token");
+    expect(privacyHtml).toContain('sends it with authenticated admin requests');
+    expect(privacyHtml).toContain('sends an official notification PDF to our server');
     expect(privacyHtml).toContain('stores extracted details and evidence, not the original PDF');
     expect(privacyHtml).toContain('Temporary upload files and server logs may be handled by the hosting setup');
     expect(privacyHtml).toContain('does not specify how long they are kept');

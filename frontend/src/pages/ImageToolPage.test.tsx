@@ -2,6 +2,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { StaticRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { ToolkitProvider } from '../state/ToolkitContext';
+import { SpecSummary } from '../components/ui';
+import { blankSpec } from '../components/SpecForm';
 import ImageToolPage from './ImageToolPage';
 
 describe('Photo Resizer default dimensions', () => {
@@ -15,7 +17,7 @@ describe('Photo Resizer default dimensions', () => {
     );
 
     expect(html).toContain(
-      'Starting dimensions are 350 × 450 px. Edit them to match your exam notice; these values are not confirmed requirements for any exam.',
+      'Starting dimensions are examples. Check your exam notice before preparing.',
     );
     for (const field of ['width', 'height', 'min-size-kb', 'max-size-kb', 'format']) {
       expect(html).toContain(`id="spec-custom-photo-${field}"`);
@@ -27,4 +29,13 @@ describe('Photo Resizer default dimensions', () => {
     expect(html).toContain('value="350"');
     expect(html).toContain('value="450"');
   });
+});
+
+describe('One-sided size limits', () => {
+  it.each([[null, 1000, 'Up to 1.0 KB'], [2000, null, 'At least 2.0 KB']] as const)(
+    'explains %s to %s bytes without a placeholder', (minSizeBytes, maxSizeBytes, expected) => {
+      const spec = { ...blankSpec('photo', 'PHOTOGRAPH', 'Photo', 350, 450), minSizeBytes, maxSizeBytes };
+      expect(renderToStaticMarkup(<SpecSummary spec={spec} />)).toContain(expected);
+    },
+  );
 });

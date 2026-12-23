@@ -151,7 +151,7 @@ describe('technically unverified but applicant-confirmed', () => {
     const photo = cardFor('Photograph');
     const before = progress();
     await chooseFile(photo.querySelector('input[type="file"]')!, jpegFile('photo.jpg', 50_000));
-    expect(photo.textContent).toContain('not verified by this toolkit');
+    expect(photo.textContent).toContain('The toolkit cannot verify format or file size');
     expect(progress().ready).toBe(before.ready);
     expect(zipButton().disabled).toBe(true);
     await tick(photo);

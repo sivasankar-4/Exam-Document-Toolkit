@@ -1,3 +1,4 @@
+import { A4, PAGE_MARGIN, pageLayout, previewSources, type Turns } from './imagePage';
 import {
   CorruptPageTreeError,
   EncryptedPDFError,
@@ -19,6 +20,7 @@ import {
   UnsupportedEncodingError,
   degrees,
 } from 'pdf-lib';
+import { loadImage } from './image';
 
 /**
  * Client-side PDF operations (blueprint §3G), all with pdf-lib on the
@@ -117,19 +119,95 @@ export async function isReadablePdf(file: Blob): Promise<boolean> {
   }
 }
 
-/** True when the file is a JPEG/PNG image pdf-lib can embed. */
-export async function isReadableImage(file: Blob): Promise<boolean> {
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const isPng = bytes.length >= 8
-    && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
-  const isJpeg = bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
-  if (!isPng && !isJpeg) return false;
+// Reuse the conversion from validation while the file is in the list. Never
+// keep a decoded bitmap, or retain a removed file just to cache its JPEG.
+const convertedPhotos = new WeakMap<Blob, Blob>();
+
+async function pdfImageSource(file: Blob): Promise<Blob> {
+  const cached = convertedPhotos.get(file);
+  if (cached) return cached;
+
+  // iOS can supply a JPEG under the original HEIC name, or omit the MIME
+  // type. Check the actual file type box before asking the browser to decode.
+  const header = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+  const brand = String.fromCharCode(...header.subarray(4));
+  if (!/^ftyp(heic|heix|hevc|hevx|mif1|msf1)$/.test(brand)) return file;
+  const mime = brand.startsWith('ftyphe') ? 'image/heic' : 'image/heif';
+  const photo = await loadImage(file.slice(0, file.size, mime));
+  const canvas = document.createElement('canvas');
   try {
-    const doc = await PDFDocument.create();
-    if (isPng) await doc.embedPng(bytes); else await doc.embedJpg(bytes);
+    // Native decoding already applies the HEIF display transform. Keep the
+    // canvas bounded even for 48 MP originals (~300 dpi on the A4 print area).
+    const { naturalWidth: w, naturalHeight: h } = photo;
+    if (!w || !h) throw new Error('Empty photo');
+    const scale = Math.min(1, 3200 / Math.max(w, h));
+    canvas.width = Math.max(1, Math.round(w * scale));
+    canvas.height = Math.max(1, Math.round(h * scale));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas unavailable');
+    ctx.fillStyle = 'white';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(photo, 0, 0, canvas.width, canvas.height);
+    const jpeg = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.95));
+    if (!jpeg?.size) throw new Error('Photo conversion failed');
+    convertedPhotos.set(file, jpeg);
+    return jpeg;
+  } finally {
+    canvas.width = canvas.height = 0;
+    photo.removeAttribute('src');
+  }
+}
+
+async function embedPdfImage(doc: PDFDocument, file: Blob) {
+  const source = await pdfImageSource(file);
+  const bytes = new Uint8Array(await source.arrayBuffer());
+  if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) {
+    // pdf-lib expands PNG pixels into several full-size buffers. Inspect IHDR first.
+    const header = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    if (header.getUint32(16) * header.getUint32(20) > 32_000_000) {
+      throw new Error('PNG exceeds the 32 megapixel decoding budget');
+    }
+    return { image: await doc.embedPng(bytes), orientation: 1, source, png: true };
+  }
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return { image: await doc.embedJpg(bytes), orientation: jpegExifOrientation(bytes), source, png: false };
+  }
+  throw new Error('Unsupported image');
+}
+
+/** Validate with the same local decoders as the final PDF, including HEIF. */
+export async function isReadableImage(file: Blob): Promise<boolean> {
+  try {
+    const { image, orientation, source, png } = await embedPdfImage(await PDFDocument.create(), file);
+    const thumbnail = await makeThumbnail(source, image.width, image.height, orientation);
+    previewSources.set(file, { source, thumbnail, orientation, png, width: image.width, height: image.height });
     return true;
   } catch {
     return false;
+  }
+}
+
+// Only the open preview needs full resolution. Validation is sequential, so
+// at most one temporary bitmap and one small canvas are live here.
+async function makeThumbnail(source: Blob, width: number, height: number, orientation: number) {
+  if (typeof createImageBitmap !== 'function' || typeof document === 'undefined'
+    || Math.max(width, height) <= 256) return undefined;
+  const scale = 256 / Math.max(width, height);
+  const canvas = document.createElement('canvas');
+  let bitmap: ImageBitmap | undefined;
+  try {
+    canvas.width = Math.max(1, Math.round((orientation >= 5 ? height : width) * scale));
+    canvas.height = Math.max(1, Math.round((orientation >= 5 ? width : height) * scale));
+    bitmap = await createImageBitmap(source, { resizeWidth: canvas.width, resizeHeight: canvas.height });
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return undefined;
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    return await new Promise<Blob | undefined>(resolve => canvas.toBlob(blob => resolve(blob ?? undefined)));
+  } catch {
+    return undefined; // Native lazy images remain available on older browsers.
+  } finally {
+    bitmap?.close();
+    canvas.width = canvas.height = 0;
   }
 }
 
@@ -217,42 +295,35 @@ function orientedPlacement(
 
 type NamedBlob = Blob & { name?: string };
 
-/** Combine images (JPEG/PNG) into one A4 PDF, one image per page, fitted with margins. */
-export async function imagesToPdf(images: NamedBlob[], marginPt = 36): Promise<Blob> {
+/** Combine images into one A4 PDF, one image per page, fitted with margins. */
+export async function imagesToPdf(images: NamedBlob[], marginPt = PAGE_MARGIN, turns: Turns[] = [], progress?: (text: string) => void): Promise<Blob> {
   const doc = await PDFDocument.create();
-  const A4: [number, number] = [595.28, 841.89];
-  for (const blob of images) {
-    const bytes = new Uint8Array(await blob.arrayBuffer());
-    const isPng = bytes[0] === 0x89 && bytes[1] === 0x50;
-    let image;
+  for (const [index, blob] of images.entries()) {
+    progress?.(`Preparing page ${index + 1} of ${images.length}…`);
+    let image, orientation;
     try {
-      image = isPng ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
+      ({ image, orientation } = await embedPdfImage(doc, blob));
+      // Release decoded PNG channels before moving on to the next photo.
+      await image.embed();
     } catch {
-      throw new Error(blob.name
-        ? `"${blob.name}" could not be opened. Choose JPEG or PNG images that open normally and try again.`
-        : 'One of the selected images could not be opened. Choose JPEG or PNG images that open normally and try again.');
+      const name = blob.name ? `"${blob.name}"` : 'One of the selected images';
+      throw new Error(`${name} could not be opened. Try a smaller JPEG or PNG copy. HEIC/HEIF requires a compatible browser.`);
     }
-    const orientation = isPng ? 1 : jpegExifOrientation(bytes);
-    const swapped = orientation >= 5;
-    const displayW = swapped ? image.height : image.width;
-    const displayH = swapped ? image.width : image.height;
     const page = doc.addPage(A4);
-    const maxW = A4[0] - marginPt * 2;
-    const maxH = A4[1] - marginPt * 2;
-    const scale = Math.min(maxW / displayW, maxH / displayH);
-    const w = image.width * scale;
-    const h = image.height * scale;
-    page.drawImage(image, orientedPlacement(orientation, w, h, A4[0], A4[1]));
+    const layout = pageLayout(image.width, image.height, orientation, turns[index] ?? 0, marginPt);
+    page.drawImage(image, orientedPlacement(layout.orientation, layout.w, layout.h, ...A4));
   }
+  progress?.('Saving the PDF…');
   const out = await doc.save();
   return new Blob([out.buffer as ArrayBuffer], { type: 'application/pdf' });
 }
 
 /** Merge PDFs in the given order. A bad file is named in the error when known. */
-export async function mergePdfs(files: NamedBlob[]): Promise<Blob> {
+export async function mergePdfs(files: NamedBlob[], progress?: (text: string) => void): Promise<Blob> {
   return guardPdf(async () => {
   const merged = await PDFDocument.create();
-  for (const file of files) {
+  for (const [index, file] of files.entries()) {
+    progress?.(`Merging file ${index + 1} of ${files.length}…`);
     let src: PDFDocument;
     try {
       src = await loadPdf(file);
@@ -267,6 +338,7 @@ export async function mergePdfs(files: NamedBlob[]): Promise<Blob> {
     const pages = await merged.copyPages(src, src.getPageIndices());
     pages.forEach((p) => merged.addPage(p));
   }
+  progress?.('Saving the PDF…');
   const out = await merged.save();
   return new Blob([out.buffer as ArrayBuffer], { type: 'application/pdf' });
   });
@@ -327,17 +399,21 @@ export async function rotatePages(file: Blob, angleDeg: 90 | 180 | 270, pageIndi
  */
 export async function bestEffortCompress(file: Blob): Promise<{ blob: Blob; note: string }> {
   return guardPdf(async () => {
-  const src = await loadPdf(file);
-  // Re-saving with object streams strips unused objects and can shrink some files.
-  const out = await src.save({ useObjectStreams: true });
-  const blob = new Blob([out.buffer as ArrayBuffer], { type: 'application/pdf' });
-  const savedPct = file.size > 0 ? Math.max(0, Math.round((1 - blob.size / file.size) * 100)) : 0;
-  return {
-    blob,
-    note:
-      savedPct > 0
-        ? `Reduced the PDF by ${savedPct}%. Scanned pages cannot be made smaller with this tool; that would require turning them into images and rebuilding the PDF.`
-        : 'This PDF did not get smaller. This tool cannot shrink scanned pages because it does not turn them into images and rebuild the PDF. The original file is unchanged.',
-  };
+    const src = await loadPdf(file);
+    // Re-saving with object streams strips unused objects and can shrink some files.
+    const out = await src.save({ useObjectStreams: true });
+    const blob = new Blob([out.buffer as ArrayBuffer], { type: 'application/pdf' });
+    const savedBytes = file.size - blob.size;
+    const percent = (savedBytes * 100) / file.size;
+    const reduction = percent < 1
+      ? 'less than 1% (' + savedBytes + (savedBytes === 1 ? ' byte)' : ' bytes)')
+      : percent > 99 ? 'over 99%' : Math.round(percent) + '%';
+    return {
+      blob,
+      note:
+        savedBytes > 0
+          ? `Reduced the PDF by ${reduction}. Scanned pages cannot be made smaller with this tool; that would require turning them into images and rebuilding the PDF.`
+          : 'This PDF did not get smaller. This tool cannot shrink scanned pages because it does not turn them into images and rebuild the PDF. The original file is unchanged.',
+    };
   });
 }

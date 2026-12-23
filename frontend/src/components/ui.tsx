@@ -87,7 +87,10 @@ export function SpecSummary({ spec }: { spec: DocumentSpec }) {
   if (spec.minWidthPx || spec.maxWidthPx) rows.push(['Width range', `${spec.minWidthPx ?? '—'} – ${spec.maxWidthPx ?? '—'} px`]);
   if (spec.minHeightPx || spec.maxHeightPx) rows.push(['Height range', `${spec.minHeightPx ?? '—'} – ${spec.maxHeightPx ?? '—'} px`]);
   if (spec.minSizeBytes != null || spec.maxSizeBytes != null) {
-    rows.push(['File size', `${formatBytes(spec.minSizeBytes)} – ${formatBytes(spec.maxSizeBytes)}`]);
+    const { minSizeBytes: min, maxSizeBytes: max } = spec;
+    rows.push(['File size', min == null ? `Up to ${formatBytes(max)}`
+      : max == null ? `At least ${formatBytes(min)}`
+      : `${formatBytes(min)} – ${formatBytes(max)}`]);
   }
   if (spec.aspectRatio) rows.push(['Aspect ratio', spec.aspectRatio]);
   if (spec.backgroundRule) rows.push(['Background', spec.backgroundRule]);

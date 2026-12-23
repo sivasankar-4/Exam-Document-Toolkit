@@ -153,14 +153,18 @@ function guidanceFor(
         requirement: `The file must be at least ${ctx.spec?.minSizeBytes ?? ''} bytes.`,
         actual: `Your file is ${sizeText}.`,
         expected: `At least ${ctx.spec?.minSizeBytes ?? ''} bytes.`,
-        action: ok ? done : 'Your file is smaller than the allowed minimum. Use a higher-quality original scan or photograph, or prepare it again with less compression.',
+        action: ok ? done : ctx.detected === 'PDF'
+          ? 'Your PDF is smaller than the minimum. Check the limit and try the original PDF.'
+          : 'Your file is smaller than the allowed minimum. Compression is automatic. Try a clearer original or increase the pixel dimensions if your exam allows it.',
       };
     case 'Maximum file size':
       return {
         requirement: `The file must be no larger than ${ctx.spec?.maxSizeBytes ?? ''} bytes.`,
         actual: `Your file is ${sizeText}.`,
         expected: `No more than ${ctx.spec?.maxSizeBytes ?? ''} bytes.`,
-        action: ok ? done : 'Your file is larger than the allowed size. Prepare it again with the tool — it compresses to the allowed range — or use a smaller original.',
+        action: ok ? done : ctx.detected === 'PDF'
+          ? 'Your PDF exceeds the size limit. Compression is best effort and the result may still be too large. Use Check a PDF to recheck the compressed file against the same limit.'
+          : 'Your file is larger than the allowed size. Try a smaller original or reduce the pixel dimensions if your exam allows it.',
       };
     case 'File size':
       return {

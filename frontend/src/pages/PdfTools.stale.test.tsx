@@ -150,7 +150,7 @@ describe('PdfTools stale outcomes (2026-12-14)', () => {
       return { pageCount: 3, sizeBytes: 1234, title: null };
     });
     const { container, openTab, pick, clickAction, cleanup } = await renderTools();
-    await openTab('Split / extract');
+    await openTab('Extract PDF pages');
     await pick('#pdf-split-file', [pdfFile('bad.pdf')]);
     await clickAction('Extract pages');
     expect(container.textContent).toContain('could not be opened');
@@ -163,7 +163,7 @@ describe('PdfTools stale outcomes (2026-12-14)', () => {
 
   it('Split: changing the page range clears the old extracted download', async () => {
     const { container, openTab, pick, clickAction, setValue, cleanup } = await renderTools();
-    await openTab('Split / extract');
+    await openTab('Extract PDF pages');
     await pick('#pdf-split-file', [pdfFile('good.pdf')]);
     await clickAction('Extract pages');
     expect(container.textContent).toContain('Download extracted-pages.pdf');
@@ -190,7 +190,7 @@ describe('PdfTools stale outcomes (2026-12-14)', () => {
     const { container, openTab, pick, clickAction, cleanup } = await renderTools();
     await openTab('Compress');
     await pick('#pdf-compress-file', [pdfFile('big.pdf')]);
-    await clickAction('Compress (best effort)');
+    await clickAction('Compress PDF');
     expect(container.textContent).toContain('Download compressed.pdf');
     expect(container.textContent).toContain('Compressed.');
 

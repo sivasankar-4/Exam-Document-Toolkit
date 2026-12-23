@@ -2,6 +2,7 @@ import { PDFDocument } from 'pdf-lib';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DocumentSpec } from '../types';
 import { detectFormat, validateFile, type ValidationReport } from './validate';
+import { bestEffortCompress } from '../processing/pdf';
 
 /**
  * Unit tests for the universal validation engine (blueprint §3H).
@@ -292,11 +293,18 @@ describe('validateFile — PDF handling', () => {
     expect(report.pdfPageCount).toBeNull();
   });
 
-  it('applies size rules to PDFs as well', async () => {
-    const bytes = await realPdfBytes(1);
-    const report = await validateFile(bytes, spec({ maxSizeBytes: 10 }));
-    expect(check(report, 'Maximum file size').status).toBe('FAIL');
-    expect(report.overall).toBe('FAIL');
+  it('rechecks a PDF that is still too large after best-effort compression', async () => {
+    const original = new Blob([(await realPdfBytes(1)).slice()], { type: 'application/pdf' });
+    const compressed = await bestEffortCompress(original);
+    for (const file of [original, compressed.blob]) {
+      const report = await validateFile(await file.arrayBuffer(), spec({ maxSizeBytes: 10 }));
+      const size = check(report, 'Maximum file size');
+      expect(size.status).toBe('FAIL');
+      expect(size.action).toMatch(/best[- ]effort/i);
+      expect(size.action).toMatch(/recheck.*same limit/i);
+      expect(size.action).not.toMatch(/compresses to the allowed range/i);
+      expect(report.overall).toBe('FAIL');
+    }
   });
 });
 
@@ -326,6 +334,9 @@ describe('validateFile — plain-English guidance fields (UI spec §9/§13)', ()
     const c = check(report, 'Minimum file size');
     expect(c.status).toBe('FAIL');
     expect(c.action).toMatch(/smaller than the allowed minimum/i);
+    expect(c.action).toMatch(/compression is automatic/i);
+    expect(c.action).toMatch(/pixel dimensions if your exam allows/i);
+    expect(c.action).not.toMatch(/less compression/i);
   });
 
   it('wrong dimensions say what was measured and what was required', async () => {

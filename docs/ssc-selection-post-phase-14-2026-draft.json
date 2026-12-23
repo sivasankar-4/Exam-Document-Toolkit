@@ -300,7 +300,7 @@
       "condition": null,
       "documentKey": "live-photo",
       "fulfillment": "OFFICIAL_PORTAL",
-      "instructions": "Capture your live photograph in the application module using a webcam or mobile device. Do not use a pre-existing photograph: capturing a photograph of an existing photograph is rejected. Use good light and a plain background, keep the camera at eye level, look straight ahead, and keep your face fully inside the area delineated by the camera. Do not wear a cap, mask or glasses/spectacles. The captured photograph must be clear with a full frontal view.",
+      "instructions": "Capture a new live photo in the application module using a webcam or mobile device; a photo of an existing photo is rejected.\nUse good light and a plain background. Keep the camera at eye level, look straight ahead and keep your face within the marked area.\nDo not wear a cap, mask or glasses. The photo must be clear, with a full frontal view.",
       "label": "Capture your live photograph on the SSC portal",
       "requiredness": "REQUIRED"
     },
@@ -346,7 +346,7 @@
       "condition": null,
       "documentKey": "signature",
       "fulfillment": "TOOLKIT",
-      "instructions": "Upload the scanned signature in JPEG/JPG format (10 to 20 KB). Para 11.10 states the image dimension of the signature should be about 6.0 cm (width) x 2.0 cm (height); Annexure-V Part-B states about 4.0 cm (width) x 2.0 cm (height). The Notice is not consistent about the width, so follow the instructions shown on the portal. Applications with blurred/miniature signatures will be rejected summarily.",
+      "instructions": "Upload a scanned signature in JPEG/JPG (10 to 20 KB).\nPara 11.10 gives about 6.0 cm wide x 2.0 cm high; Annexure-V Part-B gives about 4.0 x 2.0 cm.\nThe notice differs on width; follow the portal. Blurred or miniature signatures will be rejected.",
       "label": "Scanned signature",
       "requiredness": "REQUIRED"
     },
@@ -371,7 +371,7 @@
       },
       "documentKey": "disability-certificate",
       "fulfillment": "EXTERNAL_FILE",
-      "instructions": "PwBD and PwD candidates seeking the facility of a scribe are required to upload the applicable certificate while filling the application form: Annexure-VIII/Disability Certificate for Blindness, Locomotor Disability (Both Arms affected) and Cerebral Palsy; Annexure-IA/Disability Certificate for the remaining PwBD categories; and Annexure-IIA and Annexure-IIB/Disability Certificate for PwD candidates with disability less than 40% and difficulty in writing. The Notice does not print a file format or file-size limit for this upload.",
+      "instructions": "PwBD and PwD candidates seeking a scribe must upload the applicable disability certificate with the application form.\nAnnexure-VIII: blindness, locomotor disability (both arms affected), and cerebral palsy.\nAnnexure-IA: remaining PwBD categories.\nAnnexures IIA and IIB: PwD candidates with less than 40% disability and difficulty writing.\nThe notice does not specify file format or size.",
       "label": "Certificate of Disability",
       "requiredness": "CONDITIONAL"
     },
@@ -396,7 +396,7 @@
       },
       "documentKey": "thumb-impression",
       "fulfillment": "TOOLKIT",
-      "instructions": "For the PwD(VH) candidates, the thumb impression is also allowed in place of the scanned signature. The Notice does not print a separate file format or file-size limit for the thumb impression.",
+      "instructions": "PwD(VH) candidates may use a thumb impression instead of a scanned signature.\nThe notice does not specify a separate file format or size limit for the thumb impression.",
       "label": "Thumb impression (for PwD(VH) candidates, instead of signature)",
       "requiredness": "CONDITIONAL"
     }

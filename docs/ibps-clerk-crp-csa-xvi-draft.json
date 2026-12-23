@@ -177,7 +177,7 @@
     },
     {
       "editionOrCorrigendum": "Detailed Notification dated 01.08.2026; Corrigendum dated 29.09.2026 updates Annexure I vacancies only, other terms unchanged",
-      "excerpt": "Reviewed source summary: The applicant has to write the declaration in English only clearly on a white paper with black ink. File type: jpg / jpeg; Dimensions: 800 x 400 pixels in 200 DPI (Preferred for required quality) i.e. 10 cm * 5 cm (Width * Height); File Size: 50 KB – 100 KB. The declaration must be in the candidate's hand writing, in English only, NOT IN CAPITAL LETTERS, with the printed IBPS text beginning 'I,_______(Name of the candidate), hereby declare that all the information submitted by me in the application form is correct, true and valid.' Candidates who cannot write may get the text typed and put their left hand thumb impression (if not able to sign also) below the typed declaration.",
+      "excerpt": "Reviewed source summary: The applicant has to write the declaration in English only clearly on a white paper with black ink. File type: jpg / jpeg; Dimensions: 800 x 400 pixels in 200 DPI (Preferred for required quality) i.e. 10 cm * 5 cm (Width * Height); File Size: 50 KB – 100 KB. The declaration must be in the candidate's hand writing, in English only, NOT IN CAPITAL LETTERS, with the printed IBPS text beginning 'I, _______ (Name of the candidate), hereby declare that all the information submitted by me in the application form is correct, true and valid.' Candidates who cannot write may get the text typed and put their left hand thumb impression (if not able to sign also) below the typed declaration.",
       "key": "annexure-iv-declaration",
       "locator": "Annexure IV, Hand-written declaration Image, printed pp. 53-54",
       "supports": [
@@ -208,7 +208,7 @@
         }
       ],
       "title": "IBPS Notification CRP CSA-XVI — Annexure IV: Guidelines for scanning and Upload of Documents",
-      "url": "https://www.ibps.in/wp-content/uploads/Notification_CRP_CSA_XVI-Final.pdf#page=56"
+      "url": "https://www.ibps.in/wp-content/uploads/Notification_CRP_CSA_XVI-Final.pdf#page=57"
     },
     {
       "editionOrCorrigendum": "Detailed Notification dated 01.08.2026; Corrigendum dated 29.09.2026 updates Annexure I vacancies only, other terms unchanged",
@@ -557,7 +557,7 @@
       "condition": null,
       "documentKey": "photo",
       "fulfillment": "TOOLKIT",
-      "instructions": "Upload a recent passport style colour photograph, taken against a light-coloured, preferably white, background. Photograph Image: (4.5cm × 3.5cm). Look straight at the camera with a relaxed face; no caps, hats or dark glasses (religious headwear is allowed but must not cover the face). Dimensions 200 x 230 pixels (preferred). Size of file should be between 20kb–50 kb, and not more than 50kb. The image file should be JPG or JPEG format. Photo uploaded should be of appropriate size and clearly visible.",
+      "instructions": "Upload a recent passport-style colour photograph against a light-coloured, preferably white, background (4.5 cm x 3.5 cm).\nLook straight at the camera with a relaxed face. No caps, hats or dark glasses; religious headwear is allowed if it does not cover the face.\nUse JPG or JPEG, 20–50 KB (not more than 50 KB); 200 x 230 pixels is preferred. Ensure the photo is appropriately sized and clearly visible.",
       "label": "Scanned photograph",
       "requiredness": "REQUIRED"
     },
@@ -580,7 +580,7 @@
       "condition": null,
       "documentKey": "live-photo",
       "fulfillment": "OFFICIAL_PORTAL",
-      "instructions": "In addition to the scanned photograph, capture and upload your live photograph on the IBPS registration portal either by using webcam or mobile phone. On selecting \"Capture Photo\", the webcam is activated and the picture taken is auto uploaded in the application form. On selecting \"Click here to Scan\", use a mobile phone to scan the QR code, take the photograph on the phone, and on selecting the taken picture it is auto uploaded. Do's: ensure the photo is captured against a light coloured, preferably white, background with adequate light; look straight at the webcam/camera; photograph should be of passport size. Don'ts: do not upload a small size photograph; do not wear coloured glasses or sunglasses/cap; no shadow on face, not facing the camera, distorted face, face covered with mask, or blurred image; photo not to be taken in dark/improper background. No file format, file size, pixel dimensions or DPI for the captured live photograph are printed. This is separate from the scanned photograph; the scanned photograph specifications are not assigned to it.",
+      "instructions": "Separately from the scanned photo, capture and upload a live photo on the IBPS registration portal using a webcam or phone.\nChoose Capture Photo to activate the webcam and auto-upload the picture. Or choose Click here to Scan, scan the QR code with your phone, take and select the photo to auto-upload it.\nUse a passport-size photo with adequate light and a light-coloured, preferably white, background. Look straight at the camera.\nDo not use a small, blurred or distorted photo, a dark or improper background, shadows on the face, coloured glasses, sunglasses, a cap or a mask.\nNo file format, size, pixel dimensions or DPI are printed for the live photo; the scanned-photo specifications do not apply to it.",
       "label": "Live photograph (portal capture)",
       "requiredness": "REQUIRED"
     },
@@ -659,7 +659,7 @@
       "condition": null,
       "documentKey": "signature",
       "fulfillment": "TOOLKIT",
-      "instructions": "Sign on white paper with Black Ink pen. Dimensions 140 x 60 pixels (preferred). Size of file should be between 10kb – 20kb; ensure that the size of the scanned image is not more than 20kb. Signature (Not in CAPITAL LETTERS) uploaded should be of appropriate size and clearly visible. The image file should be JPG or JPEG format.",
+      "instructions": "Sign on white paper with black ink, not in capital letters. Ensure the signature is appropriately sized and clearly visible.\nUse JPG or JPEG, 10–20 KB (not more than 20 KB); 140 x 60 pixels is preferred.",
       "label": "Scanned signature",
       "requiredness": "REQUIRED"
     },
@@ -738,7 +738,7 @@
       "condition": null,
       "documentKey": "thumb-impression",
       "fulfillment": "TOOLKIT",
-      "instructions": "Put your left thumb impression on white paper with black or blue ink. File type: jpg / jpeg. Dimensions: 240 x 240 pixels in 200 DPI (Preferred for required quality) i.e 3 cm * 3 cm (Width * Height). File Size: 20 KB – 50 KB. If a candidate is not having left thumb, he/she may use his/her right thumb. If both thumbs are missing, take the impression of one of the fingers of the left hand starting from the forefinger; if there are no fingers on the left hand, one of the fingers of the right hand starting from the forefinger; if no fingers are available, the impression of left toe may be taken. In all such cases where left thumb impression is not uploaded, specify in the uploaded document the name of finger and the specification of left/right hand or toe.",
+      "instructions": "Put your left thumb impression on white paper in black or blue ink.\nUse JPG or JPEG, 20–50 KB; 240 x 240 pixels at 200 DPI (3 x 3 cm) is preferred for required quality.\nIf the left thumb is missing, use the right thumb. If both are missing, use a left-hand finger starting with the forefinger; if none, use a right-hand finger starting with the forefinger; if no fingers are available, use the left toe.\nWhen not uploading the left thumb, specify the finger and left or right hand, or the toe, in the uploaded document.",
       "label": "Left thumb impression",
       "requiredness": "REQUIRED"
     },
@@ -818,7 +818,7 @@
       "condition": null,
       "documentKey": "handwritten-declaration",
       "fulfillment": "TOOLKIT",
-      "instructions": "Write the declaration in English only, clearly on white paper with black ink, in your own handwriting, NOT IN CAPITAL LETTERS. File type: jpg / jpeg. Dimensions: 800 x 400 pixels in 200 DPI (Preferred for required quality) i.e. 10 cm * 5 cm (Width * Height). File Size: 50 KB – 100 KB. The exact text for the hand written declaration is: \"I,_______(Name of the candidate), hereby declare that all the information submitted by me in the application form is correct, true and valid. I will present the supporting documents as and when required.\" If it is written by anybody else or in any other language, the application will be considered invalid. In the case of candidates who cannot write, they may get the text of declaration typed and put their left hand thumb impression (if not able to sign also) below the typed declaration and upload the document as per specifications.",
+      "instructions": "Write clearly in your own handwriting, in English only, on white paper with black ink; do not use capital letters.\nUse JPG or JPEG, 50–100 KB; 800 x 400 pixels at 200 DPI (10 x 5 cm) is preferred for required quality.\nThe exact text for the hand written declaration is: “I, _______ (Name of the candidate), hereby declare that all the information submitted by me in the application form is correct, true and valid. I will present the supporting documents as and when required.” If it is written by anybody else or in any other language, the application will be considered invalid. In the case of candidates who cannot write, they may get the text of declaration typed and put their left hand thumb impression (if not able to sign also) below the typed declaration and upload the document as per specifications.",
       "label": "Handwritten declaration",
       "requiredness": "REQUIRED"
     },
@@ -864,7 +864,7 @@
       "condition": null,
       "documentKey": "class10-certificate",
       "fulfillment": "EXTERNAL_FILE",
-      "instructions": "Upload the SSC/ SSLC/ 10th standard or equivalent certificate. Document must be in PDF format. Page size of the document to be A4. Size of the file should not be exceeding 500 KB. If the document is scanned, ensure it is saved as PDF and size not more than 500 KB. Ensure documents uploaded are clear and readable. No page-count rule is printed.",
+      "instructions": "Upload your SSC/SSLC/10th standard or equivalent certificate as a clear, readable PDF on A4 pages.\nThe file, including a scanned document saved as PDF, must not exceed 500 KB. No page-count rule is printed.",
       "label": "SSC/SSLC/10th Standard or Equivalent Certificate",
       "requiredness": "REQUIRED"
     },
@@ -915,7 +915,7 @@
       },
       "documentKey": "clause-k-ix-certificate",
       "fulfillment": "EXTERNAL_FILE",
-      "instructions": "If applicable, upload the certificate as mentioned in Clause K (ix): a certificate for a person with specified disability covered under the definition of Section 2(s) of the RPwD Act, 2016 but not covered under the definition of Section 2(r) of the said Act, i.e. persons having less than 40% disability and having difficulty in writing, to the effect that the person concerned has limitation to write and that scribe is essential to write examination on his/her behalf, from the competent medical authority of a Government healthcare institution, as per the proforma attached as Appendix I. Document must be in PDF format. Page size of the document to be A4. Size of the file should not be exceeding 500 KB. Ensure the document uploaded is clear and readable. No page-count rule is printed. Annexure IV gives this certificate and the SSC/SSLC/10th Standard or Equivalent Certificate one combined specification.",
+      "instructions": "If applicable, upload the Clause K(ix) certificate in Appendix I format from the competent medical authority of a Government healthcare institution.\nIt is for a person with a specified disability covered by Section 2(s), but not 2(r), of the RPwD Act, 2016: less than 40% disability and difficulty writing. It must state that the person has a writing limitation and a scribe is essential to write the exam on their behalf.\nUse a clear, readable PDF on A4 pages, no more than 500 KB. No page-count rule is printed.\nAnnexure IV gives this certificate and the SSC/SSLC/10th standard or equivalent certificate one combined specification.",
       "label": "Certificate as mentioned in Clause K(ix) / Appendix I certificate",
       "requiredness": "CONDITIONAL"
     }

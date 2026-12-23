@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act } from 'react';
+import { act, StrictMode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -11,6 +11,7 @@ let root: Root | undefined;
 
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  vi.stubGlobal('scrollTo', vi.fn());
   container = document.createElement('div');
   document.body.append(container);
 });
@@ -23,19 +24,43 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-async function renderApp() {
+async function renderApp(path = '/') {
   const appRoot = createRoot(container);
   root = appRoot;
   await act(async () => {
     appRoot.render(
-      <MemoryRouter>
-        <App />
-      </MemoryRouter>,
+      <StrictMode>
+        <MemoryRouter initialEntries={[path]}>
+          <App />
+        </MemoryRouter>
+      </StrictMode>,
     );
   });
 }
 
 describe('App focus management', () => {
+  it.each(['/how-it-works', '/#faq'])('keeps the FAQ in view from %s', async (path) => {
+    const scrolled: string[] = [];
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+      configurable: true,
+      value(this: HTMLElement) { scrolled.push(this.id); },
+    });
+    try {
+      vi.mocked(window.scrollTo).mockImplementation(() => { scrolled.push('top'); });
+      await renderApp(path);
+      if (path === '/how-it-works') {
+        const link = container.querySelector<HTMLAnchorElement>('footer a[href="/#faq"]')!;
+        await act(async () => link.click());
+      }
+      const faq = container.querySelector('#faq')!;
+      expect(faq.querySelector('h2')?.textContent).toBe('Frequently asked questions');
+      expect(scrolled[scrolled.length - 1]).toBe('faq');
+      expect(document.activeElement).toBe(faq);
+    } finally {
+      Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
+    }
+  });
+
   it('makes the skip-link main target programmatically focusable, not tabbable', async () => {
     await renderApp();
 

@@ -20,14 +20,13 @@ export default function NeetPage() {
         <div className="min-w-0 space-y-4">
           <Link className="inline-flex min-h-[44px] items-center py-2 text-primary underline" to="/exams">All examinations</Link>
           <h1 className="type-h1">NEET</h1>
-          <p>Document requirements for NEET UG 2027 are not yet confirmed in an official NTA bulletin.</p>
         </div>
         <Link className="btn-primary" to="/tools">Independent document tools</Link>
       </div>
 
       <div className="card space-y-2">
-        <p role="status">The official NEET UG 2027 bulletin is not published yet.</p>
-        <p>When NTA publishes it, the exact document requirements will appear here.</p>
+        <p role="status">NEET UG 2027 bulletin not yet listed by NTA.</p>
+        <p>Check the official website for updates. Requirements will appear here after verification.</p>
         <p>
           <a
             className="btn-secondary"

@@ -9,9 +9,11 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createMemoryDraftStore, type DraftStore } from '../drafts/drafts';
 import { EXAM_PROFILE_ENTRIES, profileEntryForSlug, type ExamProfileEntry } from '../modelB/profiles';
 import { evaluateChecklist, validateDocument } from '../modelB/policy';
 import ExamProfilePage from './ExamProfilePage';
+import { draftChecklistProgress } from './MyDrafts';
 
 let container: HTMLDivElement;
 let root: Root | undefined;
@@ -40,13 +42,13 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-async function renderEntry(entry: ExamProfileEntry) {
+async function renderEntry(entry: ExamProfileEntry, store?: DraftStore) {
   const pageRoot = createRoot(container);
   root = pageRoot;
   await act(async () => {
     pageRoot.render(
       <MemoryRouter>
-        <ExamProfilePage entry={entry} />
+        <ExamProfilePage entry={entry} store={store} />
       </MemoryRouter>,
     );
   });
@@ -270,35 +272,51 @@ describe('readiness, ZIP gating and conditional changes', () => {
     expect(container.textContent).toContain('Finish the steps above to download.');
   });
 
-  it('conditional answer change after upload removes and restores the requirement', async () => {
-    await renderEntry(profileEntryForSlug('ssc-cgl')!);
+  it('SSC CGL swaps signature and thumb on selection, with confirmation required even after toggling', async () => {
+    const entry = profileEntryForSlug('ssc-cgl')!;
+    const store = createMemoryDraftStore();
+    await renderEntry(entry, store);
+    const signature = cardFor('Scanned signature');
     const thumb = cardFor('Thumb impression');
     const select = thumb.querySelector('select') as HTMLSelectElement;
     const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!;
-    const answer = async (value: string) => {
+    const answer = async (value: string, input = select) => {
       await act(async () => {
-        setter.call(select, value);
-        select.dispatchEvent(new Event('change', { bubbles: true }));
+        setter.call(input, value);
+        input.dispatchEvent(new Event('change', { bubbles: true }));
       });
     };
     const progress = () => {
       const match = container.textContent?.match(/(\d+) of (\d+) checklist items ready/);
       return { ready: Number(match![1]), total: Number(match![2]) };
     };
-    // Requirement applies: upload a readable file and confirm it.
+    await answer('no', cardFor('Certificate of Disability').querySelector('select')!);
+    await answer('not-sure');
+    expect(signature.querySelector('h3')?.textContent).toContain('Required');
+    expect(progress()).toEqual({ ready: 0, total: 3 });
+    // The two remaining items are the portal photo and the chosen upload.
     await answer('yes');
     const withThumb = progress();
+    expect(withThumb).toEqual({ ready: 0, total: 2 });
+    expect(signature.textContent).not.toContain('Required');
+    expect(signature.querySelector('input')).toBeNull();
+    expect(thumb.querySelector('h3')?.textContent).toContain('Required');
     await chooseFile(thumb.querySelector('input[type="file"]')!, jpegFile('thumb.jpg', 30_000));
+    expect(progress()).toEqual(withThumb);
+    expect(zipButton().disabled).toBe(true);
     const box = thumb.querySelector('input[type="checkbox"]') as HTMLInputElement;
     await act(async () => { box.click(); });
     expect(thumb.textContent).toContain('Selected: thumb.jpg');
     expect(progress().ready).toBe(withThumb.ready + 1);
     expect(progress().total).toBe(withThumb.total);
-    // No longer applies: removed from the denominator, not a blocker.
+    expect(zipButton().textContent).toBe('Download all 1 document');
+    // Switching off the alternative brings the signature back.
     await answer('no');
     expect(thumb.textContent).toContain('Doesn’t apply to you');
-    expect(progress().total).toBe(withThumb.total - 1);
-    expect(progress().ready).toBe(withThumb.ready);
+    expect(signature.querySelector('h3')?.textContent).toContain('Required');
+    expect(signature.querySelector('input[type="file"]')).toBeTruthy();
+    expect(progress()).toEqual(withThumb);
+    expect(zipButton().disabled).toBe(true);
     // Applies again: the file is preserved, but its confirmation was
     // cleared by the answer change, so it is not ready until re-ticked.
     // (Actual current behaviour, documented rather than assumed.)
@@ -310,6 +328,47 @@ describe('readiness, ZIP gating and conditional changes', () => {
     expect(boxAgain.checked).toBe(false);
     await act(async () => { boxAgain.click(); });
     expect(progress().ready).toBe(withThumb.ready + 1);
+
+    const save = [...container.querySelectorAll('button')].find((b) => b.textContent === 'Save Draft')!;
+    await act(async () => { save.click(); });
+    expect(draftChecklistProgress((await store.get(entry.slug))!)).toEqual({ done: 1, total: 2 });
+    await act(async () => { root!.unmount(); });
+    await renderEntry(entry, store);
+    await vi.waitFor(async () => {
+      await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+      expect(progress()).toEqual({ ready: 1, total: 2 });
+    });
+    expect(cardFor('Scanned signature').textContent).not.toContain('Required');
+    expect(cardFor('Thumb impression').textContent).toContain('Ready');
+    expect(zipButton().textContent).toBe('Download all 1 document');
+    await answer('no', cardFor('Thumb impression').querySelector('select')!);
+    expect(progress()).toEqual({ ready: 0, total: 2 });
+    expect(zipButton().disabled).toBe(true);
+  });
+
+  it('only the selected SSC CGL upload can satisfy readiness or enter the ZIP, even if both files exist', async () => {
+    const uploads = profileEntryForSlug('ssc-cgl')!.profile.rules.filter((r) => r.fulfillment !== 'OFFICIAL_PORTAL');
+    const files = { signature: jpegFile('sign.jpg', 15_000), 'thumb-impression': jpegFile('thumb.jpg') };
+    const validations = {
+      signature: await validateDocument(uploads.find((r) => r.documentKey === 'signature')!, files.signature),
+      'thumb-impression': await validateDocument(uploads.find((r) => r.documentKey === 'thumb-impression')!, files['thumb-impression']),
+    };
+    const check = (useThumb: boolean, confirmed: boolean) => evaluateChecklist(uploads,
+      { 'disability-certificate-applies': false, 'thumb-impression-applies': useThumb },
+      files, validations, { 'signature:document-review': true, 'thumb-impression:document-review': confirmed });
+    expect(check(true, false)).toMatchObject({ ready: false, eligibleFiles: [] });
+    for (const useThumb of [true, false]) {
+      const result = check(useThumb, true);
+      const expected = useThumb ? 'thumb-impression' : 'signature';
+      expect(result.ready).toBe(true);
+      expect(result.rows.filter((r) => r.applicability === 'REQUIRED').map((r) => r.documentKey)).toEqual([expected]);
+      expect(result.eligibleFiles.map((f) => f.documentKey)).toEqual([expected]);
+    }
+    const banking = evaluateChecklist(profileEntryForSlug('ibps-po')!.profile.rules,
+      { 'thumb-impression-applies': true }, {}, {}, {});
+    for (const key of ['signature', 'thumb-impression']) {
+      expect(banking.rows.find((r) => r.documentKey === key)?.applicability).toBe('REQUIRED');
+    }
   });
 
   it('all 19 profiles evaluate without files and never report ready', () => {
