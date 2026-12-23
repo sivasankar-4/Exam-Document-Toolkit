@@ -318,7 +318,7 @@ export default function ImageTool({ spec, variant, sizePreset, registerKey, hide
 
   return (
     <div className="space-y-4">
-      {validDimensions && !sizeErrors.blocked && <SpecSummary spec={summary} />}
+      {validDimensions && !sizeErrors.blocked && <SpecSummary spec={summary} hideEditableFields={hideDimensionControls} />}
       <p className="text-sm text-slate-600">{defaults.hint}</p>
 
       <div>

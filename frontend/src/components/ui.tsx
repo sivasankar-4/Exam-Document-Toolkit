@@ -79,11 +79,11 @@ export function Alert({
   );
 }
 
-export function SpecSummary({ spec }: { spec: DocumentSpec }) {
+export function SpecSummary({ spec, hideEditableFields = false }: { spec: DocumentSpec; hideEditableFields?: boolean }) {
   const rows: Array<[string, string]> = [];
-  if (spec.outputFormat) rows.push(['Output format', spec.outputFormat]);
+  if (!hideEditableFields && spec.outputFormat) rows.push(['Output format', spec.outputFormat]);
   if (spec.acceptedInputFormats?.length) rows.push(['Accepted input', spec.acceptedInputFormats.join(', ')]);
-  if (spec.widthPx && spec.heightPx) rows.push(['Dimensions', `${spec.widthPx} × ${spec.heightPx} px`]);
+  if (!hideEditableFields && spec.widthPx && spec.heightPx) rows.push(['Dimensions', `${spec.widthPx} × ${spec.heightPx} px`]);
   if (spec.minWidthPx || spec.maxWidthPx) rows.push(['Width range', `${spec.minWidthPx ?? '—'} – ${spec.maxWidthPx ?? '—'} px`]);
   if (spec.minHeightPx || spec.maxHeightPx) rows.push(['Height range', `${spec.minHeightPx ?? '—'} – ${spec.maxHeightPx ?? '—'} px`]);
   if (spec.minSizeBytes != null || spec.maxSizeBytes != null) {
@@ -100,6 +100,7 @@ export function SpecSummary({ spec }: { spec: DocumentSpec }) {
   if (spec.sourceReference && !spec.sourceReference.startsWith('Entered by you')) {
     rows.push(['Source', spec.sourceReference]);
   }
+  if (!rows.length && !spec.additionalInstructions) return null;
   return (
     <div className="rounded bg-subtle p-3">
       <dl className="grid grid-cols-1 gap-x-4 gap-y-1 text-sm sm:grid-cols-2">

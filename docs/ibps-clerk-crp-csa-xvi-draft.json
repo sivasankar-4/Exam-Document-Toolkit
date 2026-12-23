@@ -916,7 +916,7 @@
       "documentKey": "clause-k-ix-certificate",
       "fulfillment": "EXTERNAL_FILE",
       "instructions": "If applicable, upload the Clause K(ix) certificate in Appendix I format from the competent medical authority of a Government healthcare institution.\nIt is for a person with a specified disability covered by Section 2(s), but not 2(r), of the RPwD Act, 2016: less than 40% disability and difficulty writing. It must state that the person has a writing limitation and a scribe is essential to write the exam on their behalf.\nUse a clear, readable PDF on A4 pages, no more than 500 KB. No page-count rule is printed.\nAnnexure IV gives this certificate and the SSC/SSLC/10th standard or equivalent certificate one combined specification.",
-      "label": "Certificate as mentioned in Clause K(ix) / Appendix I certificate",
+      "label": "Disability certificate (Clause K(ix) / Appendix I)",
       "requiredness": "CONDITIONAL"
     }
   ],

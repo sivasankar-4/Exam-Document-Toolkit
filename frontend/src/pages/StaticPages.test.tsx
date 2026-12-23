@@ -1,7 +1,13 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { StaticRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
-import { About, Contact, Privacy } from './StaticPages';
+import { About, Contact, HowItWorks, Privacy } from './StaticPages';
+
+it('explains each result and the limits of automated checks', () => {
+  const page = renderToStaticMarkup(<HowItWorks />);
+  expect(page).toMatch(/PASS.*checks performed.*REVIEW.*yourself.*FAIL.*fix the file/);
+  expect(page).toContain('A pass cannot guarantee acceptance.');
+});
 
 const html = renderToStaticMarkup(
   <StaticRouter location="/contact">

@@ -973,7 +973,7 @@
       "documentKey": "benchmark-disability-certificate",
       "fulfillment": "EXTERNAL_FILE",
       "instructions": "If applicable, eligible candidates should upload the valid Clause J(ix) disability certificate/UDID card in the prescribed format issued by the District Medical Board for Persons with Benchmark Disability.\nAnnexure III: clear, readable A4 PDF; maximum 500 KB (same as the SSC/SSLC/10th certificate).",
-      "label": "Certificate / UDID card as mentioned in Clause J (ix) — Persons with Benchmark Disability",
+      "label": "Benchmark disability certificate or UDID card",
       "requiredness": "CONDITIONAL"
     },
     {
@@ -1024,7 +1024,7 @@
       "documentKey": "specified-disability-certificate",
       "fulfillment": "EXTERNAL_FILE",
       "instructions": "If applicable, eligible candidates with a disability under Section 2(s) of the RPwD Act, 2016 and difficulty writing should upload the Clause J(x) certificate.\nIt must state the person's writing limitation and that a scribe is essential to write the examination on their behalf; obtain it from a competent medical authority of a Government healthcare institution in the Appendix I proforma.\nAnnexure III: clear, readable A4 PDF; maximum 500 KB (same as the SSC/SSLC/10th certificate).",
-      "label": "Certificate as mentioned in Clause J (x) — specified disability (difficulty in writing)",
+      "label": "Certificate for difficulty writing",
       "requiredness": "CONDITIONAL"
     }
   ],

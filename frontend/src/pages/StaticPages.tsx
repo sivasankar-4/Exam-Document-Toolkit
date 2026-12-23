@@ -181,7 +181,7 @@ export function HowItWorks() {
       <ol className="list-decimal space-y-2 pl-5 text-sm text-slate-600">
         <li><strong className="text-ink">Choose your exam.</strong> Check the document list and official sources.</li>
         <li><strong className="text-ink">Prepare your files.</strong> Resize images or work with PDFs in your browser. You can save your checklist as a draft.</li>
-        <li><strong className="text-ink">Check and download.</strong> Review file type, file size and dimensions where available. The tools check file contents to identify the format. Fix any issues, then download files individually or as a ZIP.</li>
+        <li><strong className="text-ink">Check and download.</strong> The tools identify file type from the contents and check size and dimensions where available. PASS means the checks performed passed. REVIEW means you should check the flagged item yourself. FAIL means you need to fix the file and check again. Download files individually or as a ZIP.</li>
       </ol>
       <h2 className="font-bold text-brand-900">Before submitting</h2>
       <p className="text-sm text-slate-600">

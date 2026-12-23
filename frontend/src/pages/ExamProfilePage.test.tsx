@@ -73,8 +73,8 @@ describe('IBPS PO combined page — thumb impression and declaration tool links'
     expect(html).toContain('Open Declaration Resizer');
   });
   it('separates multiline guidance from the prescribed declaration', () => {
-    expect(html).toContain('<li>Write clearly in English');
-    expect(html).toContain('<li>Printed size guidance:');
+    expect(html.match(/Write clearly in English/g)).toHaveLength(1);
+    expect(html).toMatch(/Write clearly in English[^<]+<\/p>.*?Open Declaration Resizer.*?<details[^>]*>.*?Printed size guidance: 800 x 400 pixels.*?<blockquote/s);
     expect(html).toMatch(/<blockquote[^>]*>“I/);
     expect(html).toContain('application form is correct, true and valid.');
     expect(html).toContain('Candidates who cannot write may get the text typed');

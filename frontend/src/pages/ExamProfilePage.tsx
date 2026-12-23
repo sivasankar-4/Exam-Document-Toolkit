@@ -155,16 +155,19 @@ function promptFor(entry: ExamProfileEntry, rule: DocumentRule): string {
   if (entry.slug === 'rrb-alp') {
     if (key === 'signature') return 'Sign in joined handwriting with black ink on white paper. Show your entire signature clearly. Check the scan and placement rules in Details.';
     if (key === 'live-photo') return 'Take a live photo on the RRB portal with a webcam or your phone’s front camera at eye level.';
-    if (key === 'sc-st-certificate') return 'If you request a free train travel pass, upload a clear scan of your SC/ST certificate.';
+    if (key === 'sc-st-certificate') return 'If you request a free railway travel pass, upload a clear PDF scan of your SC/ST certificate under 400 KB.';
     if (key === 'photo-mismatch-annexure') return 'If your live photo does not match, download Annexure IX from the application. Have a Class-I Gazetted Officer sign it before uploading. Follow the steps in Details.';
   }
   if (entry.slug.startsWith('ssc-')) {
     if (key === 'signature') {
-      const dimensions = text.includes('4.0 cm') && text.includes('6.0 cm')
+      // Notices use both "4.0 cm x 2.0 cm" and "4.0 x 2.0 cm".
+      const hasSix = /\b6(?:\.0)?\s*(?:cm\b|[x×]\s*2\b)/i.test(text);
+      const dimensions = hasSix && /\b4(?:\.0)?\s*(?:cm\b|[x×]\s*2\b)/i.test(text)
         ? 'The notice gives both 4 × 2 cm and 6 × 2 cm. Follow the SSC portal instructions.'
-        : text.includes('6.0 cm') ? 'Use a signature about 6 × 2 cm.' : 'Check the dimensions in Details.';
+        : hasSix ? 'Use a signature about 6 × 2 cm.' : 'Check the dimensions in Details.';
       return dimensions + ' Blurred or miniature signatures will be rejected.';
     }
+    if (key === 'thumb-impression') return text.split('\n')[0];
     if (key === 'disability-certificate') {
       if (entry.slug === 'ssc-je') return 'PwBD and PwD candidates claiming reservation, a scribe or both must upload the applicable certificate when applying. For a scribe, technology or assistive devices, also check the certificate requirements in paragraphs 9.1–9.3.';
       const benefit = entry.slug === 'ssc-selection-post' ? 'a scribe'
@@ -175,7 +178,14 @@ function promptFor(entry: ExamProfileEntry, rule: DocumentRule): string {
   }
   if (entry.slug.startsWith('ibps-') || entry.slug.startsWith('sbi-')) {
     if (key === 'live-photo') return 'Capture a separate live photo on the ' + entry.authorityName + ' portal using a webcam or phone.';
-    if (key === 'handwritten-declaration') return 'Write in English in your own handwriting on white paper with black ink. Do not use capital letters. See Details for the declaration and any exceptions.';
+    if (entry.slug === 'ibps-clerk' && key === 'thumb-impression') {
+      return text.split('\n').filter(line => !line.startsWith('Use JPG or JPEG')).join(' ');
+    }
+    if (key === 'handwritten-declaration') {
+      const firstLine = text.split('\n')[0];
+      const exception = text.match(/In the case of candidates who cannot write, .+$/)?.[0];
+      return [firstLine, exception, 'See Details for the exact declaration text.'].filter(Boolean).join(' ');
+    }
     if (key === 'clause-k-ix-certificate') return 'For applicants under Section 2(s) but outside Section 2(r) with less than 40% disability who have difficulty writing and need a scribe. Check Clause K(ix) and Appendix I in Details.';
     if (entry.slug.startsWith('ibps-rrb-')) {
       if (key === 'specified-disability-certificate') return 'For applicants under Section 2(s) who have difficulty writing and need a scribe. Check Clause J(x) and Appendix I in Details.';
@@ -197,39 +207,60 @@ function confirmationText(entry: ExamProfileEntry, rule: DocumentRule, check: Do
   if (entry.slug === 'dsssb' && rule.documentKey === 'photo') {
     return 'I confirm my photo meets the requirements above and I checked the official instructions.';
   }
-  if (rule.documentKey === 'handwritten-declaration') return 'I confirm my declaration follows the instructions in Details.';
+  if (entry.slug === 'ibps-clerk' && rule.documentKey === 'thumb-impression') {
+    return 'I confirm my impression is clear, unsmudged and follows the instructions above.';
+  }
+  if (rule.documentKey === 'handwritten-declaration') return 'I confirm my declaration follows the instructions above and uses the exact text in Details.';
   const [condition, reminder] = text.slice(8).split(' Also confirm you have checked the official instructions for this document');
   const sentence = condition.replace(/\byour\b/g, 'my').replace(/\byou\b/g, 'I');
   return 'I confirm ' + sentence + (reminder === undefined ? '' : ' I checked the official instructions.');
 }
 
-function InstructionDetails({ rule }: { rule: DocumentRule }) {
+// These standalone source lines move next to the picker once the question is answered.
+function missingLimitLine(entry: ExamProfileEntry, rule: DocumentRule) {
+  if (!entry.slug.startsWith('ssc-') && entry.slug !== 'rrb-alp') return undefined;
+  return rule.instructions?.split('\n').find(line =>
+    /^The (?:notice does not (?:state|specify|print)|reviewed CEN text states no) .*?format or (?:file[- ])?size/i.test(line));
+}
+
+function InstructionDetails({ rule, prompt, displayedLimit }: {
+  rule: DocumentRule; prompt: string; displayedLimit?: string;
+}) {
   const text = rule.instructions;
   if (!text) return null;
-  if (rule.documentKey !== 'handwritten-declaration') return text.includes('\n') ? <ul className="list-disc space-y-1 pl-5">{text.split('\n').filter(Boolean).map((line, index) => <li key={index}>{line}</li>)}</ul> : <p>{text}</p>;
+  function remainingLines(value: string) {
+    const lines = value.split('\n').filter(line => line && !prompt.includes(line) && line !== displayedLimit);
+    if (lines.length < 2) return lines.length ? <p>{lines[0]}</p> : null;
+    return <ul className="list-disc space-y-1 pl-5">{lines.map((line, index) => <li key={index}>{line}</li>)}</ul>;
+  }
+  if (rule.documentKey !== 'handwritten-declaration') return remainingLines(text);
   // Split only outside the prescribed wording. Never rewrite or normalize it.
   const parts = text.split(/\s(?=The prescribed text is: |The exact text for the hand written declaration is: )/);
   if (parts.length !== 2) return <p>{text}</p>;
   const [wording, ...exceptions] = parts[1].split(/ (?=Candidates who cannot write|If it is written by anybody else|In the case of candidates who cannot write)/);
   return <>
-    {parts[0].includes('\n') ? <ul className="list-disc space-y-1 pl-5">{parts[0].split('\n').filter(Boolean).map((line, index) => <li key={index}>{line}</li>)}</ul> : <p>{parts[0]}</p>}
+    {remainingLines(parts[0])}
     <p className="font-semibold">Declaration text</p>
     <p>Check the wording and blanks in the official notice before copying.</p>
     <blockquote className="border-l-2 border-line pl-3">{wording.replace(/^(?:The prescribed text is: |The exact text for the hand written declaration is: )/, '')}</blockquote>
-    {exceptions.map((part) => <p key={part}>{part}</p>)}
+    {exceptions.filter(part => !prompt.includes(part)).map((part) => <p key={part}>{part}</p>)}
   </>;
+}
+
+function displayUnits(value: string) {
+  return value.replace(/(\d)\s*kb\b/gi, '$1 KB');
 }
 
 export function specLine(rule: DocumentRule): string {
   const format = printedFormat(rule);
   const size = printedSizeRange(rule);
   const parts = [format, size].filter((value): value is string => !!value && !/not stated|not specified/i.test(value));
-  return parts.map((part) => part.replace(/(\d)\s*kb\b/gi, '$1 KB')).join(' · ');
+  return parts.map(displayUnits).join(' · ');
 }
 
 function checkRowLabel(check: DocumentCheck): string {
   if (check.field === 'FORMAT') return `File type — ${check.sourceValueText ?? 'as published'}`;
-  if (check.field === 'FILE_BYTES') return `Size — ${check.sourceValueText ?? 'as published'}`;
+  if (check.field === 'FILE_BYTES') return 'File size';
   if (check.field === 'WIDTH_PX') return `Width — ${check.sourceValueText ?? 'as published'}`;
   if (check.field === 'HEIGHT_PX') return `Height — ${check.sourceValueText ?? 'as published'}`;
   if (check.kind === 'APPLICANT_CONFIRMATION') {
@@ -266,14 +297,16 @@ function SourceLine({ profile, rule }: { profile: ActiveProfile; rule: DocumentR
 
 /** Collapsed secondary detail: tool note, check results, sources. */
 function CardDetails({
-  entry, rule, row, file,
+  entry, rule, row, file, displayedLimit,
 }: {
   entry: ExamProfileEntry;
   rule: DocumentRule;
   row: RuleResult | undefined;
   file: File | undefined;
+  displayedLimit?: string;
 }) {
   const outcomeFor = (checkKey: string) => row?.checks.find((check) => check.checkKey === checkKey)?.outcome;
+  const applicable = row?.applicability !== 'NOT_APPLICABLE';
   return (
     <details className="text-sm">
       <summary className="flex min-h-[44px] cursor-pointer items-center font-semibold text-primary">Details</summary>
@@ -283,7 +316,12 @@ function CardDetails({
             ? 'See Instructions and FAQs on the UPSC portal for signature uploads.'
             : 'See the document upload instructions on the UPSC portal home page.'}</p>
           : (rule.requiredness === 'CONDITIONAL' || rule.instructions !== promptFor(entry, rule)) &&
-            <InstructionDetails rule={rule} />}
+            <InstructionDetails rule={rule} prompt={applicable ? promptFor(entry, rule) : ''} displayedLimit={displayedLimit} />}
+        {entry.slug === 'rrb-alp' && rule.documentKey === 'signature' && (
+          <blockquote className="border-l-2 border-line pl-3">
+            Para 13.5 requires “Candidate Signature in JPG/JPEG format as per specifications given in the para 13.5.1 of this CEN.”
+          </blockquote>
+        )}
         {file && (
           <ul className="space-y-1">
             {rule.checks.map((check) => {
@@ -359,7 +397,7 @@ function acceptFor(rule: DocumentRule): string | undefined {
 
 function formatFileSize(bytes: number): string {
   if (bytes < 1000) return `${bytes} B`;
-  if (bytes < 1000 * 1000) return `${(bytes / 1000).toFixed(1)} kB`;
+  if (bytes < 1000 * 1000) return `${(bytes / 1000).toFixed(1)} KB`;
   return `${(bytes / (1000 * 1000)).toFixed(2)} MB`;
 }
 
@@ -915,7 +953,9 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
         const answered = row?.applicability !== 'UNANSWERED';
         const tool = toolHref(entry, rule);
         const unverified = technicalUnverifiedAspects(rule);
+        const displayedLimit = answered && !notApplicable && unverified.length ? missingLimitLine(entry, rule) : undefined;
         const specs = specLine(rule);
+        const boundaryWarning = file && sizeBoundaryWarning(rule, file.size);
         const feedback = file ? entry.formatFeedback(rule, file, validations[rule.documentKey]) : '';
         // Only the actionable "needs changes" feedback stays visible; the
         // rest of the format feedback is covered by the status line and the
@@ -943,7 +983,10 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
                     {unverified.length > 0 && (
                       <p className="text-sm text-secondary">
                         {entry.authorityName === 'UPSC' && 'The notice does not specify format, file size or dimensions. '}
-                        The toolkit cannot verify {unverified.join(' or ')}. Check the official {entry.authorityName} portal instructions.
+                        {displayedLimit
+                          ? displayedLimit + ' The toolkit cannot check these limits.'
+                          : 'The toolkit cannot verify ' + unverified.join(' or ') + '.'}
+                        {' '}Check the official {entry.authorityName} portal instructions.
                       </p>
                     )}
                     {tool && (
@@ -951,6 +994,11 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
                         <Link to={tool.href} target="_blank" rel="noopener noreferrer" className="btn-secondary">
                           Open {tool.label}
                         </Link>
+                        {entry.slug.startsWith('ibps-') && (
+                          <span className="ml-2 text-xs text-secondary">
+                            {tool.href.includes('?preset=') && 'Size limits filled in. '}Opens in a new tab.
+                          </span>
+                        )}
                       </p>
                     )}
                     <div>
@@ -975,10 +1023,10 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
                         Selected: {file.name} ({formatFileSize(file.size)})
                       </p>
                     )}
-                    {showFeedback && <p className="text-sm">{feedback}</p>}
-                    {file && sizeBoundaryWarning(rule, file.size) && (
+                    {showFeedback && <p className="text-sm">{displayUnits(feedback)}</p>}
+                    {boundaryWarning && (
                       <p className="rounded border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-text" role="note">
-                        {sizeBoundaryWarning(rule, file.size)}
+                        {displayUnits(boundaryWarning)}
                       </p>
                     )}
                     {rule.checks.filter((check) => check.kind === 'APPLICANT_CONFIRMATION').map((check) => {
@@ -1020,7 +1068,7 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
                 )}
               </>
             )}
-            <CardDetails entry={entry} rule={rule} row={row} file={notApplicable ? undefined : file} />
+            <CardDetails entry={entry} rule={rule} row={row} file={notApplicable ? undefined : file} displayedLimit={displayedLimit} />
           </article>
         );
       })}

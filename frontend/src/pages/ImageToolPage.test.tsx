@@ -28,6 +28,8 @@ describe('Photo Resizer default dimensions', () => {
     expect(html).toContain('>Choose image</label>');
     expect(html).toContain('value="350"');
     expect(html).toContain('value="450"');
+    expect(html).not.toContain('Dimensions:</dt>');
+    expect(html).not.toContain('Output format:</dt>');
   });
 });
 

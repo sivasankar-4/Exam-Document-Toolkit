@@ -127,8 +127,82 @@ describe('official banking declaration annexures', () => {
         for (const source of entry.profile.sources) expect(new URL(source.url).hash).toBe('#page=10');
       }
     } else {
-      expect(details.textContent).toMatch(/cannot write.*typed.*left hand thumb impression.*if not able to sign also.*below the typed declaration/i);
+      const guidance = slug === 'ibps-clerk' ? details.closest('article')!.querySelector('p')! : details;
+      expect(guidance.textContent).toMatch(/cannot write.*typed.*left hand thumb impression.*if not able to sign also.*below the typed declaration/i);
     }
+    expect(details.textContent).not.toMatch(/write (?:the declaration )?clearly in/i);
+  });
+});
+
+describe('applicant wording', () => {
+  it.each(['ssc-cgl', 'ssc-cpo', 'ssc-jht', 'ssc-chsl', 'ssc-selection-post', 'ssc-je', 'ssc-stenographer'])(
+    '%s shows conflicts in the visible prompt only when the notice has both widths', async slug => {
+      const entry = profileEntryForSlug(slug)!;
+      await renderEntry(entry);
+      const card = cardFor(entry.profile.rules.find(r => r.documentKey === 'signature')!.label);
+      const prompt = card.querySelector('p')!.textContent!;
+      if (['ssc-je', 'ssc-stenographer'].includes(slug)) {
+        expect(prompt).toContain('about 6 × 2 cm');
+        expect(prompt).not.toContain('4 × 2 cm');
+      } else {
+        expect(prompt).toContain('4 × 2 cm and 6 × 2 cm. Follow the SSC portal instructions.');
+        expect(card.querySelector('details')?.textContent).toContain('4.0');
+      }
+      expect(prompt).toContain('Blurred or miniature');
+      expect(card.querySelector('details a')).toBeTruthy();
+    });
+
+  it('puts Clerk alternatives before confirmation and retains dimensions and eligibility', async () => {
+    await renderEntry(profileEntryForSlug('ibps-clerk')!);
+    const thumb = cardFor('Left thumb impression');
+    const prompt = thumb.querySelector('p')!;
+    expect(prompt.textContent).toMatch(/right thumb.*left-hand finger.*right-hand finger.*left toe.*specify the finger/i);
+    expect(prompt.compareDocumentPosition(thumb.querySelector('input[type=checkbox]')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(thumb.querySelector('details')?.textContent).toContain('240 x 240');
+    expect(thumb.querySelector('details')?.textContent).not.toContain('left toe');
+    expect(cardFor('Disability certificate (Clause K(ix) / Appendix I)').querySelector('details')?.textContent).toContain('competent medical authority');
+  });
+
+  it('keeps ALP certificate limits, signature citation and placement rules', async () => {
+    const entry = profileEntryForSlug('rrb-alp')!;
+    await renderEntry(entry);
+    const card = (key: string) => cardFor(entry.profile.rules.find(r => r.documentKey === key)!.label);
+    expect(card('sc-st-certificate').querySelector('p')?.textContent).toContain('PDF scan of your SC/ST certificate under 400 KB');
+    expect(card('signature').querySelector('details')?.textContent).toMatch(/35 x 20 mm.*para 13.5.1/i);
+    const annex = card('photo-mismatch-annexure');
+    await setSelect(annex.querySelector('select')!, 'yes');
+    expect(annex.querySelector('details')?.textContent).toMatch(/must not be filled manually.*without covering the face/);
+    expect(annex.querySelector('details')?.textContent).not.toContain('states no file format');
+  });
+
+  it('shows the IBPS PO range once after upload with consistent KB units', async () => {
+    const entry = profileEntryForSlug('ibps-po')!;
+    await renderEntry(entry);
+    const photo = cardFor(entry.profile.rules.find(r => r.documentKey === 'photo')!.label);
+    await chooseFile(photo.querySelector('input[type=file]')!, jpegFile());
+    expect(photo.textContent?.match(/20 KB\s*–\s*50 KB/g)).toHaveLength(1);
+    expect(photo.textContent).toContain('30.0 KB');
+    expect(photo.textContent).not.toMatch(/\dkb|\d [kK]b\b|\d kB\b/);
+    expect(photo.querySelector('details')?.textContent).toContain('File size');
+  });
+
+  it.each(['ibps-rrb-clerk', 'ibps-rrb-po'])('%s gives short titles and complete eligibility', async slug => {
+    await renderEntry(profileEntryForSlug(slug)!);
+    expect(cardFor('Benchmark disability certificate or UDID card').querySelector('details')?.textContent).toContain('District Medical Board');
+    const writing = cardFor('Certificate for difficulty writing');
+    expect(writing.querySelector('p')?.textContent).toContain('Section 2(s)');
+    expect(writing.querySelector('details')?.textContent).toMatch(/Appendix I.*500 KB/);
+  });
+
+  it.each(['ssc-selection-post', 'ssc-jht', 'ssc-stenographer'])('%s keeps the thumb prompt and limitation once', async slug => {
+    const entry = profileEntryForSlug(slug)!;
+    await renderEntry(entry);
+    const card = cardFor(entry.profile.rules.find(r => r.documentKey === 'thumb-impression')!.label);
+    await setSelect(card.querySelector('select')!, 'yes');
+    expect(card.textContent?.match(/separate file format/gi)).toHaveLength(1);
+    expect(card.textContent).toContain('The toolkit cannot check these limits.');
+    expect(card.querySelector('details')?.textContent).not.toMatch(/PwD\(VH\) candidates|separate file format/i);
+    expect(card.querySelector('details a')).toBeTruthy();
   });
 });
 
@@ -155,8 +229,16 @@ describe('all 19 profiles render their defined requirements', () => {
             expect(card.textContent).toContain(rule.instructions.split('\n')[0].slice(0, 60));
           }
           expect(card.textContent).not.toContain('I confirm: Confirm');
-          expect(card.textContent).not.toContain('Size limits filled in.');
-          expect(card.textContent).not.toContain('Opens in a new tab.');
+          const tool = card.querySelector<HTMLAnchorElement>('a[href^="/tools/"]');
+          if (tool && entry.slug.startsWith('ibps-')) {
+            const params = new URL(tool.href).searchParams;
+            expect(tool.target).toBe('_blank');
+            expect(tool.parentElement!.textContent).toContain('Opens in a new tab.');
+            expect(tool.parentElement!.textContent!.includes('Size limits filled in.')).toBe(params.has('minKb') && params.has('maxKb'));
+          } else {
+            expect(card.textContent).not.toContain('Size limits filled in.');
+          }
+          expect(card.querySelector('details')?.textContent).not.toContain('Opens in a new tab.');
           if (rule.documentKey === 'handwritten-declaration') {
             const declaration = card.querySelector('blockquote')?.textContent;
             expect(declaration).toContain('hereby declare');
