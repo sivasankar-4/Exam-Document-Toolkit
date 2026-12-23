@@ -15,6 +15,7 @@ import {
   type DraftFile, type DraftStore,
 } from '../drafts/drafts';
 import { downloadBlob } from '../processing/image';
+import DocumentCorrection from '../components/DocumentCorrection';
 import { THANK_YOU_CHECKLIST_KEY, type ThankYouChecklist } from './ThankYouPage';
 
 /**
@@ -802,6 +803,10 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
     const file = event.currentTarget.files?.[0];
     event.currentTarget.value = '';
     if (!file) return;
+    replaceFile(rule, file);
+  }
+
+  function replaceFile(rule: DocumentRule, file: File, checked?: MachineResults) {
     setDirty(true);
     touchedRef.current.add(rule.documentKey);
     revisionRef.current += 1;
@@ -809,7 +814,8 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
     setFiles((current) => ({ ...current, [rule.documentKey]: file }));
     setValidations((current) => {
       const next = { ...current };
-      delete next[rule.documentKey];
+      if (checked) next[rule.documentKey] = checked;
+      else delete next[rule.documentKey];
       return next;
     });
     setConfirmations((current) => {
@@ -817,7 +823,7 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
       for (const check of rule.checks) delete next[confirmationKey(rule.documentKey, check.checkKey)];
       return next;
     });
-    void validateOne(rule, file);
+    if (!checked) void validateOne(rule, file);
   }
 
   /** The checklist report for the thank-you page: one row per required
@@ -1024,6 +1030,15 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
                       </p>
                     )}
                     {showFeedback && <p className="text-sm">{displayUnits(feedback)}</p>}
+                    {file && !validating[rule.documentKey] && row?.status === 'NEEDS_CHANGES'
+                      && validations[rule.documentKey]?.file === file && (
+                      <DocumentCorrection file={file} validation={validations[rule.documentKey]!} spec={specs}
+                        onApply={(copy, checked) => {
+                          if (filesRef.current[rule.documentKey] !== file || checked.file !== copy || checked.rule !== rule) return;
+                          replaceFile(rule, copy, checked);
+                          document.getElementById('exam-file-' + rule.documentKey)?.focus();
+                        }} />
+                    )}
                     {boundaryWarning && (
                       <p className="rounded border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-text" role="note">
                         {displayUnits(boundaryWarning)}

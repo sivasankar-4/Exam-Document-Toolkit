@@ -122,7 +122,7 @@ function numericRange(raw: unknown, field: NumericField): Range | null {
   return low !== null && high !== null && low <= high && low > 0n && high <= SAFE ? { low, high } : null;
 }
 
-function rangeFor(check: DocumentCheck): Range | null {
+export function rangeFor(check: DocumentCheck): Range | null {
   return check.kind === 'MACHINE' && numericField(check.field) && check.sourceValueText?.trim()
     ? numericRange(check.value, check.field) : null;
 }

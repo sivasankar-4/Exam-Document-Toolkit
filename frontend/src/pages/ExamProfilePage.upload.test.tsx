@@ -12,6 +12,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryDraftStore, type DraftStore } from '../drafts/drafts';
 import { EXAM_PROFILE_ENTRIES, profileEntryForSlug, type ExamProfileEntry } from '../modelB/profiles';
 import { evaluateChecklist, validateDocument } from '../modelB/policy';
+import { correctionPlan } from '../modelB/correction';
+import * as image from '../processing/image';
+import { PDFDocument } from 'pdf-lib';
 import ExamProfilePage from './ExamProfilePage';
 import { draftChecklistProgress } from './MyDrafts';
 
@@ -82,6 +85,116 @@ function zipButton(): HTMLButtonElement {
   return [...container.querySelectorAll('button')]
     .find((b) => b.textContent?.includes('Download') && (b.textContent?.includes('document') || b.textContent?.includes('ZIP'))) as HTMLButtonElement;
 }
+
+describe('guided document correction', () => {
+  const button = (name: string) => [...container.querySelectorAll('button')].find(b => b.textContent === name);
+  const click = async (name: string) => {
+    expect(button(name), name).toBeTruthy();
+    await act(async () => { button(name)!.click(); });
+  };
+  async function waitForAction(name: string) {
+    // A candidate is not usable until its local preview URL has been attached.
+    await vi.waitFor(async () => {
+      await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); });
+      expect(button(name)?.disabled).toBe(false);
+    }, { timeout: 5000 });
+  }
+  beforeEach(() => {
+    vi.stubGlobal('URL', class extends URL {
+      static createObjectURL = vi.fn(() => 'blob:preview');
+      static revokeObjectURL = vi.fn();
+    });
+  });
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  async function oversizedPhoto() {
+    vi.spyOn(image, 'loadImage').mockResolvedValue({ naturalWidth: 413, naturalHeight: 531 } as HTMLImageElement);
+    await renderEntry(profileEntryForSlug('ibps-po')!);
+    const card = cards().find(c => c.querySelector('#exam-file-photo'))!;
+    await chooseFile(card.querySelector('input[type=file]')!, jpegFile('original.jpg', 75_000));
+    return card;
+  }
+  const encoded = (size: number) => ({
+    blob: jpegFile('result.jpg', size), width: 413, height: 531, viaWorker: true,
+    quality: 0.8, withinRange: true, note: '',
+  });
+  it('offers JPEG for a readable PNG mismatch, never for stale, corrupt or already valid files', async () => {
+    const rule = profileEntryForSlug('ibps-po')!.profile.rules.find(r => r.documentKey === 'photo')!;
+    const bytes = new Uint8Array(30_000);
+    bytes.set([137, 80, 78, 71, 13, 10, 26, 10]);
+    const png = new File([bytes], 'photo.png', { type: 'image/png' });
+    const result = await validateDocument(rule, png);
+    expect(correctionPlan(rule, png, result)?.format).toBe('JPEG');
+    const valid = jpegFile();
+    expect(correctionPlan(rule, valid, result)).toBeNull();
+    expect(correctionPlan(rule, valid, await validateDocument(rule, valid))).toBeNull();
+    const bad = new File(['broken'], 'photo.jpg', { type: 'image/jpeg' });
+    expect(correctionPlan(rule, bad, await validateDocument(rule, bad))).toBeNull();
+  });
+  it('uses the published byte bounds, previews, discards and applies only with fresh confirmation', async () => {
+    const process = vi.spyOn(image, 'processImage').mockResolvedValue(encoded(32_000));
+    const card = await oversizedPhoto();
+    await click('Fix image');
+    await waitForAction('Use corrected copy');
+    expect(process).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+      targetWidth: 413, targetHeight: 531,
+    }), 'JPEG', 20_000, 50_000);
+    expect(card.querySelector('img')?.src).toContain('blob:preview');
+    expect(card.textContent).toContain('original.jpg');
+    expect(zipButton().disabled).toBe(true);
+    await click('Keep original');
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:preview');
+    expect(card.textContent).toContain('original.jpg');
+    await click('Fix image');
+    await waitForAction('Use corrected copy');
+    await click('Use corrected copy');
+    expect(card.textContent).toContain('photo-corrected.jpg');
+    expect(card.textContent).not.toContain('original.jpg');
+    const confirm = card.querySelector<HTMLInputElement>('input[type=checkbox]')!;
+    expect(confirm.checked).toBe(false);
+    expect(zipButton().disabled).toBe(true);
+    await act(async () => { confirm.click(); });
+    expect(zipButton().disabled).toBe(false);
+    expect(button('Fix image')).toBeUndefined();
+  });
+  it('rechecks the bytes even when the encoder reports success', async () => {
+    vi.spyOn(image, 'processImage').mockResolvedValue(encoded(55_000));
+    const card = await oversizedPhoto();
+    await click('Fix image');
+    await waitForAction('Fix image');
+    expect(card.querySelector('[role=alert]')?.textContent).toContain('did not pass');
+    expect(button('Use corrected copy')).toBeUndefined();
+    expect(card.textContent).toContain('original.jpg');
+    expect(zipButton().disabled).toBe(true);
+  });
+  it.each(['Cancel', 'Remove file'])('ignores a late image result after %s', async action => {
+    let finish!: (result: ReturnType<typeof encoded>) => void;
+    vi.spyOn(image, 'processImage').mockImplementation(() => new Promise(resolve => { finish = resolve; }));
+    const card = await oversizedPhoto();
+    await click('Fix image');
+    await click(action);
+    await act(async () => { finish(encoded(32_000)); });
+    expect(button('Use corrected copy')).toBeUndefined();
+    expect(card.textContent?.includes('original.jpg')).toBe(action === 'Cancel');
+    expect(zipButton().disabled).toBe(true);
+  });
+  it('rechecks a real compressed PDF before replacing an oversized certificate', async () => {
+    const doc = await PDFDocument.create();
+    doc.addPage();
+    const bytes = await doc.save();
+    const file = new File([new Uint8Array(bytes), ' '.repeat(510_000)], 'scan.pdf', { type: 'application/pdf' });
+    await renderEntry(profileEntryForSlug('ibps-po')!);
+    const card = cardFor('SSC/SSLC');
+    await chooseFile(card.querySelector('input[type=file]')!, file);
+    await click('Try compressing PDF');
+    await waitForAction('Use corrected copy');
+    expect(card.textContent).toContain('scan.pdf');
+    expect(card.textContent).toContain('Review PDF');
+    await click('Use corrected copy');
+    expect(card.textContent).toContain('-corrected.pdf');
+    expect(card.textContent).not.toContain('scan.pdf');
+  });
+});
 
 describe('upload mapping, replacement and removal', () => {
   it('files map to their own requirement cards; selected name is shown', async () => {
