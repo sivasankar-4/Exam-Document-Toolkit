@@ -1,3 +1,4 @@
+import { syncMetadata } from './seo';
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import { ToolkitProvider } from './state/ToolkitContext';
@@ -17,7 +18,14 @@ import { EXAM_PROFILE_META } from './modelB/profileMeta';
 const ApplicantCategories = lazy(() => import('./pages/ApplicantJourney').then((m) => ({ default: m.ApplicantCategories })));
 const ApplicantExams = lazy(() => import('./pages/ApplicantJourney').then((m) => ({ default: m.ApplicantExams })));
 const ApplicantRequirements = lazy(() => import('./pages/ApplicantJourney').then((m) => ({ default: m.ApplicantRequirements })));
-const ExamProfilePage = lazy(() => import('./pages/ExamProfilePage'));
+// Resolve the data inside Suspense so static HTML contains the checklist too.
+const ExamProfilePage = lazy(async () => {
+  const [{ default: Page }, { profileEntryForSlug }] = await Promise.all([
+    import('./pages/ExamProfilePage'), import('./modelB/profiles'),
+  ]);
+  return { default: ({ slug }: { slug: string }) =>
+    <Page key={slug} slug={slug} entry={profileEntryForSlug(slug) ?? undefined} /> };
+});
 const MyDraftsPage = lazy(() => import('./pages/MyDrafts'));
 const ImageToolPage = lazy(() => import('./pages/ImageToolPage'));
 const PdfTools = lazy(() => import('./pages/PdfTools'));
@@ -345,7 +353,7 @@ export default function App() {
   const location = useLocation();
   const previousPathname = useRef(location.pathname);
   useEffect(() => {
-    document.title = titleForPath(location.pathname);
+    syncMetadata(location.pathname, titleForPath);
   }, [location.pathname]);
   useEffect(() => {
     const pathChanged = previousPathname.current !== location.pathname;

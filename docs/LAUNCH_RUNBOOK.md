@@ -5,27 +5,20 @@ backend from `backend/Dockerfile`, hosted MySQL). This is a runbook only;
 project status lives in `PROJECT_STATUS.md`. Nothing in this document is
 authorized until the owner says "deploy".
 
-## Step 1 — Replace the placeholder domain (do this first)
+## Step 1 - Check the public routes
 
-All absolute URLs currently use the placeholder `https://example.com`.
-Before any deployment, replace **every** occurrence with the real domain:
-
-```
-grep -rn "example.com" frontend/index.html frontend/public/ frontend/vercel.json frontend/src/
-```
-
-Occurrences live in `frontend/index.html` (canonical, `og:url`),
-`frontend/public/robots.txt` (`Sitemap:` line) and
-`frontend/public/sitemap.xml` (every `<loc>`). No other frontend file should
-contain it. (This runbook mentions the placeholder in prose; it is not part
-of the grep scope above.) Search Console verification and the sitemap submission are meaningless
-until this is done.
+Run `npm run build` in `frontend`. The production build renders public pages and
+generates `dist/sitemap.xml` from `src/seo.ts`. Keep its origin aligned with
+`public/robots.txt` and the production domain. Check the raw HTML for the
+canonical URL, description, heading and requirements on deep links. Exclude
+private pages and waiting pages from the sitemap. After deployment verify
+the sitemap and sample URLs in Search Console.
 
 ## Step 2 — Frontend on Vercel
 
 - Create the Vercel project from this repo with **Root Directory = `frontend`**.
   `frontend/vercel.json` then applies: build command `npm run build`, output
-  `dist`, SPA fallback to `/index.html` (existing files such as
+  `dist`, noindex SPA fallback to `/shell` (existing files such as
   `/sitemap.xml`, `/robots.txt`, `/manifest.webmanifest` and `/sw.js` are
   served directly because Vercel checks the filesystem before rewrites),
   immutable caching for hashed `/assets/*`, `no-cache` for `/sw.js`.

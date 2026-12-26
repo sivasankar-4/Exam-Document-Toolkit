@@ -74,23 +74,23 @@ export const PENDING_CATEGORY_EXAMS: Readonly<Record<string, ReadonlyArray<{
     },
     {
       label: 'Civil Services Examination 2027',
-      detail: 'Notice not yet published. Scheduled for 13 January 2027.',
+      detail: 'Unverified since 7 December 2026. Scheduled for 13 January 2027.',
     },
     {
       label: 'Indian Forest Service 2027',
-      detail: 'Notice not yet published. Scheduled with Civil Services for 13 January 2027.',
+      detail: 'Unverified since 7 December 2026. Scheduled with Civil Services for 13 January 2027.',
     },
     {
       label: 'IES / ISS 2027',
-      detail: 'Notice not yet published. Scheduled for 10 February 2027.',
+      detail: 'Unverified since 7 December 2026. Scheduled for 10 February 2027.',
     },
     {
       label: 'Combined Medical Services 2027',
-      detail: 'Notice not yet published. Scheduled for 3 March 2027.',
+      detail: 'Unverified since 7 December 2026. Scheduled for 3 March 2027.',
     },
     {
       label: 'CDS (II) 2027',
-      detail: 'Notice not yet published. Scheduled for 12 May 2027.',
+      detail: 'Unverified since 7 December 2026. Scheduled for 12 May 2027.',
     },
   ],
   railways: [
@@ -125,18 +125,8 @@ export const PENDING_CATEGORY_EXAMS: Readonly<Record<string, ReadonlyArray<{
   ],
 };
 
-/**
- * Whether a category currently leads to any checklist content: a direct
- * exam page (JEE/NEET), at least one researched profile, or at least one
- * named pending exam. A category with none of these (today: Other
- * Entrance Exams) is shown muted with a "No checklists yet" line so its
- * card does not imply available checklists (Phase 2, D6). Navigation is
- * unchanged — the card still links to the category page, which states the
- * honest availability.
- */
 export function categoryHasChecklists(slug: string): boolean {
-  if (slug in DIRECT_CATEGORY_PAGES) return true;
-  if ((PENDING_CATEGORY_EXAMS[slug] ?? []).length > 0) return true;
+  if (slug === 'jee') return true;
   return EXAM_PROFILE_META.some((entry) => entry.categoryPath === examCategoryPath(slug));
 }
 
@@ -165,20 +155,13 @@ export default function ExamDirectory() {
       )}
       {!categorySlug ? (
         <ul className="grid gap-3 sm:grid-cols-3">
-          {EXAM_CATEGORIES.map(({ slug, label, icon: Icon }) => (
+          {EXAM_CATEGORIES.filter(c => categoryHasChecklists(c.slug)).map(({ slug, label, icon: Icon }) => (
             <li key={slug}>
-              {categoryHasChecklists(slug) ? (
                 <Link className="card flex flex-col items-center text-center text-lg font-bold text-navy hover:border-primary" to={examCategoryHref(slug)}>
                   <Icon />
                   {label}
                 </Link>
-              ) : (
-                <Link className="card flex flex-col items-center border-dashed bg-subtle text-center text-lg font-bold text-secondary hover:border-primary" to={examCategoryHref(slug)}>
-                  <Icon />
-                  {label}
-                  <span className="text-sm font-normal">No checklists yet</span>
-                </Link>
-              )}
+
             </li>
           ))}
         </ul>

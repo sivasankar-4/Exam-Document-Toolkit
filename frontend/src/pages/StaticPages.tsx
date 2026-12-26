@@ -1,5 +1,15 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { ResultGuide } from '../components/WorkedExamples';
+
+function Maintainer() {
+  return (
+    <p>Siva maintains ExamDocs, an independent toolkit for students preparing exam documents.
+      The support inbox is monitored. Email{' '}
+      <a className="inline-block break-all py-3 text-primary underline" href="mailto:buildwithai9090@gmail.com">buildwithai9090@gmail.com</a>.
+    </p>
+  );
+}
 
 // One shared pattern for the legal and company pages: big bold title, one
 // short subtitle, a single narrow centred column, numbered sections with
@@ -12,7 +22,7 @@ function LegalPage({ title, subtitle, children }: { title: string; subtitle: str
         <p className="mt-2 text-sm text-secondary">{subtitle}</p>
       </div>
       {children}
-      <p className="text-xs text-secondary">Last updated: 22 December 2026</p>
+      <p className="text-xs text-secondary">Last updated: 26 December 2026</p>
     </div>
   );
 }
@@ -86,9 +96,9 @@ export function Privacy() {
       </Section>
       <Section heading="9. Contact">
         <p>
-          No email is listed for privacy questions. See{' '}
+          For privacy questions, see{' '}
           <Link to="/contact" className="font-medium inline-flex min-h-[44px] items-center py-2 text-primary underline">Contact / Support</Link>{' '}
-          for help finding official exam information.
+          for the support address. Do not attach personal documents.
         </p>
       </Section>
     </LegalPage>
@@ -121,9 +131,9 @@ export function Terms() {
       </Section>
       <Section heading="7. Contact">
         <p>
-          No email is listed for questions about these terms. See{' '}
+          For questions about these terms, see{' '}
           <Link to="/contact" className="font-medium inline-flex min-h-[44px] items-center py-2 text-primary underline">Contact / Support</Link>{' '}
-          for help finding official exam information.
+          for the support address. Do not attach personal documents.
         </p>
       </Section>
     </LegalPage>
@@ -151,6 +161,10 @@ export function About() {
           affiliated with one. Always confirm the rules in the official notification.
         </p>
       </Section>
+      <Section heading="5. Who maintains ExamDocs">
+        <Maintainer />
+        <Link className="inline-block py-3 underline" to="/contact">How to report an incorrect requirement</Link>
+      </Section>
     </LegalPage>
   );
 }
@@ -158,16 +172,15 @@ export function About() {
 export function Contact() {
   return (
     <LegalPage title="Contact / Support" subtitle="Support information and official sources.">
-      <Section heading="1. Support availability">
-        <p>
-          No support email address is listed here. For exam requirements, use the official source
-          links on the relevant exam page.
-        </p>
+      <Section heading="1. Report an incorrect requirement">
+        <Maintainer />
+        <p>Compare the checklist with the official source links on the relevant exam page. Include the exam, year or session, document name and the ExamDocs page URL. Tell us what the checklist says and what you expected instead.</p>
+        <p>Include the public notice or correction link and the page or annexure number. For a tool error, give your browser, steps and error message.</p>
       </Section>
       <Section heading="2. Protect your documents">
         <p>
           Do not share your actual photo, signature or certificates when asking about published
-          requirements. They are not needed.
+          requirements. Leave out application numbers, IDs, passwords and private links. Your email service sends your address and message to the support inbox. The tools do not attach your files.
         </p>
       </Section>
     </LegalPage>
@@ -183,6 +196,7 @@ export function HowItWorks() {
         <li><strong className="text-ink">Prepare your files.</strong> Resize images or work with PDFs in your browser. You can save your checklist as a draft.</li>
         <li><strong className="text-ink">Check and download.</strong> The tools identify file type from the contents and check size and dimensions where available. PASS means the checks performed passed. REVIEW means you should check the flagged item yourself. FAIL means you need to fix the file and check again. Download files individually or as a ZIP.</li>
       </ol>
+      <ResultGuide />
       <h2 className="font-bold text-brand-900">Before submitting</h2>
       <p className="text-sm text-slate-600">
         Check appearance and content yourself. A pass cannot guarantee acceptance.

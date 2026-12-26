@@ -2,7 +2,7 @@ import { PDFDocument } from 'pdf-lib';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DocumentSpec } from '../types';
 import { detectFormat, validateFile, type ValidationReport } from './validate';
-import { bestEffortCompress } from '../processing/pdf';
+import { bestEffortCompress, inspectPdf } from '../processing/pdf';
 
 /**
  * Unit tests for the universal validation engine (blueprint §3H).
@@ -79,6 +79,31 @@ function check(report: ValidationReport, name: string) {
   if (!found) throw new Error(`Check "${name}" not present in report`);
   return found;
 }
+
+describe('worked examples shown to applicants', () => {
+  it.each([
+    [233_768, 193_210, 200_000],
+    [124_677, 71_183, 100_000],
+  ])('checks the measured JPEG sizes from %i to %i bytes', async (before, after, maxSizeBytes) => {
+    const limits = { minSizeBytes: 10_000, maxSizeBytes };
+    for (const size of [before, maxSizeBytes + 1]) {
+      expect((await validateFile(jpegBytes(size), spec(limits))).overall).toBe('FAIL');
+    }
+    expect((await validateFile(jpegBytes(after), spec(limits))).overall).toBe('PASS');
+    expect((await validateFile(jpegBytes(after), spec({ ...limits, backgroundRule: 'White background' }))).overall).toBe('REVIEW');
+  });
+
+  it('reopens the ten-page sample after it crosses the example 4 KB limit', async () => {
+    const doc = await PDFDocument.create();
+    for (let i = 1; i <= 10; i++) doc.addPage().drawText('Sample page ' + i);
+    const input = new Blob([new Uint8Array(await doc.save({ useObjectStreams: false }))], { type: 'application/pdf' });
+    expect(input.size).toBe(6119);
+    const { blob } = await bestEffortCompress(input);
+    expect(blob.size).toBeLessThan(4000);
+    expect(Math.abs(blob.size - 2680)).toBeLessThan(50);
+    expect((await inspectPdf(blob)).pageCount).toBe(10);
+  });
+});
 
 describe('detectFormat (magic bytes)', () => {
   it('detects JPEG from its signature', () => {

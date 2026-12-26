@@ -185,11 +185,12 @@ describe('JEE Main combined page (requirements + preparation, one page)', () => 
     expect(html).not.toContain('Opens in a new tab.');
   });
 
-  it('presents the exam simply as JEE Main — no session wording anywhere on the page', () => {
-    // Owner ruling, 2026-12-07: JEE requirements are the same for every
-    // session, so nothing on the page is session-scoped.
-    expect(html).not.toContain('Session 1');
-    expect(html).not.toContain('session 1');
+  it('shows the recorded session, historical review and limits of the review', () => {
+    expect(html).toContain('JEE Main 2027 · Session 1');
+    expect(html).toContain('10 December 2026');
+    expect(html).toContain('Later amendments are unverified');
+    expect(html).toContain('233,768-byte photo');
+    expect(html).toContain('193,210 bytes');
   });
 
   it('keeps cards scannable: one spec line, details collapsed, portal steps as one-liners', () => {

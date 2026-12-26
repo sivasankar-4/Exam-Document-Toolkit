@@ -1,8 +1,14 @@
 {
+  "cleanUrls": true,
+  "trailingSlash": false,
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }],
+  "redirects": [
+    { "source": "/exams/:slug/prepare", "destination": "/exams/:slug", "permanent": true },
+    { "source": "/exams/category/jee", "destination": "/exams/jee-main", "permanent": true }
+  ],
+  "rewrites": [{ "source": "/(.*)", "destination": "/shell" }],
   "headers": [
     {
       "source": "/(.*)",

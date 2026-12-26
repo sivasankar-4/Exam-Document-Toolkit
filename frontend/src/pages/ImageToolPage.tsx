@@ -4,6 +4,7 @@ import type { DocumentSpec } from '../types';
 import ImageTool, { type ImageToolVariant } from '../components/ImageTool';
 import SpecForm, { blankSpec } from '../components/SpecForm';
 import ToolSteps from '../components/ToolSteps';
+import { ImageExample } from '../components/WorkedExamples';
 import { parsePrintedKbBounds, printedSizeRange } from '../modelB/draftProfile';
 
 interface Config {
@@ -129,6 +130,7 @@ function ImageEditor({ variant, custom, preset }: Props & { preset: SizePreset |
         )}
       </div>
       <ToolSteps mode="image" />
+      <ImageExample kind={variant} />
       <SpecForm initial={initial} onChange={setSpec} variant={custom ? 'custom' : variant} showSizeReset={!!preset && edited} />
       <div className="card">
         <ImageTool spec={spec} sizePreset={sizePreset} variant={variant} registerKey={`custom-${variant}`} hideDimensionControls />

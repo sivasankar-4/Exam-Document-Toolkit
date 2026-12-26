@@ -21,6 +21,7 @@ import { validateBlob, type ValidationReport } from '../validation/validate';
 import { simplifyPdfValidation } from './pdfValidationCopy';
 import ImagePages, { imageAccept } from '../components/ImagePages';
 import ToolSteps from '../components/ToolSteps';
+import { PdfExample } from '../components/WorkedExamples';
 import { runPdfJob } from '../processing/pdfJobClient';
 import type { PdfJob } from '../processing/pdfJob';
 import { previewSources, type ImagePage } from '../processing/imagePage';
@@ -463,6 +464,9 @@ export default function PdfTools() {
       </div>
 
       <ToolSteps mode={tab} />
+      {(tab === 'inspect' || tab === 'compress') && <PdfExample />}
+      {tab === 'images' && <p className="text-sm">Inspect the preview for cropped edges and missing pages. The tool cannot check the document content.</p>}
+      {['merge', 'rotate', 'split'].includes(tab) && <p className="text-sm">Reopen the result to check order and orientation. These tools cannot tell which pages your application needs.</p>}
       {tab !== 'images' && outcome}
 
       <div className="card space-y-4">

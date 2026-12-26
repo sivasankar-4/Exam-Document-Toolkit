@@ -56,8 +56,7 @@ export default function Home() {
           category is supported.
         </p>
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {EXAM_CATEGORIES.map(({ slug, label, icon: Icon }) => (
-            categoryHasChecklists(slug) ? (
+          {EXAM_CATEGORIES.filter(c => categoryHasChecklists(c.slug)).map(({ slug, label, icon: Icon }) => (
               <Link
                 key={label}
                 to={examCategoryHref(slug)}
@@ -66,21 +65,7 @@ export default function Home() {
                 <Icon />
                 {label}
               </Link>
-            ) : (
-              // Empty category (no profiles, no named pending exams): muted
-              // with an honest "No checklists yet" line so the card does not
-              // imply available checklists. It still links to the category
-              // page, which states the availability (Phase 2, D6).
-              <Link
-                key={label}
-                to={examCategoryHref(slug)}
-                className="card flex flex-col items-center border-dashed bg-subtle text-center text-lg font-bold text-secondary transition-colors duration-150 hover:border-primary hover:bg-primary-subtle"
-              >
-                <Icon />
-                {label}
-                <span className="text-sm font-normal">No checklists yet</span>
-              </Link>
-            )
+
           ))}
         </div>
       </section>

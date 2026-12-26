@@ -1,6 +1,6 @@
 import { useContext, useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { Link, UNSAFE_DataRouterContext, useBlocker, useNavigate } from 'react-router-dom';
-import type { ActiveProfile, Answer, DocumentCheck, DocumentRule } from '../modelB/api';
+import type { Answer, DocumentCheck, DocumentRule } from '../modelB/api';
 import {
   parsePrintedKbBounds, printedFormat, printedSizeRange, sizeBoundaryWarning, sourcesForRule,
 } from '../modelB/draftProfile';
@@ -291,21 +291,35 @@ const OUTCOME_TEXT: Record<CheckOutcome, string> = {
   AWAITING_CONFIRMATION: 'Waiting for your confirmation',
 };
 
-function SourceLine({ profile, rule }: { profile: ActiveProfile; rule: DocumentRule }) {
-  const sources = sourcesForRule(profile, rule);
-  if (sources.length === 0) return null;
+// PROJECT_STATUS.md, Final Phase 1 verification. Never assign this review to new profiles.
+const reviewedProfiles = new Set([
+  'jee-main', 'ssc-cgl', 'ssc-chsl', 'ssc-selection-post', 'ssc-stenographer', 'ssc-je', 'ssc-jht',
+  'ssc-cpo', 'upsc-cds', 'upsc-nda', 'ibps-po', 'ibps-clerk', 'ibps-rrb-po', 'ibps-rrb-clerk',
+  'sbi-po', 'sbi-clerk', 'rrb-alp', 'dsssb', 'appsc-group-1',
+]);
+
+function SourceLine({ entry, rule }: { entry: ExamProfileEntry; rule: DocumentRule }) {
+  const sources = sourcesForRule(entry.profile, rule);
+  if (!sources.length) return <p>Source unverified. Check this requirement with the exam authority.</p>;
+  const scope = entry.slug === 'jee-main' ? 'JEE Main 2027 · Session 1'
+    : entry.slug.startsWith('ibps-') ? entry.examName + ' · 2026 notice' : entry.examName;
   return (
-    <p className="text-xs text-secondary">
-      Official source:{' '}
-      {sources.map((source, index) => (
-        <span key={source.key}>
-          {index > 0 && '; '}
+    <div className="space-y-1 text-sm text-secondary">
+      <p className="font-semibold">{scope}</p>
+      <p>{reviewedProfiles.has(entry.slug)
+        ? <>Checklist reviewed <time dateTime="2026-12-10">10 December 2026</time>. Later amendments are unverified.</>
+        : 'Review date unavailable. Verify the requirements before applying.'}</p>
+      <p>Official source for this document’s requirements</p>
+      {sources.map(source => (
+        <div key={source.key}>
           <a className="inline-flex min-h-[44px] items-center py-2 text-primary underline" href={source.url} target="_blank" rel="noopener noreferrer">
             {source.title} — {source.locator}
           </a>
-        </span>
+          <p>{source.editionOrCorrigendum}{source.publicationDate && ' · Published ' + source.publicationDate}</p>
+        </div>
       ))}
-    </p>
+      <Link className="inline-block py-3 text-primary underline" to="/contact">Report a different requirement</Link>
+    </div>
   );
 }
 
@@ -368,7 +382,7 @@ function CardDetails({
             })}
           </ul>
         )}
-        <SourceLine profile={entry.profile} rule={rule} />
+        <SourceLine entry={entry} rule={rule} />
       </div>
     </details>
   );
@@ -954,6 +968,7 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
         <div className="min-w-0 space-y-4">
           <Link className="inline-flex min-h-[44px] items-center py-2 text-primary underline" to={entry.categoryPath}>{entry.categoryLabel}</Link>
           <h1 className="type-h1">{entry.pageHeading}</h1>
+          <p className="text-sm">Check the notice and review date in each document’s Details. If your year or session differs, verify the rules before using these limits.</p>
           <div>
             <p className="font-semibold" role="status">
               {readyCount} of {totalCount} checklist items ready
@@ -979,6 +994,14 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
       </div>
 
       <h2 className="type-h3">Prepare these documents</h2>
+      {entry.slug === 'jee-main' && (
+        <details className="text-sm space-y-2">
+          <summary className="cursor-pointer py-3 font-semibold">JEE Main 2027 · How to correct a rejected file</summary>
+          <p>For the Session 1 checklist, a 233,768-byte photo is too large. In our synthetic test, re-encoding the original gave 193,210 bytes. Check facial clarity before selecting the replacement.</p>
+          <p>That same file size would still exceed the signature limit. Check each upload separately. For Class 10 evidence, choose the applicable certificate or marksheet and check both the minimum and maximum PDF size.</p>
+          <p>Check your session’s bulletin for changes. <Link className="underline" to="/how-it-works">See how to interpret results</Link>.</p>
+        </details>
+      )}
 
       {uploads.map((rule) => {
         const row = rowFor(rule.documentKey);

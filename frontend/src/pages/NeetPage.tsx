@@ -25,7 +25,7 @@ export default function NeetPage() {
       </div>
 
       <div className="card space-y-2">
-        <p role="status">NEET UG 2027 bulletin not yet listed by NTA.</p>
+        <p role="status">NEET UG 2027 requirements are unverified. Our last check was on 7 December 2026.</p>
         <p>Check the official website for updates. Requirements will appear here after verification.</p>
         <p>
           <a

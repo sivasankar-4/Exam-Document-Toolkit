@@ -26,12 +26,16 @@ const aboutHtml = renderToStaticMarkup(
 );
 
 describe('Contact page', () => {
-  it('states that no support email is listed without promising email support', () => {
-    expect(html).toContain('No support email address is listed here.');
+  it('identifies the maintainer and gives a monitored address without a response promise', () => {
+    for (const page of [html, aboutHtml]) {
+      expect(page).toContain('Siva maintains ExamDocs');
+      expect(page).toContain('mailto:buildwithai9090@gmail.com');
+      expect(page).toContain('support inbox is monitored');
+    }
+    expect(html).toContain('page or annexure number');
     expect(html).not.toContain('[Support email to be added]');
     expect(html).not.toContain('Write to us');
     expect(html).not.toContain('We read every message');
-    expect(html).not.toContain('mailto:');
   });
 
   it('directs users to official requirements and keeps document privacy guidance', () => {

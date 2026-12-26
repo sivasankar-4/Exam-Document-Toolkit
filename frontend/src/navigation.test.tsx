@@ -172,15 +172,15 @@ describe('existing valid routes still resolve (D2 guard)', () => {
 });
 
 describe('empty Other Entrance Exams category (D6)', () => {
-  it('is muted with a "No checklists yet" line on home and directory, still linked', () => {
+  it('is hidden on home and directory', () => {
     const home = renderToStaticMarkup(<StaticRouter location="/"><Home /></StaticRouter>);
-    expect(home.split('No checklists yet').length - 1).toBe(1);
-    expect(home).toContain('href="/exams/category/other-entrance-exams"');
+    expect(home.includes('No checklists yet')).toBe(false);
+    expect(home).not.toContain('href="/exams/category/other-entrance-exams"');
     const directory = renderToStaticMarkup(
       <StaticRouter location="/exams"><ExamDirectory /></StaticRouter>,
     );
-    expect(directory.split('No checklists yet').length - 1).toBe(1);
-    expect(directory).toContain('href="/exams/category/other-entrance-exams"');
+    expect(directory.includes('No checklists yet')).toBe(false);
+    expect(directory).not.toContain('href="/exams/category/other-entrance-exams"');
   });
 
   it('keeps the honest availability page behind the card', () => {

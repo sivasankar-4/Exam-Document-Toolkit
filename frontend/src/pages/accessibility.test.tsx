@@ -178,7 +178,7 @@ describe('batch A3 accessibility fixes', () => {
     expect(tile.getAttribute('aria-hidden')).toBe('true');
   });
 
-  it('A11Y-003: "No checklists yet" card is not opacity-dimmed', async () => {
+  it('empty categories are absent from keyboard navigation', async () => {
     await render(
       <MemoryRouter>
         <App />
@@ -186,7 +186,7 @@ describe('batch A3 accessibility fixes', () => {
     );
     const card = [...container.querySelectorAll('a')]
       .find((a) => a.textContent?.includes('No checklists yet'))!;
-    expect(card.className).not.toContain('opacity-70');
+    expect(card).toBeUndefined();
   });
 
   it('MOB-003: custom-spec type chips are 44px chips with aria-pressed', async () => {

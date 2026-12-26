@@ -44,12 +44,17 @@ describe('homepage PDF inspection card', () => {
 });
 
 describe('public category navigation without notification fallback', () => {
-  it('uses the same nine distinct category destinations from home and the directory', () => {
+  it('only links categories with usable checklists from home and the directory', () => {
     const home = renderToStaticMarkup(<StaticRouter location="/"><Home /></StaticRouter>);
     const index = renderToStaticMarkup(<StaticRouter location="/exams"><ExamDirectory /></StaticRouter>);
     expect(new Set(EXAM_CATEGORIES.map(({ slug }) => slug)).size).toBe(9);
     for (const { slug } of EXAM_CATEGORIES) {
       const link = 'href="' + examCategoryHref(slug) + '"';
+      if (['neet', 'other-entrance-exams'].includes(slug)) {
+        expect(home).not.toContain(link);
+        expect(index).not.toContain(link);
+        continue;
+      }
       expect(home).toContain(link);
       expect(index).toContain(link);
     }
@@ -90,14 +95,11 @@ describe('public category navigation without notification fallback', () => {
     expect(index).not.toContain('View JEE Main document requirements');
   });
 
-  it('links the NEET category card straight to the NEET page, with no category step', () => {
-    // Owner decision 2026-12-07: NEET is one exam with no sub-examinations —
-    // the card links directly to /exams/neet, and /exams/category/neet itself
-    // redirects there in App.tsx, so there is no NEET category page to open.
+  it('hides the waiting page until a NEET checklist is available', () => {
     const home = renderToStaticMarkup(<StaticRouter location="/"><Home /></StaticRouter>);
     const index = renderToStaticMarkup(<StaticRouter location="/exams"><ExamDirectory /></StaticRouter>);
     for (const markup of [home, index]) {
-      expect(markup).toContain('href="/exams/neet"');
+      expect(markup).not.toContain('href="/exams/neet"');
       expect(markup).not.toContain('href="/exams/category/neet"');
     }
   });
@@ -150,7 +152,7 @@ describe('UPSC category page — CDS and NDA wired, the rest pending (2026-12-07
     expect(html).toContain('IES / ISS 2027');
     expect(html).toContain('Combined Medical Services 2027');
     expect(html).toContain('CDS (II) 2027');
-    expect(html).toContain('Notice not yet published.');
+    expect(html).toContain('Unverified since 7 December 2026.');
     expect(html).toContain('CISF AC (Exe) LDCE 2027');
     expect(html).toContain('Notice not yet verified.');
     expect(html).not.toContain('href="/exams/upsc-cse"');
