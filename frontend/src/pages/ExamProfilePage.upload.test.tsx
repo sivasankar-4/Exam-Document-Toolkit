@@ -367,10 +367,10 @@ describe('readiness, ZIP gating and conditional changes', () => {
     // yet, ZIP still disabled, and the helper says what to do next.
     expect([...photo.querySelectorAll('button')].some((b) => b.textContent?.startsWith('Download'))).toBe(false);
     expect(zipButton().disabled).toBe(true);
-    expect(container.textContent).toContain('The ZIP needs at least one ready file.');
+    expect(container.textContent).toContain('Tick required confirmations and resolve any remaining file issues.');
     // JEE photo also needs its applicant confirmation before it is ready.
     const box = photo.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
-    const hint = 'Tick this box before this file can be included in Download All (ZIP).';
+    const hint = 'Tick this box before downloading this file individually or with other ready files.';
     expect(box.classList.contains('zip-attention')).toBe(true);
     const description = document.getElementById(box.getAttribute('aria-describedby')!)!;
     expect(description.hidden).toBe(true);
@@ -393,7 +393,7 @@ describe('readiness, ZIP gating and conditional changes', () => {
     const photo = cardFor('passport-size photograph');
     await chooseFile(photo.querySelector('input[type="file"]')!, jpegFile('small.jpg', 5_000));
     expect(photo.textContent).toContain('This file is excluded from downloads');
-    expect(photo.textContent).not.toContain('Tick this box before this file');
+    expect(photo.textContent).not.toContain('Tick this box before downloading');
     expect(photo.querySelector('.zip-attention')).toBeNull();
     expect(photo.querySelector('details')?.textContent).toContain('reduce compression to meet the minimum size');
     expect(photo.textContent).toContain('Needs changes');
@@ -439,7 +439,7 @@ describe('readiness, ZIP gating and conditional changes', () => {
     expect(thumb.textContent).toContain('Selected: thumb.jpg');
     expect(progress().ready).toBe(withThumb.ready + 1);
     expect(progress().total).toBe(withThumb.total);
-    expect(zipButton().textContent).toBe('Download all 1 document');
+    expect(zipButton().textContent).toBe('Download 1 ready document (JPG)');
     // Switching off the alternative brings the signature back.
     await answer('no');
     expect(thumb.textContent).toContain('Doesn’t apply to you');
@@ -470,7 +470,7 @@ describe('readiness, ZIP gating and conditional changes', () => {
     });
     expect(cardFor('Scanned signature').textContent).not.toContain('Required');
     expect(cardFor('Thumb impression').textContent).toContain('Ready');
-    expect(zipButton().textContent).toBe('Download all 1 document');
+    expect(zipButton().textContent).toBe('Download 1 ready document (JPG)');
     await answer('no', cardFor('Thumb impression').querySelector('select')!);
     expect(progress()).toEqual({ ready: 0, total: 2 });
     expect(zipButton().disabled).toBe(true);

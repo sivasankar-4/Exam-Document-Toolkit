@@ -47,9 +47,8 @@ import { THANK_YOU_CHECKLIST_KEY, type ThankYouChecklist } from './ThankYouPage'
  * boundary warning when a file sits in the narrow band where the two
  * readings disagree.
  *
- * Downloads and drafts (owner directions, 2026-12-08): the ZIP holds
- * every file that is Ready — partial downloads are allowed — and its
- * button states the count ("Download 3 ready documents"). Files are
+ * Download one ready file directly or multiple ready files as a ZIP.
+ * Partial downloads are allowed. Files are
  * named "{exam-slug}-{document-key}.{ext}". After a Download All, saved
  * work can go to the thank-you page. Unsaved work stays on the checklist.
  * "Save Draft" keeps the current files in this browser
@@ -437,18 +436,29 @@ export async function downloadAllZip(deps: {
   }
 }
 
-/**
- * The Download button's words (owner, 2026-12-08): the button says how
- * many documents it will download. With nothing ready it keeps the
- * plain "Download All (ZIP)" label and stays disabled; with some ready
- * it offers just those; with every required document ready it says so.
- */
-export function zipButtonLabel(eligibleCount: number, allRequiredReady: boolean): string {
-  if (eligibleCount === 0) return 'Download All (ZIP)';
-  const noun = eligibleCount === 1 ? 'document' : 'documents';
+const downloadNames: Record<string, string> = {
+  photo: 'photo', signature: 'signature', 'thumb-impression': 'thumb impression',
+  'handwritten-declaration': 'declaration', 'photo-identity-proof': 'photo ID',
+  'class10-evidence': 'Class 10 file', 'class10-certificate': 'Class 10 certificate',
+  'non-indian-passport': 'passport', 'sc-st-certificate': 'SC/ST certificate',
+  'photo-mismatch-annexure': 'Annexure IX', 'disability-percentage-certificate': 'disability certificate',
+  'category-certificate': 'category certificate', 'pwd-certificate': 'PwD certificate',
+  'bpl-certificate': 'BPL certificate', 'clause-k-ix-certificate': 'Clause K(ix) certificate',
+  'specified-disability-certificate': 'writing difficulty certificate', 'disability-certificate-udid': 'disability proof',
+  'benchmark-disability-certificate': 'benchmark disability certificate',
+  'disability-or-udid': 'disability proof', 'writing-limitation': 'writing limitation certificate',
+  'disability-certificate': 'disability certificate',
+};
+
+export function downloadButtonLabel(count: number, allRequiredReady: boolean, mime?: string): string {
+  if (!count) return 'Download ready documents';
+  if (count === 1) {
+    const format = mime === 'image/jpeg' ? 'JPG' : mime === 'image/png' ? 'PNG' : mime === 'application/pdf' ? 'PDF' : 'direct';
+    return 'Download 1 ready document (' + format + ')';
+  }
   return allRequiredReady
-    ? `Download all ${eligibleCount} ${noun}`
-    : `Download ${eligibleCount} ready ${noun}`;
+    ? 'Download all ' + count + ' documents (ZIP)'
+    : 'Download ' + count + ' ready documents (ZIP)';
 }
 
 /** File-picker filter from the verified FORMAT check only; unspecified
@@ -621,7 +631,6 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
   const revisionRef = useRef(0);
   const [validations, setValidations] = useState<Validations>({});
   const [confirmations, setConfirmations] = useState<Confirmations>({});
-  const [checking, setChecking] = useState(false);
   // Per-card validating state: a chosen file whose checks are still
   // running must read as "Checking…", never as a failed check.
   const [validating, setValidating] = useState<Record<string, boolean>>({});
@@ -829,6 +838,8 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
   }
 
   function removeFile(rule: DocumentRule) {
+    setNote('');
+    setDownloadNote('');
     setDirty(true);
     touchedRef.current.add(rule.documentKey);
     revisionRef.current += 1;
@@ -849,20 +860,6 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
     });
   }
 
-  async function validateAll() {
-    if (checking) return;
-    setChecking(true);
-    setNote('');
-    try {
-      for (const rule of profile.rules) {
-        const file = files[rule.documentKey];
-        if (file && rule.fulfillment !== 'OFFICIAL_PORTAL') await validateOne(rule, file);
-      }
-    } finally {
-      setChecking(false);
-    }
-  }
-
   function chooseFile(rule: DocumentRule, event: ChangeEvent<HTMLInputElement>) {
     const file = event.currentTarget.files?.[0];
     event.currentTarget.value = '';
@@ -871,6 +868,8 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
   }
 
   function replaceFile(rule: DocumentRule, file: File, checked?: MachineResults) {
+    setNote('');
+    setDownloadNote('');
     setDirty(true);
     touchedRef.current.add(rule.documentKey);
     revisionRef.current += 1;
@@ -903,9 +902,15 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
   }
 
   async function downloadAll() {
-    // Partial downloads (owner, 2026-12-08): the ZIP holds every file
-    // that is Ready now, even if some required documents are missing.
-    if (readiness.eligibleFiles.length === 0) return;
+    const ready = readiness.eligibleFiles;
+    if (!ready.length) return;
+    setNote('');
+    setDownloadNote('');
+    if (ready.length === 1) {
+      const rule = uploads.find(item => item.documentKey === ready[0].documentKey);
+      if (rule) await downloadOne(rule);
+      return;
+    }
     const checklist = buildChecklist();
     const downloadRevision = revisionRef.current;
     await downloadAllZip({
@@ -915,10 +920,7 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
       onSuccess: () => {
         // A download is not a draft save. Keep the editor and its leave
         // guard intact, including when edits arrived during ZIP assembly.
-        if (dirty || revisionRef.current !== downloadRevision) {
-          setDownloadNote('ZIP download started. Check your downloads folder.');
-          return;
-        }
+        if (dirty || revisionRef.current !== downloadRevision) return;
         try {
           sessionStorage.setItem(THANK_YOU_CHECKLIST_KEY, JSON.stringify(checklist));
         } catch {
@@ -1011,6 +1013,7 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
             </div>
           </div>
           <p className="text-sm text-secondary">Files are processed in this browser, not uploaded.</p>
+          <p className="text-sm text-secondary">Files are checked automatically. Use each ready document's Download button to save it individually. The bottom bar downloads one ready file directly or two or more together as a ZIP.</p>
         </div>
         <Link className="btn-primary" to="/tools">More document tools</Link>
       </div>
@@ -1144,7 +1147,7 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
                           {confirmationText(entry, rule, check)}
                           {needsTick && (
                             <span hidden id={hintId}>
-                              Tick this box before this file can be included in Download All (ZIP).
+                              Tick this box before downloading this file individually or with other ready files.
                             </span>
                           )}
                         </label>
@@ -1154,7 +1157,7 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
                       <p className="flex flex-wrap gap-2">
                         {eligibleKeys.has(rule.documentKey) && (
                           <button type="button" className="btn-secondary" onClick={() => void downloadOne(rule)}>
-                            Download {rule.label}
+                            Download {downloadNames[rule.documentKey] ?? rule.label}
                           </button>
                         )}
                         <button type="button" className="btn-ghost" onClick={() => removeFile(rule)}>
@@ -1227,31 +1230,25 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
 
       <div className="sticky bottom-0 z-10 -mx-4 rounded-xl border border-line bg-surface px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
         <div className="mx-auto flex w-full max-w-content flex-wrap items-center gap-3">
-          <button type="button" className="btn-secondary" disabled={checking} onClick={() => void validateAll()}>
-            {checking ? 'Checking…' : 'Check all files'}
-          </button>
           <button
             type="button"
             className="btn-primary"
             disabled={readiness.eligibleFiles.length === 0}
             onClick={() => void downloadAll()}
           >
-            {zipButtonLabel(readiness.eligibleFiles.length, allRequiredReady)}
+            {downloadButtonLabel(readiness.eligibleFiles.length, allRequiredReady, readiness.eligibleFiles[0]?.mime)}
           </button>
           {readiness.eligibleFiles.length === 0 && (
             <p className="text-sm" role="status">
               {readiness.rows.some((row) => !row.mandatoryReady && row.status === 'AWAITING_CONFIRMATION')
-                ? 'The ZIP needs at least one ready file. Tick required confirmations and resolve any remaining file issues.'
+                ? 'Tick required confirmations and resolve any remaining file issues.'
                 : Object.keys(files).length > 0
                   ? 'Finish the steps above to download.'
                   : 'Add a document above to download.'}
             </p>
           )}
           {note && <p role="alert" className="text-sm">{note}</p>}
-          {downloadNote && <p role="status" className="text-sm">{downloadNote}</p>}
-          {dirty && (
-            <span className="text-sm font-semibold" role="status">Unsaved changes</span>
-          )}
+          {downloadNote && <p role="status" className="sr-only">{downloadNote}</p>}
           {draftNote && <span className="text-sm" role="status">{draftNote}</span>}
           <div className="ml-auto flex gap-3">
             <button

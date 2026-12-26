@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter, StaticRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { profileEntryForSlug } from '../modelB/profiles';
-import ExamProfilePage, { zipButtonLabel } from './ExamProfilePage';
+import ExamProfilePage, { downloadButtonLabel } from './ExamProfilePage';
 
 let container: HTMLDivElement;
 let root: Root | undefined;
@@ -41,16 +41,18 @@ async function renderJeeProfile() {
 
 describe('Download button wording (owner, 2026-12-08 — the button states the count)', () => {
   it('keeps the plain label while nothing is ready', () => {
-    expect(zipButtonLabel(0, false)).toBe('Download All (ZIP)');
+    expect(downloadButtonLabel(0, false)).toBe('Download ready documents');
   });
 
   it('offers only the ready documents on a partial download', () => {
-    expect(zipButtonLabel(1, false)).toBe('Download 1 ready document');
-    expect(zipButtonLabel(3, false)).toBe('Download 3 ready documents');
+    expect(downloadButtonLabel(1, false, 'image/jpeg')).toBe('Download 1 ready document (JPG)');
+    expect(downloadButtonLabel(1, true, 'image/png')).toBe('Download 1 ready document (PNG)');
+    expect(downloadButtonLabel(1, true, 'application/pdf')).toBe('Download 1 ready document (PDF)');
+    expect(downloadButtonLabel(3, false)).toBe('Download 3 ready documents (ZIP)');
   });
 
   it('says "all" once every required document is ready', () => {
-    expect(zipButtonLabel(4, true)).toBe('Download all 4 documents');
+    expect(downloadButtonLabel(4, true)).toBe('Download all 4 documents (ZIP)');
   });
 });
 

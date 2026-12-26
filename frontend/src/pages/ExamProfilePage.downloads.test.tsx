@@ -9,6 +9,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { createMemoryRouter, MemoryRouter, RouterProvider } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import JSZip from 'jszip';
+import { PDFDocument } from 'pdf-lib';
 import { createMemoryDraftStore } from '../drafts/drafts';
 import { profileEntryForSlug } from '../modelB/profiles';
 import ExamProfilePage from './ExamProfilePage';
@@ -174,7 +175,30 @@ describe('individual downloads', () => {
   });
 });
 
-describe('ZIP download from the exam page', () => {
+describe('Sticky download from the exam page', () => {
+  it('automatically rejects a damaged PDF and directly downloads its valid replacement', async () => {
+    await renderJee();
+    const card = cardFor('Class 10 or equivalent');
+    const input = card.querySelector<HTMLInputElement>('input[type=file]')!;
+    const bar = container.querySelector<HTMLButtonElement>('.sticky button')!;
+    const bad = new File(['invalid'.repeat(10000)], 'invalid.pdf', { type: 'application/pdf' });
+    await chooseFile(input, bad);
+    expect(card.textContent).toContain('excluded from downloads');
+    expect(bar.disabled).toBe(true);
+    expect(downloadButton(card)).toBeUndefined();
+
+    const pdf = await PDFDocument.create();
+    pdf.addPage();
+    const file = new File([new Uint8Array(await pdf.save()), ' '.repeat(60000)], 'school.pdf', { type: 'application/pdf' });
+    await chooseFile(input, file);
+    await confirm(card);
+    expect(downloadButton(card)?.textContent).toBe('Download Class 10 file');
+    expect(bar.textContent).toBe('Download 1 ready document (PDF)');
+    await act(async () => { bar.click(); });
+    expect(downloads.map(d => d.name)).toEqual(['jee-main-class10-evidence.pdf']);
+    expect(downloads[0].blob).toBe(file);
+  });
+
   it('downloads the UPSC CDS ZIP in place, preserving unsaved files and real navigation warnings', async () => {
     // Like the navigation suite, avoid mixing jsdom AbortSignal with Node Request.
     vi.stubGlobal('Request', class {
@@ -200,7 +224,7 @@ describe('ZIP download from the exam page', () => {
     const button = (text: string) => [...container.querySelectorAll('button')].find((b) => b.textContent === text)!;
     const download = async (count: number) => {
       await act(async () => {
-        button('Download all 2 documents').click();
+        button('Download all 2 documents (ZIP)').click();
         await vi.waitFor(() => expect(downloads).toHaveLength(count));
       });
     };
@@ -209,8 +233,8 @@ describe('ZIP download from the exam page', () => {
     expect(Object.keys(zip.files)).toEqual(['upsc-cds-photo.jpg', 'upsc-cds-signature.jpg']);
     expect(router.state.location.pathname).toBe(exam);
     expect(container.querySelector('[role="alertdialog"]')).toBeNull();
-    expect(container.textContent).toContain('ZIP download started');
-    expect(container.textContent).toContain('Unsaved changes');
+    expect(container.textContent).not.toContain('ZIP download started');
+    expect(container.textContent).not.toContain('Unsaved changes');
     expect(await store.get('upsc-cds')).toBeUndefined();
     await act(async () => { await router.navigate('/tools'); });
     expect(container.querySelector('[role="alertdialog"]')?.textContent).toContain('Leave without saving');
@@ -225,13 +249,13 @@ describe('ZIP download from the exam page', () => {
     expect(container.textContent).toContain('Download summary');
   });
 
-  it('contains only the ready document; unconfirmed documents are excluded', async () => {
+  it('downloads one ready photo directly, then only the two confirmed files as a ZIP', async () => {
     await renderJee();
     const photo = cardFor('passport-size photograph');
     const signature = cardFor('Scanned signature');
     await chooseFile(photo.querySelector('input[type="file"]')!, jpegFile('photo.jpg', 50_000));
     await chooseFile(signature.querySelector('input[type="file"]')!, jpegFile('sign.jpg', 15_000));
-    // Confirm only the photo; signature stays unconfirmed and out of ZIP.
+    // The unconfirmed signature must not trigger a ZIP.
     const box = photo.querySelector('input[type="checkbox"]') as HTMLInputElement;
     await act(async () => { box.click(); });
     const zipButton = [...container.querySelectorAll('button')]
@@ -241,11 +265,19 @@ describe('ZIP download from the exam page', () => {
       zipButton.click();
       await new Promise((resolve) => setTimeout(resolve, 100));
     });
+    expect(downloadButton(photo)?.textContent).toBe('Download photo');
+    expect(downloadButton(signature)).toBeUndefined();
+    expect(downloads.map(d => d.name)).toEqual(['jee-main-photo.jpg']);
+    expect(downloads[0].blob).toBe(photo.querySelector<HTMLInputElement>('input[type=file]')!.files![0]);
+    await confirm(signature);
+    expect(downloadButton(signature)?.textContent).toBe('Download signature');
+    expect(zipButton.textContent).toBe('Download 2 ready documents (ZIP)');
+    await act(async () => { zipButton.click(); await vi.waitFor(() => expect(downloads).toHaveLength(2)); });
     const zipDownload = downloads.find((d) => d.name.endsWith('.zip'));
     expect(zipDownload).toBeTruthy();
     expect(zipDownload!.name).toBe('jee-main-documents.zip');
     const zip = await JSZip.loadAsync(await zipDownload!.blob.arrayBuffer());
-    expect(Object.keys(zip.files)).toEqual(['jee-main-photo.jpg']);
+    expect(Object.keys(zip.files)).toEqual(['jee-main-photo.jpg', 'jee-main-signature.jpg']);
     const extracted = await zip.file('jee-main-photo.jpg')!.async('uint8array');
     expect(extracted.length).toBe(50_000);
     expect([...extracted.slice(0, 4)]).toEqual([0xff, 0xd8, 0xff, 0xe0]);

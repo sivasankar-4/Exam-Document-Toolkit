@@ -104,6 +104,12 @@ describe('denominator across all 19 profiles', () => {
       // not-applicable until the applicant answers.
       expect(progress(), entry.slug).toEqual({ ready: 0, total: entry.profile.rules.length });
       expect(zipButton().disabled, entry.slug).toBe(true);
+      const bar = zipButton().closest('.sticky')!;
+      expect([...bar.querySelectorAll('button')].map(button => button.textContent), entry.slug)
+        .toEqual(['Download ready documents', 'Save Draft']);
+      expect(container.textContent).not.toContain('Check all files');
+      expect(container.textContent).toContain('Files are checked automatically.');
+      expect(container.textContent).toContain('two or more together as a ZIP');
       await unmount();
     }
   });
@@ -239,7 +245,7 @@ describe('preferred AWAITING_CONFIRMATION (synthetic rule)', () => {
     await chooseFile(card.querySelector('input[type="file"]')!, jpegFile('photo.jpg', 50_000));
     // Mandatory checks pass; preferred confirmation outstanding.
     expect(card.textContent).toContain('Ready — preferred guidance needs confirmation. Open Details.');
-    expect(card.textContent).not.toContain('Tick this box before this file');
+    expect(card.textContent).not.toContain('Tick this box before downloading');
     expect(card.querySelector('.zip-attention')).toBeNull();
     expect(progress()).toEqual({ ready: 1, total: 1 });
     expect(zipButton().disabled).toBe(false);

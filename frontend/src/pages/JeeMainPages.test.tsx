@@ -150,7 +150,7 @@ describe('JEE Main combined page (requirements + preparation, one page)', () => 
     expect(html).toContain('/tools/signature?preset=jee-main-2027-session-1&amp;minKb=10&amp;maxKb=100');
     // Nothing is ready yet: the button keeps its plain label, is disabled,
     // and says what to do (partial-download wording, owner 2026-12-08).
-    expect(html).toContain('Download All (ZIP)');
+    expect(html).toContain('Download ready documents');
     expect(html).toContain('disabled=""');
     expect(html).not.toContain('Download All is not available for JEE Main yet');
     expect(html).toContain('Add a document above to download.');
@@ -173,7 +173,7 @@ describe('JEE Main combined page (requirements + preparation, one page)', () => 
     // The old three-paragraph honesty card at the top is gone; the honesty
     // lines now sit in the footer, one short line each.
     expect(html).not.toContain('Your files stay in this tab — nothing is uploaded.</p></div>');
-    expect(html.indexOf('We reviewed these requirements using')).toBeGreaterThan(html.indexOf('Download All (ZIP)'));
+    expect(html.indexOf('We reviewed these requirements using')).toBeGreaterThan(html.indexOf('Download ready documents'));
   });
 
   it('shows the requirements without repeating titles or size prompts', () => {
