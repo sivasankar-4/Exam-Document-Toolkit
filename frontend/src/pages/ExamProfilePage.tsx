@@ -7,7 +7,7 @@ import {
 import type { ExamProfileEntry } from '../modelB/profiles';
 import {
   buildEligibleZip, confirmationKey, downloadMimeFor, evaluateChecklist, publicFileName, validateDocument,
-  technicalUnverifiedAspects,
+  technicalUnverifiedAspects, rangeFor,
   type CheckOutcome, type MachineResults, type RuleResult,
 } from '../modelB/policy';
 import {
@@ -110,7 +110,7 @@ function statusText(rule: DocumentRule, row: RuleResult | undefined, validating 
     if (row.preferredWarning) return 'Ready — a preferred size differs. Open Details to see the guidance.';
     return 'Ready.';
   }
-  if (row?.status === 'NEEDS_CHANGES') return 'Needs changes — open Details to see what to fix.';
+  if (row?.status === 'NEEDS_CHANGES') return 'Needs changes. This file is excluded from downloads. Open Details for fixes.';
   if (row?.status === 'PASS' || row?.status === 'CONFIRMED') return 'Ready.';
   if (row?.status === 'AWAITING_CONFIRMATION') {
     return 'Checks passed. Tick the confirmation below to finish.';
@@ -137,6 +137,15 @@ export function summarizeInstructions(text: string, limit = 180) {
 }
 
 /** Short prompts never replace the complete sourced instructions. */
+// Only shorten the known photo instruction. A different notice must retain its full wording.
+function bankPhotoSummary(rule: DocumentRule) {
+  if (rule.documentKey !== 'photo') return null;
+  const first = rule.instructions?.split('\n')[0] ?? '';
+  const summary = first.replace(/ ?\(?4\.5 (?:cm )?x 3\.5 cm\)?/, '').replace('white, background', 'white background');
+  return first !== summary && summary.replace(/^Upload /, 'Use ') === 'Use a recent passport-style colour photograph against a light-coloured, preferably white background.'
+    ? 'Use a recent passport-style colour photo against a light, preferably white background.' : null;
+}
+
 function promptFor(entry: ExamProfileEntry, rule: DocumentRule): string {
   const text = rule.instructions ?? '';
   const key = rule.documentKey;
@@ -171,13 +180,12 @@ function promptFor(entry: ExamProfileEntry, rule: DocumentRule): string {
     if (key === 'thumb-impression') return text.split('\n')[0];
     if (key === 'disability-certificate') {
       if (entry.slug === 'ssc-je') return 'PwBD and PwD candidates claiming reservation, a scribe or both must upload the applicable certificate when applying. For a scribe, technology or assistive devices, also check the certificate requirements in paragraphs 9.1–9.3.';
-      const benefit = entry.slug === 'ssc-selection-post' ? 'a scribe'
-        : entry.slug === 'ssc-chsl' ? 'reservation, a scribe or compensatory time, in any combination'
-        : 'reservation, a scribe or both';
-      return 'PwBD and PwD candidates requesting ' + benefit + ' must upload the applicable certificate when applying. See Details for the required forms.';
+      return text.split('\n')[0];
     }
   }
   if (entry.slug.startsWith('ibps-') || entry.slug.startsWith('sbi-')) {
+    const photo = bankPhotoSummary(rule);
+    if (photo) return photo;
     if (key === 'live-photo') return 'Capture a separate live photo on the ' + entry.authorityName + ' portal using a webcam or phone.';
     if (entry.slug === 'ibps-clerk' && key === 'thumb-impression') {
       return text.split('\n').filter(line => !line.startsWith('Use JPG or JPEG')).join(' ');
@@ -231,8 +239,9 @@ function InstructionDetails({ rule, prompt, displayedLimit }: {
   if (!text) return null;
   function remainingLines(value: string) {
     const lines = value.split('\n').filter(line => line && !prompt.includes(line) && line !== displayedLimit);
-    if (lines.length < 2) return lines.length ? <p>{lines[0]}</p> : null;
-    return <ul className="list-disc space-y-1 pl-5">{lines.map((line, index) => <li key={index}>{line}</li>)}</ul>;
+    if (!lines.length) return null;
+    if (prompt && prompt === bankPhotoSummary(rule)) lines[0] = 'Use a 4.5 × 3.5 cm photo.';
+    return <ul className="list-disc space-y-2 pl-5">{lines.map((line, index) => <li key={index}>{line}</li>)}</ul>;
   }
   if (rule.documentKey !== 'handwritten-declaration') return remainingLines(text);
   // Split only outside the prescribed wording. Never rewrite or normalize it.
@@ -244,7 +253,7 @@ function InstructionDetails({ rule, prompt, displayedLimit }: {
     <p className="font-semibold">Declaration text</p>
     <p>Check the wording and blanks in the official notice before copying.</p>
     <blockquote className="border-l-2 border-line pl-3">{wording.replace(/^(?:The prescribed text is: |The exact text for the hand written declaration is: )/, '')}</blockquote>
-    {exceptions.filter(part => !prompt.includes(part)).map((part) => <p key={part}>{part}</p>)}
+    {remainingLines(exceptions.join('\n'))}
   </>;
 }
 
@@ -255,6 +264,10 @@ function displayUnits(value: string) {
 export function specLine(rule: DocumentRule): string {
   const format = printedFormat(rule);
   const size = printedSizeRange(rule);
+  if (bankPhotoSummary(rule) && /^jpg\s*(?:\/|or)\s*jpeg$/i.test(format ?? '')) {
+    const bounds = parsePrintedKbBounds(size);
+    if (bounds?.min === 20 && bounds.max === 50) return 'JPG/JPEG · 20 KB – 50 KB';
+  }
   const parts = [format, size].filter((value): value is string => !!value && !/not stated|not specified/i.test(value));
   return parts.map(displayUnits).join(' · ');
 }
@@ -296,6 +309,20 @@ function SourceLine({ profile, rule }: { profile: ActiveProfile; rule: DocumentR
   );
 }
 
+function failedCheckFix(check: DocumentCheck, file: File) {
+  switch (check.field) {
+    case 'FORMAT': return 'Export in the required format. Changing the filename alone will not convert the file.';
+    case 'FILE_BYTES': {
+      const bounds = rangeFor(check);
+      if (bounds && BigInt(file.size) < bounds.low) return 'Use a higher-quality original or reduce compression to meet the minimum size.';
+      return 'Try a smaller, legible scan or compress the file, then check the size again.';
+    }
+    case 'WIDTH_PX': return 'Resize the width to the listed value and recheck the height.';
+    case 'HEIGHT_PX': return 'Resize the height to the listed value and recheck the width.';
+    default: return 'Compare this check with the official instructions and replace the file.';
+  }
+}
+
 /** Collapsed secondary detail: tool note, check results, sources. */
 function CardDetails({
   entry, rule, row, file, displayedLimit,
@@ -309,7 +336,7 @@ function CardDetails({
   const outcomeFor = (checkKey: string) => row?.checks.find((check) => check.checkKey === checkKey)?.outcome;
   const applicable = row?.applicability !== 'NOT_APPLICABLE';
   return (
-    <details className="text-sm">
+    <details className="min-w-0 break-words text-sm">
       <summary className="flex min-h-[44px] cursor-pointer items-center font-semibold text-primary">Details</summary>
       <div className="space-y-2 pt-2">
         {entry.authorityName === 'UPSC' && (rule.documentKey === 'signature' || rule.documentKey === 'photo')
@@ -335,6 +362,7 @@ function CardDetails({
                       ? 'Not verified by this toolkit'
                       : outcome ? OUTCOME_TEXT[outcome] : 'Not checked yet'}
                   </span>
+                  {outcome === 'NEEDS_CHANGES' && <p>{failedCheckFix(check, file)}</p>}
                 </li>
               );
             })}
@@ -1000,7 +1028,7 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
                         <Link to={tool.href} target="_blank" rel="noopener noreferrer" className="btn-secondary">
                           Open {tool.label}
                         </Link>
-                        {entry.slug.startsWith('ibps-') && (
+                        {entry.slug.startsWith('ibps-') && rule.preparationMethod !== 'PHOTO' && rule.preparationMethod !== 'SIGNATURE' && (
                           <span className="ml-2 text-xs text-secondary">
                             {tool.href.includes('?preset=') && 'Size limits filled in. '}Opens in a new tab.
                           </span>

@@ -309,6 +309,7 @@ describe('requirement context and output size', () => {
     await setInputValue(max, '');
     await prepareAndCheck('FAIL');
     expect(button('Download anyway')).toBeDefined();
+    expect(container.textContent).toContain('You can download a copy, but fix the failed checks before submitting.');
     await setInputValue(min, '');
     await setInputValue(max, '2.799');
     await prepareAndCheck('FAIL');

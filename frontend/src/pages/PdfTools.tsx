@@ -20,6 +20,7 @@ import {
 import { validateBlob, type ValidationReport } from '../validation/validate';
 import { simplifyPdfValidation } from './pdfValidationCopy';
 import ImagePages, { imageAccept } from '../components/ImagePages';
+import ToolSteps from '../components/ToolSteps';
 import { runPdfJob } from '../processing/pdfJobClient';
 import type { PdfJob } from '../processing/pdfJob';
 import { previewSources, type ImagePage } from '../processing/imagePage';
@@ -461,6 +462,7 @@ export default function PdfTools() {
         ))}
       </div>
 
+      <ToolSteps mode={tab} />
       {tab !== 'images' && outcome}
 
       <div className="card space-y-4">

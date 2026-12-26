@@ -16,6 +16,8 @@ describe('Photo Resizer default dimensions', () => {
       </StaticRouter>,
     );
 
+    expect(html).toContain('How to use this tool');
+    expect(html).toContain('A 60 KB image exceeds a 50 KB maximum');
     expect(html).toContain(
       'Starting dimensions are examples. Check your exam notice before preparing.',
     );

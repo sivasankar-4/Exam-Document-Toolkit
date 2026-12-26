@@ -135,6 +135,18 @@ describe('official banking declaration annexures', () => {
 });
 
 describe('applicant wording', () => {
+  it('shows the SSC CGL disability condition once and keeps the applicable annexures and caveat', async () => {
+    const entry = profileEntryForSlug('ssc-cgl')!;
+    await renderEntry(entry);
+    const rule = entry.profile.rules.find(r => r.documentKey === 'disability-certificate')!;
+    const card = cardFor(rule.label);
+    const [condition, annexures, limits] = rule.instructions!.split('\n');
+    expect(card.querySelector('p')?.textContent).toBe(condition);
+    expect(card.querySelector('details')?.textContent).not.toContain(condition);
+    expect(card.querySelector('details li')?.textContent).toBe(annexures);
+    expect(card.textContent).toContain(limits);
+    expect(card.querySelector('details a[href]')).toBeTruthy();
+  });
   it.each(['ssc-cgl', 'ssc-cpo', 'ssc-jht', 'ssc-chsl', 'ssc-selection-post', 'ssc-je', 'ssc-stenographer'])(
     '%s shows conflicts in the visible prompt only when the notice has both widths', async slug => {
       const entry = profileEntryForSlug(slug)!;
@@ -225,6 +237,15 @@ describe('all 19 profiles render their defined requirements', () => {
             expect(card.textContent).toContain('The notice does not specify format, file size or dimensions.');
             expect(card.textContent).toContain('UPSC portal');
             expect(card.textContent).not.toContain('Size limits filled in');
+          } else if (/^(ibps|sbi)-/.test(entry.slug) && rule.documentKey === 'photo') {
+            const summary = card.querySelector('p')!.textContent!;
+            expect(summary).toContain('recent passport-style colour photo against a light, preferably white background');
+            expect(summary).not.toContain('4.5');
+            expect(card.querySelector('details li')?.textContent).toBe('Use a 4.5 × 3.5 cm photo.');
+            for (const line of rule.instructions!.split('\n').slice(1)) {
+              expect(card.querySelector('details')?.textContent).toContain(line);
+            }
+            expect(card.textContent).toContain('JPG/JPEG · 20 KB – 50 KB');
           } else if (rule.instructions) {
             expect(card.textContent).toContain(rule.instructions.split('\n')[0].slice(0, 60));
           }
@@ -233,8 +254,13 @@ describe('all 19 profiles render their defined requirements', () => {
           if (tool && entry.slug.startsWith('ibps-')) {
             const params = new URL(tool.href).searchParams;
             expect(tool.target).toBe('_blank');
-            expect(tool.parentElement!.textContent).toContain('Opens in a new tab.');
-            expect(tool.parentElement!.textContent!.includes('Size limits filled in.')).toBe(params.has('minKb') && params.has('maxKb'));
+            if (['PHOTO', 'SIGNATURE'].includes(rule.preparationMethod)) {
+              expect(tool.parentElement!.textContent).toBe(tool.textContent);
+              expect(params.has('minKb') && params.has('maxKb')).toBe(true);
+            } else {
+              expect(tool.parentElement!.textContent).toContain('Opens in a new tab.');
+              expect(tool.parentElement!.textContent!.includes('Size limits filled in.')).toBe(params.has('minKb') && params.has('maxKb'));
+            }
           } else {
             expect(card.textContent).not.toContain('Size limits filled in.');
           }

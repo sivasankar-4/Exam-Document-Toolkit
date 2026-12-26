@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import type { DocumentSpec } from '../types';
 import ImageTool, { type ImageToolVariant } from '../components/ImageTool';
 import SpecForm, { blankSpec } from '../components/SpecForm';
+import ToolSteps from '../components/ToolSteps';
 import { parsePrintedKbBounds, printedSizeRange } from '../modelB/draftProfile';
 
 interface Config {
@@ -127,6 +128,7 @@ function ImageEditor({ variant, custom, preset }: Props & { preset: SizePreset |
           </p>
         )}
       </div>
+      <ToolSteps mode="image" />
       <SpecForm initial={initial} onChange={setSpec} variant={custom ? 'custom' : variant} showSizeReset={!!preset && edited} />
       <div className="card">
         <ImageTool spec={spec} sizePreset={sizePreset} variant={variant} registerKey={`custom-${variant}`} hideDimensionControls />

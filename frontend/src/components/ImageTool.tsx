@@ -562,7 +562,7 @@ export default function ImageTool({ spec, variant, sizePreset, registerKey, hide
               The size check uses your custom limits.
             </p>
           )}
-          {report?.overall === 'FAIL' && <p className="text-sm text-danger">This file does not meet the selected requirements.</p>}
+          {report?.overall === 'FAIL' && <p role="alert" className="text-sm text-danger">This file does not meet the selected requirements. You can download a copy, but fix the failed checks before submitting.</p>}
           {report && <ValidationResults report={report} />}
 
           {/* Mobile-only sticky action bar: on small screens the primary

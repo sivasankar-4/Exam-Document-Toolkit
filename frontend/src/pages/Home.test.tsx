@@ -10,6 +10,12 @@ const html = renderToStaticMarkup(
 );
 
 describe('Home privacy wording', () => {
+  it('explains failed checks, draft retention and conflicting notices', () => {
+    expect(html).toContain('Check the failed row');
+    expect(html).toContain('30 days after the last save');
+    expect(html).toContain('Delete all drafts');
+    expect(html).toContain('Follow the latest official notice');
+  });
   it('limits the local-processing claim to applicant files and explains draft storage', () => {
     expect(html).toContain('Application files are processed on this device.');
     expect(html).toContain('Are files I prepare for my application uploaded?');

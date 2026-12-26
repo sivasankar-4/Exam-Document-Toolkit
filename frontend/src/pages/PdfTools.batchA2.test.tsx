@@ -252,8 +252,8 @@ describe('PdfTools batch A2 (FUNC-003 / LIVE-001 / LIVE-002 / UX-002)', () => {
     await click('#image-up-1');
     await click('[aria-label="Remove scan.jpg"]');
     expect(document.activeElement?.id).toBe('image-up-2');
-    expect(container.querySelectorAll('ol li')).toHaveLength(1);
-    expect(container.querySelector('ol strong')?.textContent).toBe('Page 1');
+    expect(container.querySelectorAll('ol[aria-label="PDF pages"] li')).toHaveLength(1);
+    expect(container.querySelector('ol[aria-label="PDF pages"] strong')?.textContent).toBe('Page 1');
     await cleanup();
   });
 
@@ -269,7 +269,7 @@ describe('PdfTools batch A2 (FUNC-003 / LIVE-001 / LIVE-002 / UX-002)', () => {
     vi.mocked(isReadableImage).mockResolvedValueOnce(false);
     await pick('#replace-1', [new File([], 'bad.png')]);
     expect(container.querySelector('[role="alert"]')?.textContent).toContain('bad.png');
-    expect(container.querySelector('ol')?.textContent).toContain('a.png');
+    expect(container.querySelector('ol[aria-label="PDF pages"]')?.textContent).toContain('a.png');
     expect(container.textContent).not.toContain('Download images-combined.pdf');
     await pick('#replace-1', [new File(['3'], 'c.jpg')]);
     await act(async () => actionButton('Create PDF').click());

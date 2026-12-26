@@ -379,6 +379,8 @@ describe('readiness, ZIP gating and conditional changes', () => {
     await renderEntry(profileEntryForSlug('jee-main')!);
     const photo = cardFor('passport-size photograph');
     await chooseFile(photo.querySelector('input[type="file"]')!, jpegFile('small.jpg', 5_000));
+    expect(photo.textContent).toContain('This file is excluded from downloads');
+    expect(photo.querySelector('details')?.textContent).toContain('reduce compression to meet the minimum size');
     expect(photo.textContent).toContain('Needs changes');
     expect([...photo.querySelectorAll('button')].some((b) => b.textContent?.startsWith('Download'))).toBe(false);
     expect(zipButton().disabled).toBe(true);

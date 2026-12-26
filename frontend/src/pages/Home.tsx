@@ -5,6 +5,18 @@ import { TOOLS } from './toolCards';
 
 const FAQS = [
   {
+    q: 'Why did my file fail, and how can I fix it?',
+    a: 'Check the failed row for the required format, size or dimensions. On an exam checklist, open Details. Correct the file and check it again before submitting.',
+  },
+  {
+    q: 'How long are drafts kept, and how do I delete them?',
+    a: 'Drafts expire 30 days after the last save. Each expired draft is cleared when you next open My Drafts or that exam’s checklist. To remove it sooner, open My Drafts and choose Delete or Delete all drafts.',
+  },
+  {
+    q: 'What if the official notice differs from the checklist?',
+    a: 'Follow the latest official notice and any corrections from the exam authority. Open the source in Details to compare the instructions for your exam and year.',
+  },
+  {
     q: 'Are files I prepare for my application uploaded?',
     a: 'No. The applicant tools process them on this device. If you save a draft, its files and checklist confirmations are stored in this browser on this device.',
   },

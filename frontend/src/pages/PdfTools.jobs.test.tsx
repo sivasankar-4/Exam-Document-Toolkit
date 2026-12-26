@@ -112,7 +112,7 @@ it('cancels pending validation before the next file and never appends the abando
   await click('Cancel');
   await act(async () => finish(true));
   expect(pdf.isReadableImage).toHaveBeenCalledOnce();
-  expect(host.querySelectorAll('ol li')).toHaveLength(0);
+  expect(host.querySelectorAll('ol[aria-label="PDF pages"] li')).toHaveLength(0);
   await pick();
-  expect(host.querySelectorAll('ol li')).toHaveLength(2);
+  expect(host.querySelectorAll('ol[aria-label="PDF pages"] li')).toHaveLength(2);
 });
