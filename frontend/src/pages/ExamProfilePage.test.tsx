@@ -108,8 +108,8 @@ describe('Combined exam page — More document tools button at the top', () => {
     expect(buttonAt).toBeLessThan(html.indexOf('Prepare these documents'));
   });
 
-  it('keeps the action bar sticky at all widths so Save Draft is reachable on mobile (MOB-005)', () => {
-    expect(html).toContain('class="sticky bottom-0');
+  it('uses sticky positioning by default with a responsive fallback for Save Draft (MOB-005)', () => {
+    expect(html).toContain('class="exam-actions sticky bottom-0');
     expect(html).not.toContain('lg:sticky');
     expect(html).toContain('space-y-4 pb-0 lg:pb-24');
   });

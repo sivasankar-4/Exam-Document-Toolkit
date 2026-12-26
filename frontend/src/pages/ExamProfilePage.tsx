@@ -1,4 +1,4 @@
-import { useContext, useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { useSyncExternalStore, useContext, useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { Link, UNSAFE_DataRouterContext, useBlocker, useNavigate } from 'react-router-dom';
 import type { Answer, DocumentCheck, DocumentRule } from '../modelB/api';
 import {
@@ -156,6 +156,10 @@ function cardHeading(entry: ExamProfileEntry, rule: DocumentRule): string {
   return rule.label;
 }
 
+function isCgl2026(entry: ExamProfileEntry) {
+  return entry.slug === 'ssc-cgl' && entry.profile.scope.cycleKey === '2026';
+}
+
 function promptFor(entry: ExamProfileEntry, rule: DocumentRule): string {
   const text = rule.instructions ?? '';
   const key = rule.documentKey;
@@ -185,6 +189,7 @@ function promptFor(entry: ExamProfileEntry, rule: DocumentRule): string {
     if (key === 'photo-mismatch-annexure') return 'If applicable, confirm the declarations and download Annexure IX from the application. Have a Class-I Gazetted Officer sign it before uploading. Follow the steps in Details.';
   }
   if (entry.slug.startsWith('ssc-')) {
+    if (isCgl2026(entry) && key === 'live-photo') return text.split('\n')[0];
     if (key === 'live-photo') return 'Use a webcam or mobile device in the application module. Photographing an existing photo will lead to rejection.';
     if (key === 'signature') {
       // Notices use both "4.0 cm x 2.0 cm" and "4.0 x 2.0 cm".
@@ -192,6 +197,10 @@ function promptFor(entry: ExamProfileEntry, rule: DocumentRule): string {
       const dimensions = hasSix && /\b4(?:\.0)?\s*(?:cm\b|[x×]\s*2\b)/i.test(text)
         ? 'The notice gives both 4 × 2 cm and 6 × 2 cm. Follow the SSC portal instructions.'
         : hasSix ? 'Use a signature about 6 × 2 cm.' : 'Check the dimensions in Details.';
+      if (isCgl2026(entry)) {
+        const exception = text.split('\n').find(line => line.includes('Aadhaar Based Authentication'));
+        return dimensions + ' ' + (exception ?? text);
+      }
       return dimensions + ' Blurred or miniature signatures will be rejected.';
     }
     if (key === 'thumb-impression') return text.split('\n')[0];
@@ -327,7 +336,9 @@ function SourceLine({ entry, rule }: { entry: ExamProfileEntry; rule: DocumentRu
   return (
     <div className="space-y-1 text-sm text-secondary">
       <p className="font-semibold">{scope}</p>
-      <p>{reviewedProfiles.has(entry.slug)
+      <p>{isCgl2026(entry) && ['signature', 'live-photo'].includes(rule.documentKey)
+        ? <>Guidance reviewed <time dateTime="2026-12-26">26 December 2026</time> for the closed application window.</>
+        : reviewedProfiles.has(entry.slug)
         ? <>Checklist reviewed <time dateTime="2026-12-10">10 December 2026</time>. Later amendments are unverified.</>
         : 'Review date unavailable. Verify the requirements before applying.'}</p>
       <p>Official source for this document’s requirements</p>
@@ -611,7 +622,19 @@ export default function ExamProfilePage(props: { entry?: ExamProfileEntry; slug?
   return <ExamProfilePageInner entry={loaded} store={props.store} />;
 }
 
+const compactQuery = '(max-width: 767px)';
+function watchCompact(update: () => void) {
+  const query = window.matchMedia?.(compactQuery);
+  query?.addEventListener('change', update);
+  return () => query?.removeEventListener('change', update);
+}
+
 function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProfileEntry; store?: DraftStore }) {
+  const compact = useSyncExternalStore(watchCompact,
+    () => window.matchMedia?.(compactQuery).matches ?? false, () => false);
+  const toolsLink = <Link className="btn-primary" to="/tools">More document tools</Link>;
+  const downloadHelp = <p className="text-sm text-secondary">Files are checked automatically. Use each ready document's Download button to save it individually. The bottom bar downloads one ready file directly or two or more together as a ZIP.</p>;
+
   const navigate = useNavigate();
   const profile = entry.profile;
   const [answers, setAnswers] = useState<Answers>({});
@@ -987,11 +1010,18 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
   return (
     <>
       {inDataRouter && <NavigationBlocker dirty={dirty} />}
-    <section className="space-y-4 pb-0 lg:pb-24">
+    <section className="exam-checklist space-y-4 pb-0 lg:pb-24">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 space-y-4">
+        <div className="min-w-0 space-y-2 md:space-y-4">
           <Link className="inline-flex min-h-[44px] items-center py-2 text-primary underline" to={entry.categoryPath}>{entry.categoryLabel}</Link>
           <h1 className="type-h1">{entry.pageHeading}</h1>
+          {isCgl2026(entry) && (
+            <p className="text-sm">
+              <strong>2026 applications closed.</strong> The reopened window ended on{' '}
+              <time dateTime="2026-06-25T23:00:00+05:30">25 June 2026 at 23:00 IST</time>.{' '}
+              <a className="text-primary underline" href="https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/CGLE_Reopen_23062026.pdf">SSC reopening notice</a>
+            </p>
+          )}
           <p className="text-sm">Check the notice and review date in each document’s Details. If your year or session differs, verify the rules before using these limits.</p>
           <div>
             <p className="font-semibold" role="status">
@@ -1013,9 +1043,14 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
             </div>
           </div>
           <p className="text-sm text-secondary">Files are processed in this browser, not uploaded.</p>
-          <p className="text-sm text-secondary">Files are checked automatically. Use each ready document's Download button to save it individually. The bottom bar downloads one ready file directly or two or more together as a ZIP.</p>
+          {compact ? (
+            <details>
+              <summary className="cursor-pointer py-3 text-sm font-semibold">Automatic checks and downloads</summary>
+              {downloadHelp}
+            </details>
+          ) : downloadHelp}
         </div>
-        <Link className="btn-primary" to="/tools">More document tools</Link>
+        {!compact && toolsLink}
       </div>
 
       <h2 className="type-h3">Prepare these documents</h2>
@@ -1051,6 +1086,11 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
                 {requirednessLabel(rule, row?.applicability)}
               </span>
             </h3>
+            {compact && answered && !notApplicable && specs && (
+              <p className="rounded bg-subtle px-2 py-1 text-sm font-semibold">
+                <span>File requirements</span> &middot; {specs}
+              </p>
+            )}
             {!notApplicable && rule.instructions && (
               <p className="text-sm text-secondary">{promptFor(entry, rule)}</p>
             )}
@@ -1084,7 +1124,7 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
                       </p>
                     )}
                     <div>
-                      {specs && <span className="mt-1 block text-xs font-normal text-secondary">{specs}</span>}
+                      {!compact && specs && <span className="mt-1 block text-xs font-normal text-secondary">{specs}</span>}
                       <input
                         id={`exam-file-${rule.documentKey}`}
                         className="file-picker-input sr-only"
@@ -1228,7 +1268,7 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
         </>
       )}
 
-      <div className="sticky bottom-0 z-10 -mx-4 rounded-xl border border-line bg-surface px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+      <div className="exam-actions sticky bottom-0 z-10 -mx-4 rounded-xl border border-line bg-surface px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
         <div className="mx-auto flex w-full max-w-content flex-wrap items-center gap-3">
           <button
             type="button"
@@ -1263,6 +1303,7 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
         </div>
       </div>
 
+      {compact && toolsLink}
       <footer className="space-y-1 text-xs text-secondary">
         <p>We reviewed these requirements using {entry.sourceDescription}.</p>
         <p>

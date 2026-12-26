@@ -201,3 +201,23 @@
     50% { box-shadow: 0 0 0 2px white, 0 0 0 4px #1d4f91, 0 0 0 8px rgb(29 79 145 / 25%); }
   }
 }
+
+/* Keep the action row in document flow when space is tight or a checklist
+   control has focus. This also covers reverse tabbing and file input proxies. */
+@media (max-width: 767px) {
+  .exam-checklist { overflow-wrap: anywhere; }
+  .exam-checklist > * + * { margin-top: .625rem; }
+  .exam-checklist :is(button, a, label, summary) { max-width: 100%; }
+  .exam-checklist summary { min-height: 44px; }
+  .exam-actions { padding: .5rem .75rem max(.5rem, env(safe-area-inset-bottom)); }
+  .exam-actions > div { gap: .375rem; }
+  .exam-actions button { padding: .375rem .5rem; }
+  .exam-actions .btn-primary { flex: 1 1 9rem; }
+  .exam-actions p:not(.sr-only) { order: 1; width: 100%; }
+}
+@media (max-height: 640px), (max-width: 339px) {
+  .exam-actions { position: static; }
+}
+.exam-checklist:has(:focus):not(:has(.exam-actions :focus)) .exam-actions {
+  position: static;
+}

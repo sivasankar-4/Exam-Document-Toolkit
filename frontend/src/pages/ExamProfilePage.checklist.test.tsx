@@ -161,8 +161,37 @@ describe('applicant wording', () => {
         expect(card.querySelector('details')?.textContent).toContain('4.0');
       }
       expect(prompt).toContain('Blurred or miniature');
+      if (slug !== 'ssc-cgl') {
+        expect(prompt).not.toContain('Aadhaar Based Authentication');
+        expect(container.textContent).not.toContain('2026 applications closed.');
+      }
       expect(card.querySelector('details a')).toBeTruthy();
     });
+
+  it('keeps the CGL 2026 exceptions, obligations and corrected notice pages together', async () => {
+    await renderEntry(profileEntryForSlug('ssc-cgl')!);
+    const signature = cardFor('Scanned signature');
+    const photo = cardFor('Capture your live photograph on the SSC portal');
+    const notice = 'https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/';
+    expect(container.querySelector('time[datetime="2026-06-25T23:00:00+05:30"]')?.textContent).toContain('25 June');
+    expect(container.querySelector('a[href$="CGLE_Reopen_23062026.pdf"]')?.getAttribute('href')).toBe(notice + 'CGLE_Reopen_23062026.pdf');
+    expect(container.textContent).toContain('2026 applications closed.');
+    for (const card of [signature, photo]) {
+      const visible = card.cloneNode(true) as HTMLElement;
+      visible.querySelector('details')?.remove();
+      expect(visible.textContent).toContain('Aadhaar Based Authentication');
+      expect(card.querySelector('time')?.dateTime).toBe('2026-12-26');
+      expect(card.querySelector('a[href$="#page=18"]')?.getAttribute('href')).toBe(notice + 'Notice_of_adv_cgl_2026.pdf#page=18');
+    }
+    expect(signature.querySelector('p')?.textContent).toMatch(/4 × 2 cm and 6 × 2 cm.*does not waive the signature upload requirement/);
+    expect(signature.textContent).toMatch(/JPEG\/JPG.*10 to 20 KB/);
+    expect(signature.querySelector('a[href$="#page=18"]')?.textContent).toContain('Para 9.6, printed pp. 18-19');
+    expect(signature.querySelector('a[href$="#page=71"]')?.textContent).toContain('Part-II');
+    expect(signature.querySelector('a[href$="#page=52"]')).toBeTruthy();
+    expect(photo.textContent).toContain('Live capture is still required.');
+    expect(photo.textContent).toContain('Do not photograph an existing photo.');
+    expect(photo.querySelector('a[href$="#page=73"]')).toBeTruthy();
+  });
 
   it('puts Clerk alternatives before confirmation and retains dimensions and eligibility', async () => {
     await renderEntry(profileEntryForSlug('ibps-clerk')!);
@@ -520,3 +549,14 @@ describe('specified mandatory and preferred checks keep their behaviour', () => 
 
 // Referenced so the DocumentRule type import stays honest if helpers change.
 export type { DocumentRule };
+
+it('puts one requirements line before the file picker on narrow screens and keeps download help accessible', async () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+  await renderEntry(profileEntryForSlug('ssc-cgl')!);
+  const card = container.querySelector('article')!;
+  expect(card.querySelector('p')?.textContent).toContain('File requirements');
+  expect(card.querySelector('p')?.textContent).toContain('10 to 20 KB');
+  expect(card.textContent).toContain('Aadhaar Based Authentication');
+  expect(container.querySelector('details')?.textContent).toContain('ZIP');
+  expect(card.querySelectorAll('input[type=file]')).toHaveLength(1);
+});
