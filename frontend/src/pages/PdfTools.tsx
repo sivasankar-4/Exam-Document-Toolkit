@@ -24,6 +24,34 @@ import ToolSteps from '../components/ToolSteps';
 import { PdfExample } from '../components/WorkedExamples';
 import { runPdfJob } from '../processing/pdfJobClient';
 import type { PdfJob } from '../processing/pdfJob';
+import type { ScanPair } from '../processing/scanCompression';
+
+function ScanReview({ scans }: { scans: ScanPair[] }) {
+  const [index, setIndex] = useState(0);
+  const [original, setOriginal] = useState(false);
+  const [zoom, setZoom] = useState(false);
+  const image = original ? scans[index].before : scans[index].after;
+  const [url, setUrl] = useState('');
+  useEffect(() => {
+    const src = URL.createObjectURL(image);
+    setUrl(src);
+    return () => URL.revokeObjectURL(src);
+  }, [image]);
+  return <section className="space-y-2">
+    <h3>Review the embedded scans</h3>
+    <p>These are images only. The full PDF may include rotation, cropping or other content. Open the downloaded PDF and check every page, small print, stamps and codes before submitting.</p>
+    <div className="flex flex-wrap gap-2">
+      <button type="button" className="btn-secondary" disabled={!index} onClick={() => setIndex(index - 1)}>Previous scan</button>
+      <button type="button" className="btn-secondary" disabled={index + 1 === scans.length} onClick={() => setIndex(index + 1)}>Next scan</button>
+      <button type="button" className="btn-secondary" onClick={() => setOriginal(!original)}>{original ? 'Show result' : 'Show original'}</button>
+      <button type="button" className="btn-secondary" onClick={() => setZoom(!zoom)}>{zoom ? 'Fit image' : 'Actual pixels'}</button>
+    </div>
+    <p role="status">Page {index + 1} of {scans.length} · {original ? 'Original' : 'Result'}</p>
+    <div className="max-h-96 overflow-auto" tabIndex={0} aria-label="Scan preview">
+      {url && <img src={url} className={zoom ? 'max-w-none' : 'max-h-96 max-w-full'} alt={'Scan on page ' + (index + 1)} />}
+    </div>
+  </section>;
+}
 import { previewSources, type ImagePage } from '../processing/imagePage';
 
 type Tab = 'inspect' | 'images' | 'merge' | 'split' | 'rotate' | 'compress';
@@ -172,7 +200,9 @@ export default function PdfTools() {
   const [validatingAdd, setValidatingAdd] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
-  const [result, setResult] = useState<{ blob: Blob; filename: string } | null>(null);
+  const [result, setResult] = useState<{ blob: Blob; filename: string; scans?: ScanPair[] } | null>(null);
+  const [scanMode, setScanMode] = useState(false);
+  const [quality, setQuality] = useState(0.9);
 
   // inspect
   const [info, setInfo] = useState<PdfInfo | null>(null);
@@ -304,6 +334,7 @@ export default function PdfTools() {
     clearOutcome();
     tabRef.current = next;
     setTab(next);
+    setScanMode(false);
     // An inspection cancelled by leaving the tab (no report yet) may run
     // again on return.
     if (next !== 'inspect' && single && !report) {
@@ -358,6 +389,10 @@ export default function PdfTools() {
     clearOutcome();
     setReport(null);
     const limit = pdfLimitBytes(value);
+    if (tab !== 'inspect') {
+      setInspectAttemptedKey(null);
+      return;
+    }
     if (!single || limit === 'invalid') return;
     maxKbTimerRef.current = setTimeout(() => {
       if (tabRef.current === 'inspect') void onInspect(single, limit);
@@ -418,6 +453,21 @@ export default function PdfTools() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, single, inspectedKey, inspectAttemptedKey, pdfs.length, mergeSeededKey]);
 
+  const limitField = (
+    <div>
+      <label className="label" htmlFor="pdf-inspect-max-size-kb">Maximum file size (KB, optional)</label>
+      <input id="pdf-inspect-max-size-kb" type="text" inputMode="decimal" value={maxKb}
+        aria-invalid={maxBytes === 'invalid'}
+        aria-describedby={maxBytes === 'invalid' ? 'pdf-limit-error' : undefined}
+        onChange={(e) => onMaxKbChange(e.target.value)} className="input w-48" placeholder="e.g. 300" />
+      {maxBytes === 'invalid' && (
+        <p id="pdf-limit-error" role="alert" className="mt-1 text-sm text-danger">
+          Enter a maximum greater than 0 KB or leave it blank for no size limit.
+        </p>
+      )}
+    </div>
+  );
+  const overLimit = tab === 'compress' && result && typeof maxBytes === 'number' && result.blob.size > maxBytes;
   const outcome = <>
     <div className={progress ? 'flex flex-wrap items-center gap-3' : note
       ? 'rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-sm text-brand-900' : 'sr-only'}>
@@ -432,9 +482,10 @@ export default function PdfTools() {
     </div>
     {!progress && busy && <Spinner label="Checking your PDF on this device." />}
     {error && <div className="rounded-lg border border-danger bg-danger-subtle px-3 py-2 text-sm text-danger" role="alert">{error}</div>}
+    {result?.scans && <ScanReview scans={result.scans} />}
     {result && (
-      <button type="button" ref={downloadButton} className="btn-primary max-w-full break-words" onClick={() => downloadBlob(result.blob, result.filename)}>
-        Download {result.filename} ({formatBytes(result.blob.size)})
+      <button type="button" ref={downloadButton} className={overLimit ? 'btn-secondary max-w-full break-words' : 'btn-primary max-w-full break-words'} onClick={() => downloadBlob(result.blob, result.filename)}>
+        Download {result.filename} ({formatBytes(result.blob.size)}){overLimit && ' — over limit'}
       </button>
     )}
   </>;
@@ -472,18 +523,7 @@ export default function PdfTools() {
       <div className="card space-y-4">
         {tab === 'inspect' && (
           <>
-            <div>
-              <label className="label" htmlFor="pdf-inspect-max-size-kb">Maximum file size (KB, optional)</label>
-              <input id="pdf-inspect-max-size-kb" type="text" inputMode="decimal" value={maxKb}
-                aria-invalid={maxBytes === 'invalid'}
-                aria-describedby={maxBytes === 'invalid' ? 'pdf-limit-error' : undefined}
-                onChange={(e) => onMaxKbChange(e.target.value)} className="input w-48" placeholder="e.g. 300" />
-              {maxBytes === 'invalid' && (
-                <p id="pdf-limit-error" role="alert" className="mt-1 text-sm text-danger">
-                  Enter a maximum greater than 0 KB or leave it blank for no size limit.
-                </p>
-              )}
-            </div>
+            {limitField}
             <p className="text-sm">Check file size, page count and whether the PDF opens. 1 KB = 1,000 bytes.</p>
             <SinglePdfPicker id="pdf-inspect-file" file={single} onPick={(file) => void onInspect(file)} />
             {info && (
@@ -493,6 +533,11 @@ export default function PdfTools() {
               </p>
             )}
             {report && <ValidationResults report={simplifyPdfValidation(report)} />}
+            {report && single && typeof maxBytes === 'number' && single.size > maxBytes && (
+              <button type="button" className="btn-secondary" onClick={() => switchTab('compress')}>
+                Try compression with this limit
+              </button>
+            )}
           </>
         )}
 
@@ -613,21 +658,53 @@ export default function PdfTools() {
               exceed your limit. Use Check a PDF to recheck the downloaded file. If needed,
               try a smaller, legible scan.
             </div>
+            {limitField}
+            <p className="text-sm">Shared with Check a PDF. The limit checks the result. It does not force a smaller file.</p>
             <SinglePdfPicker id="pdf-compress-file" file={single} onPick={pickSingle} />
-            <button type="button" ref={startButton} className="btn-primary" disabled={busy || !single}
+            <fieldset className="space-y-2">
+              <legend>Compression method</legend>
+              <label className="flex min-h-[44px] items-center gap-2">
+                <input type="radio" name="compression" checked={!scanMode} onChange={() => { clearOutcome(); setScanMode(false); }} />
+                Standard · keep image quality
+              </label>
+              <label className="flex min-h-[44px] items-center gap-2">
+                <input type="radio" name="compression" checked={scanMode} onChange={() => { clearOutcome(); setScanMode(true); }} />
+                Recompress scans · may lose detail
+              </label>
+              <p className="text-sm">Keep signed documents unchanged. Re-saving can invalidate signatures.</p>
+              {scanMode && <>
+                <p>For simple PDFs with one RGB JPEG per page. Processing stays in your browser. Your original is unchanged. Size and readability are not guaranteed.</p>
+                <p className="text-sm">Up to 8 MB and 12 pages. Each scan must fit within 5,200 pixels per side, 9 megapixels per scan and 36 megapixels total.</p>
+                <label className="label" htmlFor="scan-quality">JPEG quality</label>
+                <select id="scan-quality" className="input" value={quality} onChange={e => { clearOutcome(); setQuality(Number(e.target.value)); }}>
+                  <option value="0.9">High (90)</option>
+                  <option value="0.8">Balanced (80)</option>
+                  <option value="0.7">Smaller (70) · check fine print</option>
+                </select>
+                <p className="text-sm">Only the chosen setting is tried. Unchanged scans are kept if re-encoding would not save space.</p>
+                {single && <button type="button" className="btn-secondary" onClick={() => downloadBlob(single, single.name)}>Save original PDF</button>}
+              </>}
+            </fieldset>
+            <button type="button" ref={startButton} className="btn-primary" disabled={busy || !single || maxBytes === 'invalid'}
               onClick={() => void run(async (isCurrent) => {
                 if (!single) return;
-                const { blob, note: compressNote } = await generate({ kind: 'compress', file: single });
+                const { blob, note: compressNote, scans } = await generate(scanMode
+                  ? { kind: 'scan', file: single, quality }
+                  : { kind: 'compress', file: single });
                 if (!isCurrent()) return;
                 if (blob.size < single.size) {
-                  setResult({ blob, filename: 'compressed.pdf' });
+                  setResult({ blob, filename: 'compressed.pdf', scans });
                 }
-                const stillOver = typeof maxBytes === 'number' && inspectedKey === fileKey(single)
-                  && Math.min(blob.size, single.size) > maxBytes;
-                const advice = stillOver
-                  ? `Still above your ${maxKb} KB limit. Try a smaller, legible original and recheck it.`
-                  : 'Recheck the file against your limit in Check a PDF.';
-                setNote(`${compressNote} Original: ${formatBytes(single.size)} · Result: ${formatBytes(blob.size)}. ${advice}`);
+                const best = Math.min(single.size, blob.size);
+                const limit = typeof maxBytes === 'number' ? maxBytes : null;
+                const status = limit === null ? 'No maximum entered.'
+                  : best > limit
+                    ? 'Still above your ' + maxKb + ' KB limit. Reduce by at least ' + Math.ceil(best - limit).toLocaleString('en-US') + ' more bytes.'
+                    : (blob.size < single.size ? 'The new copy' : 'The original') + ' meets your ' + maxKb + ' KB size limit.';
+                const next = limit !== null && best > limit
+                  ? ' Export a smaller PDF from the source document. For scans, crop blank borders and rescan, then check small text and stamps before submitting.'
+                  : ' Check the pages before submitting.';
+                setNote(status + ' Original: ' + formatBytes(single.size) + ' · Result: ' + formatBytes(blob.size) + '. ' + compressNote + next);
               })}>
               {busy ? 'Working…' : 'Compress PDF'}
             </button>

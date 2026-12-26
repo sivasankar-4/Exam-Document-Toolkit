@@ -232,6 +232,7 @@ describe('upload mapping, replacement and removal', () => {
     await chooseFile(photo.querySelector('input[type="file"]')!, jpegFile('b.jpg', 50_000));
     const boxAfter = photo.querySelector('input[type="checkbox"]') as HTMLInputElement;
     expect(boxAfter.checked).toBe(false);
+    expect(boxAfter.classList.contains('zip-attention')).toBe(true);
     expect(photo.textContent).not.toContain('Ready — technical compliance not verified');
   });
 
@@ -366,13 +367,25 @@ describe('readiness, ZIP gating and conditional changes', () => {
     // yet, ZIP still disabled, and the helper says what to do next.
     expect([...photo.querySelectorAll('button')].some((b) => b.textContent?.startsWith('Download'))).toBe(false);
     expect(zipButton().disabled).toBe(true);
-    expect(container.textContent).toContain('Tick the confirmation above to download.');
+    expect(container.textContent).toContain('The ZIP needs at least one ready file.');
     // JEE photo also needs its applicant confirmation before it is ready.
-    const box = photo.querySelector('input[type="checkbox"]') as HTMLInputElement | null;
-    if (box && !box.checked) await act(async () => { box.click(); });
+    const box = photo.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+    const hint = 'Tick this box before this file can be included in Download All (ZIP).';
+    expect(box.classList.contains('zip-attention')).toBe(true);
+    const description = document.getElementById(box.getAttribute('aria-describedby')!)!;
+    expect(description.hidden).toBe(true);
+    expect(description.textContent).toContain(hint);
+    await act(async () => { box.click(); });
+    expect(box.hasAttribute('aria-describedby')).toBe(false);
+    expect(box.classList.contains('zip-attention')).toBe(false);
+    expect(photo.textContent).not.toContain(hint);
     expect([...photo.querySelectorAll('button')].some((b) => b.textContent?.startsWith('Download'))).toBe(true);
     expect(zipButton().disabled).toBe(false);
     expect(zipButton().textContent).toContain('ready document');
+    await act(async () => { box.click(); });
+    expect(photo.textContent).toContain(hint);
+    expect(box.classList.contains('zip-attention')).toBe(true);
+    expect(zipButton().disabled).toBe(true);
   });
 
   it('failed file gets no individual download and does not enable ZIP', async () => {
@@ -380,6 +393,8 @@ describe('readiness, ZIP gating and conditional changes', () => {
     const photo = cardFor('passport-size photograph');
     await chooseFile(photo.querySelector('input[type="file"]')!, jpegFile('small.jpg', 5_000));
     expect(photo.textContent).toContain('This file is excluded from downloads');
+    expect(photo.textContent).not.toContain('Tick this box before this file');
+    expect(photo.querySelector('.zip-attention')).toBeNull();
     expect(photo.querySelector('details')?.textContent).toContain('reduce compression to meet the minimum size');
     expect(photo.textContent).toContain('Needs changes');
     expect([...photo.querySelectorAll('button')].some((b) => b.textContent?.startsWith('Download'))).toBe(false);

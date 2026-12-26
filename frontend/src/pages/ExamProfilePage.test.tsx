@@ -136,10 +136,12 @@ describe('Combined exam page — More document tools button at the top', () => {
   });
 
   it('keeps full instructions accessible in Details, not dominating the card', () => {
-    const class10InstructionsAt = html.indexOf('Choose one legible PDF:');
+    const class10InstructionsAt = html.indexOf('Choose one legible PDF.');
     const class10CardAt = html.indexOf('Class 10 or equivalent certificate OR marksheet');
     const class10PickerAt = html.indexOf('Choose your file', class10CardAt);
+    expect(class10InstructionsAt).toBeGreaterThan(class10CardAt);
     expect(class10InstructionsAt).toBeLessThan(class10PickerAt); // one-line summary
+    expect(html).toContain('NRIs using an Indian passport');
     const portalInstructionsAt = html.indexOf('This is separate from the scanned photograph.');
     const portalCheckAt = html.indexOf('I completed this step on the official website');
     expect(portalInstructionsAt).toBeGreaterThanOrEqual(0);
@@ -227,5 +229,7 @@ describe('SSC CHSL combined page — wired 2026-12-07 from the official notice',
   it('shows the printed signature spec and the portal-only live photo step', () => {
     expect(html).toContain('10 to 20 KB');
     expect(html).toContain('Capture your live photograph on the SSC portal');
+    expect(html).toContain('Use a webcam or mobile device in the application module.');
+    expect(html).toContain('Photographing an existing photo will lead to rejection.');
   });
 });

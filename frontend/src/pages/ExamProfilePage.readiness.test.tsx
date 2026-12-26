@@ -239,6 +239,8 @@ describe('preferred AWAITING_CONFIRMATION (synthetic rule)', () => {
     await chooseFile(card.querySelector('input[type="file"]')!, jpegFile('photo.jpg', 50_000));
     // Mandatory checks pass; preferred confirmation outstanding.
     expect(card.textContent).toContain('Ready — preferred guidance needs confirmation. Open Details.');
+    expect(card.textContent).not.toContain('Tick this box before this file');
+    expect(card.querySelector('.zip-attention')).toBeNull();
     expect(progress()).toEqual({ ready: 1, total: 1 });
     expect(zipButton().disabled).toBe(false);
   });

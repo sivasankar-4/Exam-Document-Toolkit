@@ -26,7 +26,7 @@ describe('bestEffortCompress wording', () => {
     const savedPct = Math.round((1 - savedBytes.length / bytes.length) * 100);
 
     expect(result.note).toBe(
-      `Reduced the PDF by ${savedPct}%. Scanned pages cannot be made smaller with this tool; that would require turning them into images and rebuilding the PDF.`,
+      `Reduced the PDF by ${savedPct}%. Embedded scans keep their original quality.`,
     );
     expect(result.note).not.toMatch(/rasterising engine|object streams/i);
   });
@@ -55,7 +55,7 @@ describe('bestEffortCompress wording', () => {
     );
 
     expect(result.note).toBe(
-      'This PDF did not get smaller. This tool cannot shrink scanned pages because it does not turn them into images and rebuild the PDF. The original file is unchanged.',
+      'This PDF did not get smaller. Keep the original. No smaller download is available.',
     );
     expect(result.note).not.toMatch(/rasterising engine|object streams/i);
   });

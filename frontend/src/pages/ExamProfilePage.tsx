@@ -146,16 +146,33 @@ function bankPhotoSummary(rule: DocumentRule) {
     ? 'Use a recent passport-style colour photo against a light, preferably white background.' : null;
 }
 
+// Shorten visible headings only. Keep the original document labels for file actions.
+function cardHeading(entry: ExamProfileEntry, rule: DocumentRule): string {
+  const key = rule.documentKey;
+  if (entry.slug.startsWith('ssc-') && key === 'thumb-impression') return 'Thumb impression';
+  if (entry.slug === 'upsc-nda' && key === 'signature') return 'Signature sheet';
+  if (entry.slug.startsWith('upsc-') && key === 'photo-id-details') return 'Photo ID details';
+  if (entry.slug === 'dsssb' && key === 'photo-identity-proof') return 'Scanned photo identity proof';
+  if (entry.slug === 'appsc-group-1' && key === 'disability-percentage-certificate') return 'Certificate of disability percentage';
+  return rule.label;
+}
+
 function promptFor(entry: ExamProfileEntry, rule: DocumentRule): string {
   const text = rule.instructions ?? '';
   const key = rule.documentKey;
+  if (entry.slug === 'jee-main') {
+    if (key === 'class10-evidence') return 'Choose one legible PDF.';
+    if (key === 'non-indian-passport') return 'This does not apply to NRIs using an Indian passport.';
+    if (key === 'live-photo') return 'This is separate from the scanned photograph.';
+  }
+  if (entry.slug === 'appsc-group-1' && key === 'photo') return 'Upload your own photograph in JPG format.';
   if (entry.slug === 'upsc-cds' || entry.slug === 'upsc-nda') {
     if (key === 'signature') return 'Sign three times, one below the other, in black ink on plain white paper. Upload the clear, legible sheet with your Common Application Form (CAF).';
     if (key === 'photo') return 'Upload a clear photo with your Common Application Form (CAF).';
-    if (key === 'live-photo') return 'Capture a clear live photo on the UPSC portal while completing the CAF. This is separate from your uploaded photo.';
+    if (key === 'live-photo') return 'Take a clear photo while completing the Common Application Form (CAF). This is separate from your uploaded photo.';
     if (key === 'photo-id-details') {
       const school = entry.slug === 'upsc-nda' ? 'School Photo ID, ' : '';
-      return 'Enter one photo ID in your URN profile. Use Aadhaar, Voter Card (EPIC), PAN, passport, driving licence, '
+      return 'Enter details of one ID in your Universal Registration Number (URN) profile. Use Aadhaar, Voter Card (EPIC), PAN, passport, driving licence, '
         + school + 'or another state or central government photo ID. No copy is requested with the application. Carry the same ID to the exam or SSB.';
     }
   }
@@ -164,11 +181,12 @@ function promptFor(entry: ExamProfileEntry, rule: DocumentRule): string {
   }
   if (entry.slug === 'rrb-alp') {
     if (key === 'signature') return 'Sign in joined handwriting with black ink on white paper. Show your entire signature clearly. Check the scan and placement rules in Details.';
-    if (key === 'live-photo') return 'Take a live photo on the RRB portal with a webcam or your phone’s front camera at eye level.';
-    if (key === 'sc-st-certificate') return 'If you request a free railway travel pass, upload a clear PDF scan of your SC/ST certificate under 400 KB.';
-    if (key === 'photo-mismatch-annexure') return 'If your live photo does not match, download Annexure IX from the application. Have a Class-I Gazetted Officer sign it before uploading. Follow the steps in Details.';
+    if (key === 'live-photo') return 'Use a webcam or your phone’s front camera at eye level while filling in the application.';
+    if (key === 'sc-st-certificate') return 'If applicable, upload a clear, legible PDF scan under 400 KB.';
+    if (key === 'photo-mismatch-annexure') return 'If applicable, confirm the declarations and download Annexure IX from the application. Have a Class-I Gazetted Officer sign it before uploading. Follow the steps in Details.';
   }
   if (entry.slug.startsWith('ssc-')) {
+    if (key === 'live-photo') return 'Use a webcam or mobile device in the application module. Photographing an existing photo will lead to rejection.';
     if (key === 'signature') {
       // Notices use both "4.0 cm x 2.0 cm" and "4.0 x 2.0 cm".
       const hasSix = /\b6(?:\.0)?\s*(?:cm\b|[x×]\s*2\b)/i.test(text);
@@ -186,7 +204,11 @@ function promptFor(entry: ExamProfileEntry, rule: DocumentRule): string {
   if (entry.slug.startsWith('ibps-') || entry.slug.startsWith('sbi-')) {
     const photo = bankPhotoSummary(rule);
     if (photo) return photo;
-    if (key === 'live-photo') return 'Capture a separate live photo on the ' + entry.authorityName + ' portal using a webcam or phone.';
+    if (key === 'live-photo') return entry.slug === 'ibps-clerk'
+      ? 'Capture a separate live photo on the IBPS portal using a webcam or phone.'
+      : 'Use a webcam or phone. This photo is separate from your scanned photograph.';
+    if (key === 'class10-certificate' && entry.slug.startsWith('ibps-rrb-')) return 'Upload a clear, readable A4 PDF. IBPS states no minimum file size.';
+    if (key === 'class10-certificate' && entry.slug === 'ibps-clerk') return 'Upload a clear, readable A4 PDF. No page-count rule is printed.';
     if (entry.slug === 'ibps-clerk' && key === 'thumb-impression') {
       return text.split('\n').filter(line => !line.startsWith('Use JPG or JPEG')).join(' ');
     }
@@ -1021,7 +1043,7 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
         return (
           <article className="card space-y-2" key={rule.documentKey}>
             <h3 className="type-h4">
-              {rule.label}{' '}
+              {cardHeading(entry, rule)}{' '}
               <span className="ml-1 inline-block rounded-full border border-line-strong px-2 py-0.5 align-middle text-xs font-semibold">
                 {requirednessLabel(rule, row?.applicability)}
               </span>
@@ -1097,13 +1119,18 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
                     )}
                     {rule.checks.filter((check) => check.kind === 'APPLICANT_CONFIRMATION').map((check) => {
                       const key = confirmationKey(rule.documentKey, check.checkKey);
+                      const enabled = confirmationEnabled(rule, row, file, validations[rule.documentKey], !!confirmations[key]);
+                      const needsTick = enabled && !confirmations[key] && check.enforcement === 'MANDATORY'
+                        && row?.status === 'AWAITING_CONFIRMATION' && !row.mandatoryReady;
+                      const hintId = needsTick ? 'zip-confirm-' + key : undefined;
                       return (
                         <label key={check.checkKey} className="flex min-h-[44px] items-center gap-2 text-sm">
                           <input
-                            className="h-5 w-5 shrink-0"
+                            className={needsTick ? 'h-5 w-5 shrink-0 zip-attention' : 'h-5 w-5 shrink-0'}
+                            aria-describedby={hintId}
                             type="checkbox"
                             checked={!!confirmations[key]}
-                            disabled={!confirmationEnabled(rule, row, file, validations[rule.documentKey], !!confirmations[key])}
+                            disabled={!enabled}
                             onChange={(event) => {
                               const checked = event.currentTarget.checked;
                               setDirty(true);
@@ -1115,6 +1142,11 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
                             }}
                           />
                           {confirmationText(entry, rule, check)}
+                          {needsTick && (
+                            <span hidden id={hintId}>
+                              Tick this box before this file can be included in Download All (ZIP).
+                            </span>
+                          )}
                         </label>
                       );
                     })}
@@ -1152,7 +1184,7 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
                 <li className="card space-y-2" key={rule.documentKey}>
                   {!notApplicable && (
                     <>
-                      <p className="font-semibold">{rule.label}</p>
+                      <p className="font-semibold">{cardHeading(entry, rule)}</p>
                       {rule.instructions && <p className="text-sm text-secondary">{promptFor(entry, rule)}</p>}
                     </>
                   )}
@@ -1208,8 +1240,8 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
           </button>
           {readiness.eligibleFiles.length === 0 && (
             <p className="text-sm" role="status">
-              {readiness.rows.some((row) => row.status === 'AWAITING_CONFIRMATION')
-                ? 'Tick the confirmation above to download.'
+              {readiness.rows.some((row) => !row.mandatoryReady && row.status === 'AWAITING_CONFIRMATION')
+                ? 'The ZIP needs at least one ready file. Tick required confirmations and resolve any remaining file issues.'
                 : Object.keys(files).length > 0
                   ? 'Finish the steps above to download.'
                   : 'Add a document above to download.'}

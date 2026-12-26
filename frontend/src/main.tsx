@@ -4,12 +4,13 @@ import ReactDOM from 'react-dom/client';
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import { Analytics } from '@vercel/analytics/react';
 import App from './App';
+import RouteError from './pages/RouteError';
 import './index.css';
 
 // Data router (Phase 3 Prompt 7): enables useBlocker so Back, Forward,
 // link and programmatic navigation all pass through the unsaved-changes
 // guard. The app's own <Routes> tree renders inside the catch-all route.
-const router = createBrowserRouter([{ path: '*', element: <App /> }]);
+const router = createBrowserRouter([{ path: '*', element: <App />, errorElement: <RouteError /> }]);
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

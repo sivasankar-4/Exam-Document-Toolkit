@@ -85,7 +85,7 @@ export default function SpecForm({ initial, onChange, variant = 'custom', showSi
       <h2 className="font-bold text-brand-900">{HEADINGS[variant]}</h2>
       <p className="mt-1 text-sm text-slate-600">
         Leave unspecified fields blank. Set one dimension to keep the image proportions.
-        1 KB = 1,000 bytes.
+        {variant !== 'custom' && ' 1 KB = 1,000 bytes.'}
       </p>
       {conflict && (
         <p id={idPrefix + '-range-error'} className="mt-2 text-sm text-danger" role="alert">

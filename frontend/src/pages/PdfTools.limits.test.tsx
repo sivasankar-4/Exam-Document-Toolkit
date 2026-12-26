@@ -61,6 +61,27 @@ async function waitForStatus(status: string) {
 }
 
 describe('PDF maximum in decimal KB', () => {
+  it('opts into scan compression explicitly and keeps the original for unsupported pages', async () => {
+    await setLimit('1');
+    await pick(3000);
+    await waitForStatus('FAIL');
+    const button = (name: string) => [...container.querySelectorAll('button')].find(b => b.textContent === name)!;
+    await act(async () => button('Try compression with this limit').click());
+    const modes = container.querySelectorAll<HTMLInputElement>('input[name="compression"]');
+    expect(modes[0].checked).toBe(true);
+    await act(async () => modes[1].click());
+    expect(button('Save original PDF')).toBeTruthy();
+    await act(async () => button('Compress PDF').click());
+    await vi.waitFor(async () => {
+      await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); });
+      expect(container.textContent).toContain('one simple RGB JPEG');
+    });
+    expect(container.textContent).toContain('Still above your 1 KB limit');
+    expect(container.textContent).not.toContain('Download compressed.pdf');
+    await act(async () => modes[0].click());
+    expect(container.textContent).not.toContain('Still above');
+    expect(limitInput().value).toBe('1');
+  });
   it.each(['0', '-1'])('rejects %s without a misleading pass, then rechecks the selected file', async (value) => {
     await setLimit(value);
     await pick(2000);
@@ -103,6 +124,30 @@ describe('PDF maximum in decimal KB', () => {
     await click('Compress');
     await click('Compress PDF');
   }
+
+  it('keeps the checked limit, labels a marginal saving and invalidates it on a limit edit', async () => {
+    await setLimit('300');
+    // A large content stream survives the lossless re-save. Trailing whitespace does not.
+    await pick(411600, 'scan.pdf', 410450);
+    await waitForStatus('FAIL');
+    const action = (name: string) => [...container.querySelectorAll('button')].find(b => b.textContent === name)!;
+    await act(async () => action('Try compression with this limit').click());
+    expect(limitInput().value).toBe('300');
+    await act(async () => action('Compress PDF').click());
+    await vi.waitFor(async () => {
+      await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); });
+      expect(container.textContent).toContain('Still above your 300 KB limit');
+    });
+    expect(container.textContent).toContain('less than 1%');
+    expect(container.textContent).toMatch(/11[01],\d{3} more bytes/);
+    expect(container.textContent).toContain('over limit');
+    await setLimit('0');
+    expect(container.textContent).not.toContain('Download compressed.pdf');
+    expect(action('Compress PDF').disabled).toBe(true);
+    await setLimit('412');
+    await act(async () => action('Check a PDF').click());
+    await waitForStatus('PASS');
+  });
 
   it.each([1999, 2000, 2001])('uses exact bytes for download and limit advice after a 2000-byte PDF becomes %i bytes', async (size) => {
     await setLimit('1');

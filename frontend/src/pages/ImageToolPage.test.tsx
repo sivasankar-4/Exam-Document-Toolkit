@@ -7,6 +7,23 @@ import { blankSpec } from '../components/SpecForm';
 import ImageToolPage from './ImageToolPage';
 
 describe('Photo Resizer default dimensions', () => {
+  it.each([true, false])('keeps upload guidance once and scopes the unit note (custom=%s)', custom => {
+    const html = renderToStaticMarkup(
+      <StaticRouter location={custom ? '/tools/custom' : '/tools/photo'}>
+        <ToolkitProvider><ImageToolPage variant="photo" custom={custom} /></ToolkitProvider>
+      </StaticRouter>,
+    );
+    expect(html.includes('1 KB = 1,000 bytes.')).toBe(!custom);
+    expect(html).not.toContain('Accepted input:');
+    expect(html).toContain('JPEG or PNG, up to 25 MB. Your photo stays on your device.');
+    expect(html).toContain('Make sure your face is centred and fully visible.');
+  });
+
+  it('retains a narrower input restriction', () => {
+    const spec = { ...blankSpec('photo', 'PHOTOGRAPH', 'Photo', 350, 450), acceptedInputFormats: ['JPEG'] };
+    expect(renderToStaticMarkup(<SpecSummary spec={spec} hideEditableFields />)).toContain('Accepted input:');
+  });
+
   it('labels 350 × 450 px as editable starting values, not exam requirements', () => {
     const html = renderToStaticMarkup(
       <StaticRouter location="/tools/photo">

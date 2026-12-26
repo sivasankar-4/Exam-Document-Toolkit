@@ -1,14 +1,16 @@
 import { bestEffortCompress, extractPages, imagesToPdf, inspectPdf, mergePdfs, parsePageRange, rotatePages } from './pdf';
 import type { Turns } from './imagePage';
+import { compressScans, type ScanPair } from './scanCompression';
 
 export type PdfJob =
+  | { kind: 'scan'; file: File; quality: number }
   | { kind: 'images'; files: Blob[]; turns: Turns[] }
   | { kind: 'merge'; files: File[] }
   | { kind: 'split'; file: File; range: string }
   | { kind: 'rotate'; file: File; angle: 90 | 180 | 270 }
   | { kind: 'compress'; file: File };
 
-export type JobResult = { blob: Blob; pages: number; note?: string };
+export type JobResult = { blob: Blob; pages: number; note?: string; scans?: ScanPair[] };
 export type JobMessage = { progress: string } | { error: string } | { result: JobResult };
 
 export async function executePdfJob(job: PdfJob, update: (text: string) => void, signal?: AbortSignal): Promise<JobResult> {
@@ -19,6 +21,8 @@ export async function executePdfJob(job: PdfJob, update: (text: string) => void,
   let blob: Blob;
   let note: string | undefined;
   switch (job.kind) {
+    case 'scan':
+      return compressScans(job.file, job.quality, progress);
     case 'images':
       blob = await imagesToPdf(job.files, undefined, job.turns, progress);
       break;

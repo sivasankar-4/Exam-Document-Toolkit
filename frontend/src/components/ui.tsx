@@ -82,7 +82,9 @@ export function Alert({
 export function SpecSummary({ spec, hideEditableFields = false }: { spec: DocumentSpec; hideEditableFields?: boolean }) {
   const rows: Array<[string, string]> = [];
   if (!hideEditableFields && spec.outputFormat) rows.push(['Output format', spec.outputFormat]);
-  if (spec.acceptedInputFormats?.length) rows.push(['Accepted input', spec.acceptedInputFormats.join(', ')]);
+  // The resizer picker already names both formats. Keep narrower document restrictions visible.
+  const inputs = spec.acceptedInputFormats?.join(', ');
+  if (inputs && !(hideEditableFields && inputs === 'JPEG, PNG')) rows.push(['Accepted input', inputs]);
   if (!hideEditableFields && spec.widthPx && spec.heightPx) rows.push(['Dimensions', `${spec.widthPx} × ${spec.heightPx} px`]);
   if (spec.minWidthPx || spec.maxWidthPx) rows.push(['Width range', `${spec.minWidthPx ?? '—'} – ${spec.maxWidthPx ?? '—'} px`]);
   if (spec.minHeightPx || spec.maxHeightPx) rows.push(['Height range', `${spec.minHeightPx ?? '—'} – ${spec.maxHeightPx ?? '—'} px`]);

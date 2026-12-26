@@ -286,7 +286,7 @@ describe('requirement context and output size', () => {
     await setInputValue(max, '10');
     stubSmallJpeg(350, 450);
     await choose(container.querySelector('input[type="file"]')!, jpegFile());
-    expect(prepare()).toHaveLength(2);
+    expect(prepare()).toHaveLength(1);
     expect(prepare().every((b) => b.disabled)).toBe(true);
     expect(min.getAttribute('aria-invalid')).toBe('true');
     expect(max.getAttribute('aria-invalid')).toBe('true');
@@ -309,6 +309,7 @@ describe('requirement context and output size', () => {
     await setInputValue(max, '');
     await prepareAndCheck('FAIL');
     expect(button('Download anyway')).toBeDefined();
+    expect(container.querySelector('h3 + [aria-label]')?.closest('details')?.open).toBe(true);
     expect(container.textContent).toContain('You can download a copy, but fix the failed checks before submitting.');
     await setInputValue(min, '');
     await setInputValue(max, '2.799');
@@ -775,32 +776,30 @@ describe('audit batch A1 regressions (FUNC-001/002/011, MOB-004)', () => {
     expect(exports_[exports_.length - 1].ops[0]).toEqual(['fillRect', 0, 0, 350, 450]);
   });
 
-  it('MOB-004: mobile bar duplicates are touch-only, one of each in tab order', async () => {
-    await render(<ImageTool spec={photoSpec()} variant="photo" />);
+  it('MOB-004: one action per operation and expandable checks', async () => {
+    stubSmallJpeg(350, 450);
+    await render(<ImageTool spec={photoSpec({ minSizeBytes: 2_000 })} variant="photo" />);
     const input = container.querySelector('input[type="file"]') as HTMLInputElement;
     await choose(input, jpegFile());
-    await act(async () => { button('Prepare file')!.click(); });
-    await settle();
+    await prepareAndCheck('PASS');
     expect(button('Download')).toBeTruthy();
 
     for (const text of ['Prepare file', 'Download']) {
       const matches = [...container.querySelectorAll('button')]
         .filter((b) => b.textContent?.includes(text)) as HTMLButtonElement[];
-      expect(matches, text).toHaveLength(2);
+      expect(matches, text).toHaveLength(1);
       const accessible = matches.filter(
         (b) => b.tabIndex !== -1 && !b.closest('[aria-hidden="true"]'),
       );
       expect(accessible, `${text} accessible`).toHaveLength(1);
-      const duplicate = matches.find((b) => b.tabIndex === -1);
-      expect(duplicate, `${text} duplicate`).toBeTruthy();
-      expect(duplicate!.closest('[aria-hidden="true"]')).toBeTruthy();
     }
-
-    // The touch duplicate still works: tapping it prepares again.
-    const duplicatePrepare = [...container.querySelectorAll('button')]
-      .find((b) => b.textContent?.includes('Prepare file') && (b as HTMLButtonElement).tabIndex === -1) as HTMLButtonElement;
-    await act(async () => { duplicatePrepare.click(); });
-    await settle();
-    expect(button('Download')).toBeTruthy();
+    const summary = [...container.querySelectorAll('summary')].find(el => el.textContent?.includes('File check results'))!;
+    const details = summary.closest('details')!;
+    expect(details.open).toBe(false);
+    expect(summary.textContent).toContain('PASS');
+    await act(async () => summary.click());
+    expect(details.open).toBe(true);
+    await act(async () => summary.click());
+    expect(details.open).toBe(false);
   });
 });

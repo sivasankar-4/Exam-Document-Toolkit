@@ -188,3 +188,16 @@
     @apply animate-pulse rounded bg-line;
   }
 }
+
+/* Keep the native focus outline. The ring stays after two pulses, even without motion. */
+.zip-attention {
+  box-shadow: 0 0 0 2px white, 0 0 0 4px #1d4f91;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .zip-attention {
+    animation: zip-pulse 1.2s ease-in-out 2;
+  }
+  @keyframes zip-pulse {
+    50% { box-shadow: 0 0 0 2px white, 0 0 0 4px #1d4f91, 0 0 0 8px rgb(29 79 145 / 25%); }
+  }
+}

@@ -179,7 +179,8 @@ describe('applicant wording', () => {
     const entry = profileEntryForSlug('rrb-alp')!;
     await renderEntry(entry);
     const card = (key: string) => cardFor(entry.profile.rules.find(r => r.documentKey === key)!.label);
-    expect(card('sc-st-certificate').querySelector('p')?.textContent).toContain('PDF scan of your SC/ST certificate under 400 KB');
+    expect(card('sc-st-certificate').querySelector('p')?.textContent).toContain('clear, legible PDF scan under 400 KB');
+    expect(card('sc-st-certificate').textContent).toContain('Are you an SC/ST candidate requesting a free train travel pass?');
     expect(card('signature').querySelector('details')?.textContent).toMatch(/35 x 20 mm.*para 13.5.1/i);
     const annex = card('photo-mismatch-annexure');
     await setSelect(annex.querySelector('select')!, 'yes');
@@ -209,7 +210,9 @@ describe('applicant wording', () => {
   it.each(['ssc-selection-post', 'ssc-jht', 'ssc-stenographer'])('%s keeps the thumb prompt and limitation once', async slug => {
     const entry = profileEntryForSlug(slug)!;
     await renderEntry(entry);
-    const card = cardFor(entry.profile.rules.find(r => r.documentKey === 'thumb-impression')!.label);
+    const card = cardFor('Thumb impression');
+    expect(card.querySelector('p')?.textContent).toContain('PwD(VH)');
+    expect(card.textContent).toContain('instead of a signature');
     await setSelect(card.querySelector('select')!, 'yes');
     expect(card.textContent?.match(/separate file format/gi)).toHaveLength(1);
     expect(card.textContent).toContain('The toolkit cannot check these limits.');
@@ -227,7 +230,22 @@ describe('all 19 profiles render their defined requirements', () => {
       await renderEntry(entry);
       expect(cards()).toHaveLength(entry.profile.rules.length);
       for (const rule of entry.profile.rules) {
-        const card = cardFor(rule.label);
+        const shortTitles: Record<string, string> = {
+          'ssc-cgl/thumb-impression': 'Thumb impression',
+          'ssc-selection-post/thumb-impression': 'Thumb impression',
+          'ssc-jht/thumb-impression': 'Thumb impression',
+          'ssc-stenographer/thumb-impression': 'Thumb impression',
+          'upsc-nda/signature': 'Signature sheet',
+          'upsc-nda/photo-id-details': 'Photo ID details',
+          'upsc-cds/photo-id-details': 'Photo ID details',
+          'dsssb/photo-identity-proof': 'Scanned photo identity proof',
+          'appsc-group-1/disability-percentage-certificate': 'Certificate of disability percentage',
+        };
+        const card = cardFor(shortTitles[entry.slug + '/' + rule.documentKey] ?? rule.label);
+        if (entry.slug.startsWith('ibps-rrb-') && rule.documentKey === 'class10-certificate') {
+          expect(card.querySelector('p')?.textContent).toContain('A4 PDF. IBPS states no minimum file size.');
+          expect(card.textContent?.split('Details')[0].match(/500 KB/g)).toHaveLength(1);
+        }
         if (rule.fulfillment === 'OFFICIAL_PORTAL') {
           expect(card.querySelector('input[type="file"]')).toBeNull();
         }

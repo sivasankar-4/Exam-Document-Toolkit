@@ -177,7 +177,8 @@ describe('JEE Main combined page (requirements + preparation, one page)', () => 
   });
 
   it('shows the requirements without repeating titles or size prompts', () => {
-    expect(html).toContain('Choose one legible PDF:');
+    expect(html).toContain('Class 10 or equivalent certificate OR marksheet');
+    expect(html).toContain('Choose one legible PDF.');
     expect(html).toContain('certificate or marksheet');
     expect(html).not.toContain('Resize your photo here to');
     expect(html).not.toContain('I confirm: Confirm');

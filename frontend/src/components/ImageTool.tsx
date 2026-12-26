@@ -563,28 +563,7 @@ export default function ImageTool({ spec, variant, sizePreset, registerKey, hide
             </p>
           )}
           {report?.overall === 'FAIL' && <p role="alert" className="text-sm text-danger">This file does not meet the selected requirements. You can download a copy, but fix the failed checks before submitting.</p>}
-          {report && <ValidationResults report={report} />}
-
-          {/* Mobile-only sticky action bar: on small screens the primary
-              actions above sit after the long control panels, so repeat
-              them in a fixed bottom bar. Desktop layout is unchanged.
-              The repeats are touch-only duplicates: hidden from assistive
-              technology and out of the tab order, so keyboard and screen
-              reader users meet exactly one Prepare and one Download —
-              the inline buttons above (MOB-004). */}
-          <div aria-hidden="true" className="h-20 md:hidden" />
-          <div aria-hidden="true" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface px-4 py-3 md:hidden">
-            <div className="flex gap-2">
-              <button type="button" tabIndex={-1} className="btn-primary flex-1" disabled={busy || sizeErrors.blocked} onClick={() => void prepare()}>
-                {busy ? <Spinner label="Preparing your file…" /> : 'Prepare file'}
-              </button>
-              {result && (
-                <button type="button" tabIndex={-1} className="btn-secondary flex-1" onClick={() => downloadBlob(result.blob, downloadName)}>
-                  {report?.overall === 'FAIL' ? 'Download anyway' : 'Download'} ({formatBytes(result.blob.size)})
-                </button>
-              )}
-            </div>
-          </div>
+          {report && <ValidationResults report={report} expandable />}
         </>
       )}
     </div>

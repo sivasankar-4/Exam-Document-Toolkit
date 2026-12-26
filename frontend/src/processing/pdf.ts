@@ -8,6 +8,8 @@ import {
   NextByteAssertionError,
   NumberParsingError,
   PDFDocument,
+  PDFDict,
+  PDFName,
   PDFInvalidObjectParsingError,
   PDFObjectParsingError,
   PDFParsingError,
@@ -21,6 +23,16 @@ import {
   degrees,
 } from 'pdf-lib';
 import { loadImage } from './image';
+
+export const signatureWarning = 'Possible digital signature detected. Rewriting could invalidate it. Keep the signed original.';
+
+// Detection only, not cryptographic verification. Also catch detached signature dictionaries.
+export function hasSignature(doc: PDFDocument) {
+  const name = PDFName.of;
+  return doc.catalog.has(name('Perms')) || doc.context.enumerateIndirectObjects().some(([, obj]) =>
+    obj instanceof PDFDict && (obj.has(name('ByteRange')) || obj.lookup(name('FT')) === name('Sig') ||
+      obj.lookup(name('Type')) === name('Sig') || obj.lookup(name('Type')) === name('DocTimeStamp')));
+}
 
 /**
  * Client-side PDF operations (blueprint §3G), all with pdf-lib on the
@@ -390,17 +402,12 @@ export async function rotatePages(file: Blob, angleDeg: 90 | 180 | 270, pageIndi
 }
 
 /**
- * Best-effort compression. pdf-lib cannot recompress the content streams of
- * an arbitrary existing PDF (docs/TRADEOFFS.md T1), so this re-saves the
- * document with object streams, which strips unused objects and shrinks some
- * files. It honestly reports when no reduction was achieved. True scanned-page
- * compression would need a rasterising engine (e.g. a WASM build), which is a
- * separate, measured decision. Files are never padded to fake a size.
+ * Standard compression re-saves the document without changing scan quality.
  */
 export async function bestEffortCompress(file: Blob): Promise<{ blob: Blob; note: string }> {
   return guardPdf(async () => {
     const src = await loadPdf(file);
-    // Re-saving with object streams strips unused objects and can shrink some files.
+    if (hasSignature(src)) return { blob: file, note: signatureWarning };
     const out = await src.save({ useObjectStreams: true });
     const blob = new Blob([out.buffer as ArrayBuffer], { type: 'application/pdf' });
     const savedBytes = file.size - blob.size;
@@ -412,8 +419,8 @@ export async function bestEffortCompress(file: Blob): Promise<{ blob: Blob; note
       blob,
       note:
         savedBytes > 0
-          ? `Reduced the PDF by ${reduction}. Scanned pages cannot be made smaller with this tool; that would require turning them into images and rebuilding the PDF.`
-          : 'This PDF did not get smaller. This tool cannot shrink scanned pages because it does not turn them into images and rebuild the PDF. The original file is unchanged.',
+          ? `Reduced the PDF by ${reduction}. Embedded scans keep their original quality.`
+          : 'This PDF did not get smaller. Keep the original. No smaller download is available.',
     };
   });
 }
