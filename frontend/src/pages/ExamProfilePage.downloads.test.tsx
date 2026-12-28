@@ -176,7 +176,8 @@ describe('individual downloads', () => {
 });
 
 describe('Sticky download from the exam page', () => {
-  it('automatically rejects a damaged PDF and directly downloads its valid replacement', async () => {
+  it('rejects damaged and under-minimum JEE PDFs on mobile before downloading a valid replacement', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
     await renderJee();
     const card = cardFor('Class 10 or equivalent');
     const input = card.querySelector<HTMLInputElement>('input[type=file]')!;
@@ -189,9 +190,17 @@ describe('Sticky download from the exam page', () => {
 
     const pdf = await PDFDocument.create();
     pdf.addPage();
-    const file = new File([new Uint8Array(await pdf.save()), ' '.repeat(60000)], 'school.pdf', { type: 'application/pdf' });
+    const bytes = new Uint8Array(await pdf.save());
+    const small = new File([bytes, ' '.repeat(40_000 - bytes.length)], 'small.pdf', { type: 'application/pdf' });
+    await chooseFile(input, small);
+    expect(bar.disabled).toBe(true);
+    expect(downloadButton(card)).toBeUndefined();
+    expect(card.querySelector<HTMLInputElement>('input[type=checkbox]')?.disabled).toBe(true);
+    expect(card.querySelector('p.text-danger')?.textContent).toContain('minimum size');
+    const file = new File([bytes, ' '.repeat(60000)], 'school.pdf', { type: 'application/pdf' });
     await chooseFile(input, file);
     await confirm(card);
+    expect(card.textContent).toContain('Portal acceptance is not guaranteed.');
     expect(downloadButton(card)?.textContent).toBe('Download Class 10 file');
     expect(bar.textContent).toBe('Download 1 ready document (PDF)');
     await act(async () => { bar.click(); });

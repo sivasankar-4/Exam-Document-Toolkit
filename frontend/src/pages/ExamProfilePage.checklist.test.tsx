@@ -554,9 +554,39 @@ it('puts one requirements line before the file picker on narrow screens and keep
   vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
   await renderEntry(profileEntryForSlug('ssc-cgl')!);
   const card = container.querySelector('article')!;
-  expect(card.querySelector('p')?.textContent).toContain('File requirements');
-  expect(card.querySelector('p')?.textContent).toContain('10 to 20 KB');
-  expect(card.textContent).toContain('Aadhaar Based Authentication');
-  expect(container.querySelector('details')?.textContent).toContain('ZIP');
+  expect(card.querySelector('dl')?.textContent).toContain('FormatJPEG/JPG');
+  expect(card.querySelector('dl')?.textContent).toContain('File size10 to 20 KB');
+  expect(card.textContent?.match(/Aadhaar Based Authentication/g)).toHaveLength(1);
+  expect(card.querySelector('details')?.textContent).not.toContain('Aadhaar Based Authentication');
+  expect(card.textContent).toContain('Upload still required.');
+  expect(card.querySelector('input[type=checkbox]')).toBeNull();
+  expect(card.querySelector('input, a')?.tagName).toBe('INPUT');
+  expect(card.querySelector('details')?.previousElementSibling?.textContent).toContain('Choose signature');
+  expect([...container.querySelectorAll('details')].some(d => d.textContent?.includes('ZIP'))).toBe(true);
   expect(card.querySelectorAll('input[type=file]')).toHaveLength(1);
+  const alternative = card.querySelector<HTMLButtonElement>('button')!;
+  expect(alternative.textContent).toContain('PwD(VH)');
+  expect(card.querySelector('details')?.textContent).not.toContain('Thumb impression option');
+  expect(card.querySelector('input')!.compareDocumentPosition(card.querySelector('a[target="_blank"]')!)
+    & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  alternative.click();
+  const choice = container.querySelector<HTMLSelectElement>('#question-thumb-impression-applies')!;
+  expect(document.activeElement).toBe(choice);
+  expect(choice.value).toBe('');
+  await setSelect(choice, 'yes');
+  expect(card.querySelector('input[type=file]')).toBeNull();
+  expect(container.querySelector('#exam-file-thumb-impression')).toBeTruthy();
+  await setSelect(choice, 'no');
+  expect(card.querySelector('input[type=file]')).toBeTruthy();
+});
+
+it('keeps the actual bank declaration and exception before choosing the mobile upload', async () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+  await renderEntry(profileEntryForSlug('ibps-po')!);
+  const quote = container.querySelector('blockquote')!;
+  expect(quote.textContent).toBe(po);
+  expect(quote.closest('details')).toBeNull();
+  const card = quote.closest('article')!;
+  expect(card.textContent).toMatch(/cannot write.*typed.*left hand thumb impression/i);
+  expect(quote.compareDocumentPosition(card.querySelector('input[type=file]')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });

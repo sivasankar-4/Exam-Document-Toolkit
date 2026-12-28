@@ -1,4 +1,5 @@
-import { useSyncExternalStore, useContext, useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { useContext, useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { useCompactLayout } from '../components/useCompactLayout';
 import { Link, UNSAFE_DataRouterContext, useBlocker, useNavigate } from 'react-router-dom';
 import type { Answer, DocumentCheck, DocumentRule } from '../modelB/api';
 import {
@@ -94,7 +95,7 @@ function toolHref(entry: ExamProfileEntry, rule: DocumentRule): { href: string; 
   return tool;
 }
 
-function statusText(rule: DocumentRule, row: RuleResult | undefined, validating = false): string {
+function statusText(rule: DocumentRule, row: RuleResult | undefined, validating = false, compact = false): string {
   if (row?.applicability === 'NOT_APPLICABLE' && rule.requiredness === 'REQUIRED') {
     return 'You selected a thumb impression instead.';
   }
@@ -107,9 +108,11 @@ function statusText(rule: DocumentRule, row: RuleResult | undefined, validating 
     if (row.technicalUnverified) return 'Ready — technical compliance not verified by this toolkit.';
     if (row.preferredConfirmationOutstanding) return 'Ready — preferred guidance needs confirmation. Open Details.';
     if (row.preferredWarning) return 'Ready — a preferred size differs. Open Details to see the guidance.';
-    return 'Ready.';
+    return compact ? 'Ready to download. Portal acceptance is not guaranteed.' : 'Ready.';
   }
-  if (row?.status === 'NEEDS_CHANGES') return 'Needs changes. This file is excluded from downloads. Open Details for fixes.';
+  if (row?.status === 'NEEDS_CHANGES') return compact
+    ? 'Needs changes. This file is excluded from downloads.'
+    : 'Needs changes. This file is excluded from downloads. Open Details for fixes.';
   if (row?.status === 'PASS' || row?.status === 'CONFIRMED') return 'Ready.';
   if (row?.status === 'AWAITING_CONFIRMATION') {
     return 'Checks passed. Tick the confirmation below to finish.';
@@ -302,6 +305,83 @@ export function specLine(rule: DocumentRule): string {
   return parts.map(displayUnits).join(' · ');
 }
 
+// Keep published qualifiers (including exclusive limits) instead of deriving
+// display values from the validator's byte thresholds.
+function MobileLimits({ rule }: { rule: DocumentRule }) {
+  const fields = [
+    ['Format', printedFormat(rule)],
+    ['File size', printedSizeRange(rule)],
+  ] as const;
+  return <dl className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+    {fields.map(([label, value]) => value && !/not stated|not specified/i.test(value) && (
+      <div key={label}>
+        <dt className="text-secondary">{label}</dt>
+        <dd className="font-semibold">{displayUnits(value)}</dd>
+      </div>
+    ))}
+  </dl>;
+}
+
+// These are reading cues, never validation rules. Keep the notice's
+// lines intact when there is no reviewed short form for a document.
+function mobileGuidance(entry: ExamProfileEntry, rule: DocumentRule): string[] {
+  const key = rule.documentKey;
+  const lines = rule.instructions?.split('\n').filter(Boolean) ?? [];
+  const prompt = promptFor(entry, rule);
+  if (key === 'photo' && entry.slug === 'jee-main') return [
+    'Recent colour · White background',
+    'Face fills 80% · Ears visible · No mask',
+  ];
+  if (key === 'signature' && entry.slug.startsWith('ssc-')) {
+    const [dimensions, ...warning] = prompt.split(/ (?=Blurred or miniature)/);
+    return [dimensions, ...lines.flatMap(line => line.match(/Annexure-[IV]+(?: Part-II)? says JPEG\/JPG\./g) ?? []), ...warning];
+  }
+  if (bankPhotoSummary(rule)) return [
+    '4.5 × 3.5 cm · Recent passport-style colour photo',
+    'Light background (preferably white) · Face forward, relaxed',
+    'No hats, caps or dark glasses. Religious headwear allowed with face uncovered.',
+  ];
+  if (entry.slug === 'rrb-alp' && key === 'signature') return [
+    'Minimum 140 × 60 px · Minimum 100 DPI',
+    'Black ink on white · Centre in 35 × 20 mm box',
+    'Your complete, legible, joined signature. No block, capital or separate letters.',
+  ];
+  if (key === 'class10-certificate' && entry.slug.startsWith('ibps-'))
+    return [entry.slug === 'ibps-clerk' ? prompt : 'Clear, readable A4 PDF. No minimum size stated.'];
+  if (key === 'photo' && entry.slug === 'dsssb')
+    return ['Clear, recent colour photo · Plain white or off-white background',
+      'Full face forward · Eyes open', 'Blurred or illegible photos are rejected.'];
+  if (key === 'signature' && entry.slug === 'dsssb')
+    return ['Signatures must be clear. Blurred or illegible signatures lead to rejection.'];
+  if (key === 'photo' && entry.slug === 'appsc-group-1')
+    return ['Your own photo · Keep for possible verification.', 'Keep your appearance unchanged until recruitment ends.'];
+  if (entry.slug === 'jee-main' && key === 'non-indian-passport') return [prompt];
+  if (entry.slug === 'jee-main' && key === 'writing-limitation')
+    return ['Follow NTA’s accommodation instructions. Disability alone does not determine eligibility.'];
+  if (entry.slug === 'rrb-alp' && key === 'sc-st-certificate') return [prompt];
+  if (key === 'photo-identity-proof' && entry.slug === 'dsssb')
+    return [lines[lines.length - 1], ...lines.slice(0, -1)];
+  if (rule.condition || key === 'thumb-impression') return lines;
+  return [prompt];
+}
+
+function MobileInstructions({ entry, rule }: { entry: ExamProfileEntry; rule: DocumentRule }) {
+  if (isCgl2026(entry) && rule.documentKey === 'signature') return (
+    <div className="space-y-2 text-sm">
+      <p><strong>Conflicting sizes</strong> · ≈6 × 2 cm (§9.6) or ≈4 × 2 cm (Annexure IV Part II). Follow SSC’s portal.</p>
+      <p>Blurred or miniature signatures lead to rejection unless you apply through <strong>Aadhaar Based Authentication</strong>. Upload still required.</p>
+    </div>
+  );
+  if (rule.documentKey === 'handwritten-declaration') {
+    return <div className="space-y-2 text-sm"><InstructionDetails rule={rule} prompt="" /></div>;
+  }
+  return <div className="space-y-1 text-sm">
+    {mobileGuidance(entry, rule).map((line, index) => (
+      <p key={index}>{line}</p>
+    ))}
+  </div>;
+}
+
 function checkRowLabel(check: DocumentCheck): string {
   if (check.field === 'FORMAT') return `File type — ${check.sourceValueText ?? 'as published'}`;
   if (check.field === 'FILE_BYTES') return 'File size';
@@ -371,25 +451,27 @@ function failedCheckFix(check: DocumentCheck, file: File) {
 
 /** Collapsed secondary detail: tool note, check results, sources. */
 function CardDetails({
-  entry, rule, row, file, displayedLimit,
+  entry, rule, row, file, displayedLimit, inlineInstructions = false, compact = false,
 }: {
   entry: ExamProfileEntry;
   rule: DocumentRule;
   row: RuleResult | undefined;
   file: File | undefined;
+  inlineInstructions?: boolean;
+  compact?: boolean;
   displayedLimit?: string;
 }) {
   const outcomeFor = (checkKey: string) => row?.checks.find((check) => check.checkKey === checkKey)?.outcome;
   const applicable = row?.applicability !== 'NOT_APPLICABLE';
   return (
     <details className="min-w-0 break-words text-sm">
-      <summary className="flex min-h-[44px] cursor-pointer items-center font-semibold text-primary">Details</summary>
+      <summary className="flex min-h-[44px] cursor-pointer items-center font-semibold text-primary">{compact && sourcesForRule(entry.profile, rule).length > 0 ? 'Details and official source' : 'Details'}</summary>
       <div className="space-y-2 pt-2">
         {entry.authorityName === 'UPSC' && (rule.documentKey === 'signature' || rule.documentKey === 'photo')
           ? <p>{rule.documentKey === 'signature'
             ? 'See Instructions and FAQs on the UPSC portal for signature uploads.'
             : 'See the document upload instructions on the UPSC portal home page.'}</p>
-          : (rule.requiredness === 'CONDITIONAL' || rule.instructions !== promptFor(entry, rule)) &&
+          : !inlineInstructions && (rule.requiredness === 'CONDITIONAL' || rule.instructions !== promptFor(entry, rule)) &&
             <InstructionDetails rule={rule} prompt={applicable ? promptFor(entry, rule) : ''} displayedLimit={displayedLimit} />}
         {entry.slug === 'rrb-alp' && rule.documentKey === 'signature' && (
           <blockquote className="border-l-2 border-line pl-3">
@@ -408,7 +490,7 @@ function CardDetails({
                       ? 'Not verified by this toolkit'
                       : outcome ? OUTCOME_TEXT[outcome] : 'Not checked yet'}
                   </span>
-                  {outcome === 'NEEDS_CHANGES' && <p>{failedCheckFix(check, file)}</p>}
+                  {!compact && outcome === 'NEEDS_CHANGES' && <p>{failedCheckFix(check, file)}</p>}
                 </li>
               );
             })}
@@ -622,16 +704,8 @@ export default function ExamProfilePage(props: { entry?: ExamProfileEntry; slug?
   return <ExamProfilePageInner entry={loaded} store={props.store} />;
 }
 
-const compactQuery = '(max-width: 767px)';
-function watchCompact(update: () => void) {
-  const query = window.matchMedia?.(compactQuery);
-  query?.addEventListener('change', update);
-  return () => query?.removeEventListener('change', update);
-}
-
 function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProfileEntry; store?: DraftStore }) {
-  const compact = useSyncExternalStore(watchCompact,
-    () => window.matchMedia?.(compactQuery).matches ?? false, () => false);
+  const compact = useCompactLayout();
   const toolsLink = <Link className="btn-primary" to="/tools">More document tools</Link>;
   const downloadHelp = <p className="text-sm text-secondary">Files are checked automatically. Use each ready document's Download button to save it individually. The bottom bar downloads one ready file directly or two or more together as a ZIP.</p>;
 
@@ -989,12 +1063,22 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
     });
   }
 
+  const example = entry.slug === 'jee-main' && (
+        <details className="text-sm space-y-2">
+          <summary className="cursor-pointer py-3 font-semibold">JEE Main 2027 · How to correct a rejected file</summary>
+          <p>For the Session 1 checklist, a 233,768-byte photo is too large. In our synthetic test, re-encoding the original gave 193,210 bytes. Check facial clarity before selecting the replacement.</p>
+          <p>That same file size would still exceed the signature limit. Check each upload separately. For Class 10 evidence, choose the applicable certificate or marksheet and check both the minimum and maximum PDF size.</p>
+          <p>Check your session’s bulletin for changes. <Link className="underline" to="/how-it-works">See how to interpret results</Link>.</p>
+        </details>
+      );
+
   function questionControl(key: string) {
     return (
       <label className="block text-sm font-semibold">
         {entry.conditionPrompts[key] ?? 'Does this apply to you?'}
         <select
           className="input mt-1 block"
+          id={`question-${key}`}
           value={answers[key] === undefined ? '' : answers[key] === entry.notSureValue ? 'not-sure' : answers[key] === true ? 'yes' : 'no'}
           onChange={(event) => answerQuestion(key, event.currentTarget.value)}
         >
@@ -1013,19 +1097,22 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
     <section className="exam-checklist space-y-4 pb-0 lg:pb-24">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-2 md:space-y-4">
-          <Link className="inline-flex min-h-[44px] items-center py-2 text-primary underline" to={entry.categoryPath}>{entry.categoryLabel}</Link>
-          <h1 className="type-h1">{entry.pageHeading}</h1>
+          {!compact && <Link className="inline-flex min-h-[44px] items-center py-2 text-primary underline" to={entry.categoryPath}>{entry.categoryLabel}</Link>}
+          <h1 className="type-h1">{compact ? entry.examName : entry.pageHeading}
+            {compact && entry.profile.scope.sessionKey === 'session-1' && ' · Session 1'}
+          </h1>
           {isCgl2026(entry) && (
             <p className="text-sm">
-              <strong>2026 applications closed.</strong> The reopened window ended on{' '}
+              {compact ? <strong>Applications closed </strong> : <><strong>2026 applications closed.</strong> The reopened window ended on{' '}</>}
               <time dateTime="2026-06-25T23:00:00+05:30">25 June 2026 at 23:00 IST</time>.{' '}
-              <a className="text-primary underline" href="https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/CGLE_Reopen_23062026.pdf">SSC reopening notice</a>
+              <a className={compact ? 'inline-flex min-h-[44px] items-center text-primary underline' : 'text-primary underline'} href="https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/CGLE_Reopen_23062026.pdf">SSC reopening notice</a>
             </p>
           )}
-          <p className="text-sm">Check the notice and review date in each document’s Details. If your year or session differs, verify the rules before using these limits.</p>
+          {compact ? <p className="text-sm">Check session · Portal byte limits may differ.</p> :
+          <p className="text-sm">Check the notice and review date in each document’s Details. If your year or session differs, verify the rules before using these limits.</p>}
           <div>
             <p className="font-semibold" role="status">
-              {readyCount} of {totalCount} checklist items ready
+              {readyCount} of {totalCount} {compact ? 'ready · Files stay on this device' : 'checklist items ready'}
             </p>
             <div
               className="mt-1 h-2 w-full overflow-hidden rounded bg-primary-subtle"
@@ -1042,33 +1129,40 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
               />
             </div>
           </div>
-          <p className="text-sm text-secondary">Files are processed in this browser, not uploaded.</p>
-          {compact ? (
-            <details>
-              <summary className="cursor-pointer py-3 text-sm font-semibold">Automatic checks and downloads</summary>
-              {downloadHelp}
-            </details>
-          ) : downloadHelp}
+          {!compact && <>
+            <p className="text-sm text-secondary">Files are processed in this browser, not uploaded.</p>
+            {downloadHelp}
+          </>}
         </div>
         {!compact && toolsLink}
       </div>
 
-      <h2 className="type-h3">Prepare these documents</h2>
-      {entry.slug === 'jee-main' && (
-        <details className="text-sm space-y-2">
-          <summary className="cursor-pointer py-3 font-semibold">JEE Main 2027 · How to correct a rejected file</summary>
-          <p>For the Session 1 checklist, a 233,768-byte photo is too large. In our synthetic test, re-encoding the original gave 193,210 bytes. Check facial clarity before selecting the replacement.</p>
-          <p>That same file size would still exceed the signature limit. Check each upload separately. For Class 10 evidence, choose the applicable certificate or marksheet and check both the minimum and maximum PDF size.</p>
-          <p>Check your session’s bulletin for changes. <Link className="underline" to="/how-it-works">See how to interpret results</Link>.</p>
-        </details>
-      )}
-
+      <h2 className={compact ? 'sr-only' : 'type-h3'}>Prepare these documents</h2>
+      {!compact && example}
       {uploads.map((rule) => {
         const row = rowFor(rule.documentKey);
         const file = files[rule.documentKey];
         const notApplicable = row?.applicability === 'NOT_APPLICABLE';
         const answered = row?.applicability !== 'UNANSWERED';
+        const alternative = uploads.find(candidate => candidate.replaces === rule.documentKey);
+        const pickerLabel = file ? 'Change file' : compact ? 'Choose ' + (downloadNames[rule.documentKey] ?? 'file') : 'Choose file';
         const tool = toolHref(entry, rule);
+        const toolLink = tool && (
+          <p>
+            <Link to={tool.href} target="_blank" rel="noopener noreferrer" className={compact ? 'btn-ghost' : 'btn-secondary'}>
+              {compact ? <>
+                {tool.label === 'PDF Tools' ? 'PDF tools' : 'Resize'}
+                <span aria-hidden="true">↗</span>
+                <span className="sr-only"> {rule.label} (new tab)</span>
+              </> : 'Open ' + tool.label}
+            </Link>
+            {!compact && entry.slug.startsWith('ibps-') && rule.preparationMethod !== 'PHOTO' && rule.preparationMethod !== 'SIGNATURE' && (
+              <span className="ml-2 text-xs text-secondary">
+                {tool.href.includes('?preset=') && 'Size limits filled in. '}Opens in a new tab.
+              </span>
+            )}
+          </p>
+        );
         const unverified = technicalUnverifiedAspects(rule);
         const displayedLimit = answered && !notApplicable && unverified.length ? missingLimitLine(entry, rule) : undefined;
         const specs = specLine(rule);
@@ -1086,59 +1180,58 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
                 {requirednessLabel(rule, row?.applicability)}
               </span>
             </h3>
-            {compact && answered && !notApplicable && specs && (
-              <p className="rounded bg-subtle px-2 py-1 text-sm font-semibold">
-                <span>File requirements</span> &middot; {specs}
-              </p>
-            )}
-            {!notApplicable && rule.instructions && (
-              <p className="text-sm text-secondary">{promptFor(entry, rule)}</p>
+            {compact && answered && !notApplicable && specs && <MobileLimits rule={rule} />}
+            {!notApplicable && rule.instructions && (compact
+              ? <MobileInstructions entry={entry} rule={rule} />
+              : <p className="text-sm text-secondary">{promptFor(entry, rule)}</p>)}
+            {compact && !notApplicable && isCgl2026(entry) && alternative?.condition && (
+              <button type="button" className="min-h-[44px] text-left font-semibold text-primary underline"
+                onClick={() => document.getElementById('question-' + alternative.condition!.questionKey)?.focus()}>
+                PwD(VH)? Thumb impression option
+              </button>
             )}
             {ownsQuestion(rule) && questionControl(rule.condition!.questionKey)}
             {notApplicable ? (
               <p className="font-semibold" role="status">{statusText(rule, row)}</p>
             ) : (
               <>
-                {file && answered && <p className="font-semibold" role="status">{statusText(rule, row, !!validating[rule.documentKey])}</p>}
+                {file && answered && <p className="font-semibold" role="status">{statusText(rule, row, !!validating[rule.documentKey], compact)}</p>}
                 {answered && (
                   <div className="space-y-2">
                     {unverified.length > 0 && (
                       <p className="text-sm text-secondary">
+                        {compact ? <>
+                          <strong>Check the {entry.authorityName} portal.</strong>{' '}
+                          {entry.authorityName === 'UPSC'
+                            ? 'Format, size and dimensions unspecified. No technical limits verified.'
+                            : 'Cannot verify ' + unverified.join(' or ') + '.'}
+                        </> : <>
                         {entry.authorityName === 'UPSC' && 'The notice does not specify format, file size or dimensions. '}
                         {displayedLimit
                           ? displayedLimit + ' The toolkit cannot check these limits.'
                           : 'The toolkit cannot verify ' + unverified.join(' or ') + '.'}
                         {' '}Check the official {entry.authorityName} portal instructions.
+                        </>}
                       </p>
                     )}
-                    {tool && (
-                      <p>
-                        <Link to={tool.href} target="_blank" rel="noopener noreferrer" className="btn-secondary">
-                          Open {tool.label}
-                        </Link>
-                        {entry.slug.startsWith('ibps-') && rule.preparationMethod !== 'PHOTO' && rule.preparationMethod !== 'SIGNATURE' && (
-                          <span className="ml-2 text-xs text-secondary">
-                            {tool.href.includes('?preset=') && 'Size limits filled in. '}Opens in a new tab.
-                          </span>
-                        )}
-                      </p>
-                    )}
-                    <div>
+                    {!compact && toolLink}
+                    <div className={compact ? 'flex flex-wrap items-center gap-2' : undefined}>
                       {!compact && specs && <span className="mt-1 block text-xs font-normal text-secondary">{specs}</span>}
                       <input
                         id={`exam-file-${rule.documentKey}`}
                         className="file-picker-input sr-only"
                         type="file"
                         accept={acceptFor(rule)}
-                        aria-label={`Choose your file for ${rule.label}`}
+                        aria-label={compact ? pickerLabel + ' — ' + rule.label : `Choose your file for ${rule.label}`}
                         onChange={(event) => chooseFile(rule, event)}
                       />
                       <label
                         htmlFor={`exam-file-${rule.documentKey}`}
-                        className="file-picker-label btn-secondary mt-2 inline-flex cursor-pointer"
+                        className={compact ? 'file-picker-label btn-primary cursor-pointer' : 'file-picker-label btn-secondary mt-2 inline-flex cursor-pointer'}
                       >
-                        {file ? 'Change file' : 'Choose file'}
+                        {pickerLabel}
                       </label>
+                      {compact && !file && toolLink}
                     </div>
                     {file && (
                       <p className="text-sm text-secondary" role="status">
@@ -1146,6 +1239,12 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
                       </p>
                     )}
                     {showFeedback && <p className="text-sm">{displayUnits(feedback)}</p>}
+                    {compact && file && row?.status === 'NEEDS_CHANGES' && rule.checks.map(check =>
+                      row.checks.some(result => result.checkKey === check.checkKey && result.outcome === 'NEEDS_CHANGES') &&
+                        <p className="text-sm text-danger" key={check.checkKey}>
+                          <strong>{checkRowLabel(check)}</strong> — {failedCheckFix(check, file)}
+                        </p>
+                    )}
                     {file && !validating[rule.documentKey] && row?.status === 'NEEDS_CHANGES'
                       && validations[rule.documentKey]?.file === file && (
                       <DocumentCorrection file={file} validation={validations[rule.documentKey]!} spec={specs}
@@ -1160,7 +1259,7 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
                         {displayUnits(boundaryWarning)}
                       </p>
                     )}
-                    {rule.checks.filter((check) => check.kind === 'APPLICANT_CONFIRMATION').map((check) => {
+                    {(!compact || file) && rule.checks.filter((check) => check.kind === 'APPLICANT_CONFIRMATION').map((check) => {
                       const key = confirmationKey(rule.documentKey, check.checkKey);
                       const enabled = confirmationEnabled(rule, row, file, validations[rule.documentKey], !!confirmations[key]);
                       const needsTick = enabled && !confirmations[key] && check.enforcement === 'MANDATORY'
@@ -1184,7 +1283,9 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
                               }));
                             }}
                           />
-                          {confirmationText(entry, rule, check)}
+                          {compact && rule.documentKey === 'handwritten-declaration'
+                            ? confirmationText(entry, rule, check).replace('text in Details', 'text above')
+                            : confirmationText(entry, rule, check)}
                           {needsTick && (
                             <span hidden id={hintId}>
                               Tick this box before downloading this file individually or with other ready files.
@@ -1193,6 +1294,7 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
                         </label>
                       );
                     })}
+                    {compact && file && toolLink}
                     {file && (
                       <p className="flex flex-wrap gap-2">
                         {eligibleKeys.has(rule.documentKey) && (
@@ -1209,7 +1311,11 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
                 )}
               </>
             )}
-            <CardDetails entry={entry} rule={rule} row={row} file={notApplicable ? undefined : file} displayedLimit={displayedLimit} />
+            <CardDetails compact={compact} entry={entry} rule={rule} row={row}
+              inlineInstructions={compact && !notApplicable && (rule.documentKey === 'handwritten-declaration'
+                || (isCgl2026(entry) && rule.documentKey === 'signature')
+                || !!rule.condition || rule.documentKey === 'thumb-impression')}
+              file={notApplicable ? undefined : file} displayedLimit={displayedLimit} />
           </article>
         );
       })}
@@ -1303,7 +1409,15 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
         </div>
       </div>
 
-      {compact && toolsLink}
+      {compact && <>
+        <details>
+          <summary className="cursor-pointer py-3 text-sm font-semibold">Automatic checks and downloads</summary>
+          {downloadHelp}
+        </details>
+        {example}
+        {toolsLink}
+        <Link className="flex min-h-[44px] items-center text-primary underline" to={entry.categoryPath}>{entry.categoryLabel}</Link>
+      </>}
       <footer className="space-y-1 text-xs text-secondary">
         <p>We reviewed these requirements using {entry.sourceDescription}.</p>
         <p>
