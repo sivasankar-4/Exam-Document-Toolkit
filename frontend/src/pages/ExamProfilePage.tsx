@@ -551,12 +551,14 @@ const downloadNames: Record<string, string> = {
   'disability-certificate': 'disability certificate',
 };
 
-export function downloadButtonLabel(count: number, allRequiredReady: boolean, mime?: string): string {
-  if (!count) return 'Download ready documents';
+export function downloadButtonLabel(count: number, allRequiredReady: boolean, mime?: string, compact = false): string {
+  if (!count) return compact ? 'Download files' : 'Download ready documents';
   if (count === 1) {
     const format = mime === 'image/jpeg' ? 'JPG' : mime === 'image/png' ? 'PNG' : mime === 'application/pdf' ? 'PDF' : 'direct';
+    if (compact) return format === 'direct' ? 'Download file' : 'Download ' + format;
     return 'Download 1 ready document (' + format + ')';
   }
+  if (compact) return 'Download ZIP (' + (allRequiredReady ? 'all ' : '') + count + ')';
   return allRequiredReady
     ? 'Download all ' + count + ' documents (ZIP)'
     : 'Download ' + count + ' ready documents (ZIP)';
@@ -856,6 +858,11 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
   });
   const allRequiredReady = requiredUploadRows.length > 0
     && requiredUploadRows.every((row) => eligibleKeys.has(row.documentKey));
+  const fileCount = readiness.eligibleFiles.length;
+  const downloadLabel = downloadButtonLabel(fileCount, allRequiredReady, readiness.eligibleFiles[0]?.mime, compact);
+  const downloadScope = fileCount === 0 ? 'no documents ready'
+    : fileCount === 1 ? '1 ready document'
+    : allRequiredReady ? 'all required documents ready' : 'ready documents only';
 
   // Restore this exam's draft, if one is saved on this device. Restored
   // files go through the normal validation path below — a draft never
@@ -1294,7 +1301,9 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
                       </p>
                     )}
                     {!compact && toolLink}
-                    <div className={resize ? 'exam-file-actions' : compact ? 'flex flex-wrap items-center gap-2' : undefined}>
+                    <div className={resize
+                      ? (file ? 'exam-file-actions w-fit' : 'exam-file-actions')
+                      : compact ? 'flex flex-wrap items-center gap-2' : undefined}>
                       {!compact && specs && <span className="mt-1 block text-xs font-normal text-secondary">{specs}</span>}
                       <input
                         id={`exam-file-${rule.documentKey}`}
@@ -1456,13 +1465,14 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
         <div className="mx-auto flex w-full max-w-content flex-wrap items-center gap-3">
           <button
             type="button"
-            className="btn-primary"
-            disabled={readiness.eligibleFiles.length === 0}
+            className={compact ? 'btn-primary justify-self-start' : 'btn-primary'}
+            aria-label={compact ? downloadLabel + ', ' + downloadScope : undefined}
+            disabled={fileCount === 0}
             onClick={() => void downloadAll()}
           >
-            {downloadButtonLabel(readiness.eligibleFiles.length, allRequiredReady, readiness.eligibleFiles[0]?.mime)}
+            {downloadLabel}
           </button>
-          {readiness.eligibleFiles.length === 0 && (
+          {fileCount === 0 && (
             <p className="text-sm" role="status">
               {readiness.rows.some((row) => !row.mandatoryReady && row.status === 'AWAITING_CONFIRMATION')
                 ? 'Tick required confirmations and resolve any remaining file issues.'

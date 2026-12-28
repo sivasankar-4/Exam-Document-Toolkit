@@ -199,6 +199,9 @@ describe('Sticky download from the exam page', () => {
     expect(resize.textContent).toContain('Resize');
     expect(resize.getAttribute('href')).toContain('/tools/photo?preset=jee-main');
     const bar = container.querySelector<HTMLButtonElement>('.exam-actions button')!;
+    expect(bar.textContent).toBe('Download files');
+    expect(bar.getAttribute('aria-label')).toBe('Download files, no documents ready');
+    expect(bar.disabled).toBe(true);
     await chooseFile(input, jpegFile('photo.jpg', 40_000));
     const remove = [...card.querySelectorAll('button')].find(b => b.textContent === 'Remove file')!;
     expect(remove.classList.contains('btn-secondary')).toBe(true);
@@ -212,9 +215,12 @@ describe('Sticky download from the exam page', () => {
     expect(input.parentElement!.querySelector('a')).toBe(resize);
     expect(downloadButton(card)?.parentElement).toBe(remove.parentElement);
     expect(bar.disabled).toBe(false);
+    expect(bar.textContent).toBe('Download JPG');
+    expect(bar.getAttribute('aria-label')).toBe('Download JPG, 1 ready document');
     await confirm(card);
     expect(downloadButton(card)).toBeUndefined();
     expect(bar.disabled).toBe(true);
+    expect(bar.textContent).toBe('Download files');
     await act(async () => { remove.click(); });
     expect(card.querySelector('input[type=checkbox]')).toBeNull();
     expect(input.parentElement!.querySelector('a')).toBe(resize);
@@ -248,10 +254,36 @@ describe('Sticky download from the exam page', () => {
     expect(container.textContent?.match(/Portal acceptance is not guaranteed\./g)).toHaveLength(1);
     expect([...container.querySelectorAll('details')].some(el => el.textContent?.includes('Portal acceptance'))).toBe(true);
     expect(downloadButton(card)?.textContent).toBe('Download Class 10 file');
-    expect(bar.textContent).toBe('Download 1 ready document (PDF)');
+    expect(bar.textContent).toBe('Download PDF');
+    expect(bar.getAttribute('aria-label')).toBe('Download PDF, 1 ready document');
     await act(async () => { bar.click(); });
     expect(downloads.map(d => d.name)).toEqual(['jee-main-class10-evidence.pdf']);
     expect(downloads[0].blob).toBe(file);
+  });
+
+  it('counts only ready files in the mobile ZIP label and distinguishes all required uploads', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+    await renderJee();
+    const bar = container.querySelector<HTMLButtonElement>('.exam-actions button')!;
+    for (const label of ['passport-size photograph', 'Scanned signature']) {
+      const card = cardFor(label);
+      await chooseFile(card.querySelector('input[type=file]')!, jpegFile('test.jpg', 40_000));
+      await confirm(card);
+    }
+    const school = cardFor('Class 10 or equivalent');
+    const pdf = await PDFDocument.create();
+    pdf.addPage();
+    const bytes = new Uint8Array(await pdf.save());
+    const file = new File([bytes, ' '.repeat(60_000)], 'school.pdf', { type: 'application/pdf' });
+    await chooseFile(school.querySelector('input[type=file]')!, file);
+    expect(bar.textContent).toBe('Download ZIP (2)');
+    expect(bar.getAttribute('aria-label')).toBe('Download ZIP (2), ready documents only');
+    await act(async () => { bar.click(); await vi.waitFor(() => expect(downloads).toHaveLength(1)); });
+    const zip = await JSZip.loadAsync(await downloads[0].blob.arrayBuffer());
+    expect(Object.keys(zip.files)).toEqual(['jee-main-photo.jpg', 'jee-main-signature.jpg']);
+    await confirm(school);
+    expect(bar.textContent).toBe('Download ZIP (all 3)');
+    expect(bar.getAttribute('aria-label')).toBe('Download ZIP (all 3), all required documents ready');
   });
 
   it('downloads the UPSC CDS ZIP in place, preserving unsaved files and real navigation warnings', async () => {
