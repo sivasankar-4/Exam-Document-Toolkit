@@ -106,16 +106,20 @@ function statusText(rule: DocumentRule, row: RuleResult | undefined, validating 
   // agree with the progress count and the download button.
   if (row?.mandatoryReady) {
     if (row.technicalUnverified) return 'Ready — technical compliance not verified by this toolkit.';
-    if (row.preferredConfirmationOutstanding) return 'Ready — preferred guidance needs confirmation. Open Details.';
-    if (row.preferredWarning) return 'Ready — a preferred size differs. Open Details to see the guidance.';
-    return compact ? 'Ready to download. Portal acceptance is not guaranteed.' : 'Ready.';
+    if (row.preferredConfirmationOutstanding) return compact
+      ? 'Ready — preferred guidance needs confirmation. See the upload rules.'
+      : 'Ready — preferred guidance needs confirmation. Open Details.';
+    if (row.preferredWarning) return compact
+      ? 'Ready — a preferred size differs. See the upload rules.'
+      : 'Ready — a preferred size differs. Open Details to see the guidance.';
+    return compact ? 'Ready to download' : 'Ready.';
   }
   if (row?.status === 'NEEDS_CHANGES') return compact
     ? 'Needs changes. This file is excluded from downloads.'
     : 'Needs changes. This file is excluded from downloads. Open Details for fixes.';
   if (row?.status === 'PASS' || row?.status === 'CONFIRMED') return 'Ready.';
   if (row?.status === 'AWAITING_CONFIRMATION') {
-    return 'Checks passed. Tick the confirmation below to finish.';
+    return compact ? '' : 'Checks passed. Tick the confirmation below to finish.';
   }
   return 'We could not check this file. Compare it with the official instructions.';
 }
@@ -322,61 +326,59 @@ function MobileLimits({ rule }: { rule: DocumentRule }) {
   </dl>;
 }
 
+function mobileRulesLabel(rule: DocumentRule) {
+  if (rule.documentKey === 'live-photo') return 'Live photo rules';
+  if (rule.documentKey === 'photo-id-details') return 'Photo ID rules';
+  if (rule.documentKey === 'category-details') return 'Category rules';
+  const name = downloadNames[rule.documentKey] ?? rule.label;
+  return name.charAt(0).toUpperCase() + name.slice(1) + ' upload rules';
+}
+
+// Keep alternatives and the declaration text inline. Only the separate
+// preferred pixel guidance for these documents belongs in the disclosure.
+function preferredDimensions(rule: DocumentRule) {
+  if (rule.documentKey !== 'thumb-impression' && rule.documentKey !== 'handwritten-declaration') return undefined;
+  return rule.instructions?.split('\n').find(line => /preferred/i.test(line) && /pixels/i.test(line));
+}
+
 // These are reading cues, never validation rules. Keep the notice's
 // lines intact when there is no reviewed short form for a document.
 function mobileGuidance(entry: ExamProfileEntry, rule: DocumentRule): string[] {
   const key = rule.documentKey;
   const lines = rule.instructions?.split('\n').filter(Boolean) ?? [];
   const prompt = promptFor(entry, rule);
-  if (key === 'photo' && entry.slug === 'jee-main') return [
-    'Recent colour · White background',
-    'Face fills 80% · Ears visible · No mask',
-  ];
   if (key === 'signature' && entry.slug.startsWith('ssc-')) {
-    const [dimensions, ...warning] = prompt.split(/ (?=Blurred or miniature)/);
-    return [dimensions, ...lines.flatMap(line => line.match(/Annexure-[IV]+(?: Part-II)? says JPEG\/JPG\./g) ?? []), ...warning];
+    return lines.flatMap(line => line.match(/Annexure-[IV]+(?: Part-II)? says JPEG\/JPG\./g) ?? []);
   }
-  if (bankPhotoSummary(rule)) return [
-    '4.5 × 3.5 cm · Recent passport-style colour photo',
-    'Light background (preferably white) · Face forward, relaxed',
-    'No hats, caps or dark glasses. Religious headwear allowed with face uncovered.',
-  ];
-  if (entry.slug === 'rrb-alp' && key === 'signature') return [
-    'Minimum 140 × 60 px · Minimum 100 DPI',
-    'Black ink on white · Centre in 35 × 20 mm box',
-    'Your complete, legible, joined signature. No block, capital or separate letters.',
-  ];
+  if (entry.slug === 'rrb-alp' && key === 'signature') return ['Minimum 140 × 60 px · Minimum 100 DPI'];
   if (key === 'class10-certificate' && entry.slug.startsWith('ibps-'))
     return [entry.slug === 'ibps-clerk' ? prompt : 'Clear, readable A4 PDF. No minimum size stated.'];
   if (key === 'photo' && entry.slug === 'dsssb')
-    return ['Clear, recent colour photo · Plain white or off-white background',
-      'Full face forward · Eyes open', 'Blurred or illegible photos are rejected.'];
+    return ['Blurred or illegible photos are rejected.'];
   if (key === 'signature' && entry.slug === 'dsssb')
     return ['Signatures must be clear. Blurred or illegible signatures lead to rejection.'];
   if (key === 'photo' && entry.slug === 'appsc-group-1')
     return ['Your own photo · Keep for possible verification.', 'Keep your appearance unchanged until recruitment ends.'];
+  if (key === 'photo' || key === 'signature') return [];
   if (entry.slug === 'jee-main' && key === 'non-indian-passport') return [prompt];
   if (entry.slug === 'jee-main' && key === 'writing-limitation')
     return ['Follow NTA’s accommodation instructions. Disability alone does not determine eligibility.'];
   if (entry.slug === 'rrb-alp' && key === 'sc-st-certificate') return [prompt];
   if (key === 'photo-identity-proof' && entry.slug === 'dsssb')
     return [lines[lines.length - 1], ...lines.slice(0, -1)];
-  if (rule.condition || key === 'thumb-impression') return lines;
+  if (key === 'thumb-impression') return lines.filter(line => line !== preferredDimensions(rule));
+  if (rule.condition) return lines;
   return [prompt];
 }
 
 function MobileInstructions({ entry, rule }: { entry: ExamProfileEntry; rule: DocumentRule }) {
-  if (isCgl2026(entry) && rule.documentKey === 'signature') return (
-    <div className="space-y-2 text-sm">
-      <p><strong>Conflicting sizes</strong> · ≈6 × 2 cm (§9.6) or ≈4 × 2 cm (Annexure IV Part II). Follow SSC’s portal.</p>
-      <p>Blurred or miniature signatures lead to rejection unless you apply through <strong>Aadhaar Based Authentication</strong>. Upload still required.</p>
-    </div>
-  );
   if (rule.documentKey === 'handwritten-declaration') {
-    return <div className="space-y-2 text-sm"><InstructionDetails rule={rule} prompt="" /></div>;
+    return <div className="space-y-2 text-sm"><InstructionDetails rule={rule} prompt="" displayedLimit={preferredDimensions(rule)} /></div>;
   }
+  const lines = mobileGuidance(entry, rule);
+  if (!lines.length) return null;
   return <div className="space-y-1 text-sm">
-    {mobileGuidance(entry, rule).map((line, index) => (
+    {lines.map((line, index) => (
       <p key={index}>{line}</p>
     ))}
   </div>;
@@ -463,11 +465,17 @@ function CardDetails({
 }) {
   const outcomeFor = (checkKey: string) => row?.checks.find((check) => check.checkKey === checkKey)?.outcome;
   const applicable = row?.applicability !== 'NOT_APPLICABLE';
+  const scanRules = compact && (rule.documentKey === 'photo' || rule.documentKey === 'signature');
+  const dimensions = compact && inlineInstructions && preferredDimensions(rule);
   return (
     <details className="min-w-0 break-words text-sm">
-      <summary className="flex min-h-[44px] cursor-pointer items-center font-semibold text-primary">{compact && sourcesForRule(entry.profile, rule).length > 0 ? 'Details and official source' : 'Details'}</summary>
+      {compact
+        ? <summary className="cursor-pointer py-3 font-semibold text-primary">{mobileRulesLabel(rule)}</summary>
+        : <summary className="flex min-h-[44px] cursor-pointer items-center font-semibold text-primary">Details</summary>}
       <div className="space-y-2 pt-2">
-        {entry.authorityName === 'UPSC' && (rule.documentKey === 'signature' || rule.documentKey === 'photo')
+        {dimensions && <p>{dimensions}</p>}
+        {scanRules ? <InstructionDetails rule={rule} prompt="" />
+          : entry.authorityName === 'UPSC' && (rule.documentKey === 'signature' || rule.documentKey === 'photo')
           ? <p>{rule.documentKey === 'signature'
             ? 'See Instructions and FAQs on the UPSC portal for signature uploads.'
             : 'See the document upload instructions on the UPSC portal home page.'}</p>
@@ -704,8 +712,77 @@ export default function ExamProfilePage(props: { entry?: ExamProfileEntry; slug?
   return <ExamProfilePageInner entry={loaded} store={props.store} />;
 }
 
+// The site footer follows the checklist. Reserve the bar's real height at the
+// end of the document, including wrapped status messages and the safe area.
+function useMobileActions(compact: boolean) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const bar = ref.current;
+    if (!compact || !bar) return;
+    const root = document.documentElement;
+    const viewport = window.visualViewport;
+    let frame = 0;
+    const revealFocus = () => {
+      const target = document.activeElement;
+      if (!(target instanceof HTMLElement) || !target.matches('input, select, button, a, summary') || bar.contains(target)) return;
+      const control = target.matches('.file-picker-input') ? target.nextElementSibling : target;
+      if (!control?.getClientRects().length) return;
+      const bounds = control.getBoundingClientRect();
+      const top = Math.max(viewport?.offsetTop ?? 0, document.querySelector('header')?.getBoundingClientRect().bottom ?? 0) + 6;
+      const bottom = bar.getBoundingClientRect().top - 6;
+      if (bounds.bottom > bottom) window.scrollBy(0, bounds.bottom - bottom);
+      else if (bounds.top < top) window.scrollBy(0, bounds.top - top);
+    };
+    function focusChanged() {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(revealFocus);
+    }
+    let previousReserve = 0;
+    const measure = () => {
+      const reserve = Math.ceil(bar.getBoundingClientRect().height) + 8;
+      if (reserve === previousReserve) return;
+      if (reserve > previousReserve && previousReserve) focusChanged();
+      previousReserve = reserve;
+      root.style.setProperty('--exam-reserve', reserve + 'px');
+    };
+    const position = () => {
+      if (viewport) {
+        bar.style.left = viewport.offsetLeft + 'px';
+        bar.style.width = viewport.width + 'px';
+        bar.style.bottom = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) + 'px';
+        bar.style.maxHeight = Math.max(88, viewport.height * 0.45) + 'px';
+      }
+      if (!observer) measure();
+    };
+    root.classList.add('exam-bar-visible');
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    position();
+    observer?.observe(bar);
+    window.addEventListener('resize', position);
+    viewport?.addEventListener('resize', position);
+    viewport?.addEventListener('scroll', position);
+    document.addEventListener('focusin', focusChanged);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', position);
+      viewport?.removeEventListener('resize', position);
+      viewport?.removeEventListener('scroll', position);
+      document.removeEventListener('focusin', focusChanged);
+      cancelAnimationFrame(frame);
+      root.style.removeProperty('--exam-reserve');
+      root.classList.remove('exam-bar-visible');
+      bar.style.removeProperty('left');
+      bar.style.removeProperty('width');
+      bar.style.removeProperty('bottom');
+      bar.style.removeProperty('max-height');
+    };
+  }, [compact]);
+  return ref;
+}
+
 function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProfileEntry; store?: DraftStore }) {
   const compact = useCompactLayout();
+  const actionsRef = useMobileActions(compact);
   const toolsLink = <Link className="btn-primary" to="/tools">More document tools</Link>;
   const downloadHelp = <p className="text-sm text-secondary">Files are checked automatically. Use each ready document's Download button to save it individually. The bottom bar downloads one ready file directly or two or more together as a ZIP.</p>;
 
@@ -1147,9 +1224,11 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
         const alternative = uploads.find(candidate => candidate.replaces === rule.documentKey);
         const pickerLabel = file ? 'Change file' : compact ? 'Choose ' + (downloadNames[rule.documentKey] ?? 'file') : 'Choose file';
         const tool = toolHref(entry, rule);
+        const resize = compact && !!tool && rule.preparationMethod !== 'EXTERNAL_FILE';
+        const status = file && answered ? statusText(rule, row, !!validating[rule.documentKey], compact) : null;
         const toolLink = tool && (
           <p>
-            <Link to={tool.href} target="_blank" rel="noopener noreferrer" className={compact ? 'btn-ghost' : 'btn-secondary'}>
+            <Link to={tool.href} target="_blank" rel="noopener noreferrer" className={compact && !resize ? 'btn-ghost' : 'btn-secondary'}>
               {compact ? <>
                 {tool.label === 'PDF Tools' ? 'PDF tools' : 'Resize'}
                 <span aria-hidden="true">↗</span>
@@ -1180,7 +1259,7 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
                 {requirednessLabel(rule, row?.applicability)}
               </span>
             </h3>
-            {compact && answered && !notApplicable && specs && <MobileLimits rule={rule} />}
+            {compact && !notApplicable && specs && <MobileLimits rule={rule} />}
             {!notApplicable && rule.instructions && (compact
               ? <MobileInstructions entry={entry} rule={rule} />
               : <p className="text-sm text-secondary">{promptFor(entry, rule)}</p>)}
@@ -1195,7 +1274,7 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
               <p className="font-semibold" role="status">{statusText(rule, row)}</p>
             ) : (
               <>
-                {file && answered && <p className="font-semibold" role="status">{statusText(rule, row, !!validating[rule.documentKey], compact)}</p>}
+                {status && <p className="font-semibold" role="status">{status}</p>}
                 {answered && (
                   <div className="space-y-2">
                     {unverified.length > 0 && (
@@ -1215,7 +1294,7 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
                       </p>
                     )}
                     {!compact && toolLink}
-                    <div className={compact ? 'flex flex-wrap items-center gap-2' : undefined}>
+                    <div className={resize ? 'exam-file-actions' : compact ? 'flex flex-wrap items-center gap-2' : undefined}>
                       {!compact && specs && <span className="mt-1 block text-xs font-normal text-secondary">{specs}</span>}
                       <input
                         id={`exam-file-${rule.documentKey}`}
@@ -1231,7 +1310,7 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
                       >
                         {pickerLabel}
                       </label>
-                      {compact && !file && toolLink}
+                      {compact && (!file || resize) && toolLink}
                     </div>
                     {file && (
                       <p className="text-sm text-secondary" role="status">
@@ -1294,15 +1373,15 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
                         </label>
                       );
                     })}
-                    {compact && file && toolLink}
+                    {compact && file && !resize && toolLink}
                     {file && (
-                      <p className="flex flex-wrap gap-2">
+                      <p className={compact && eligibleKeys.has(rule.documentKey) ? 'exam-file-actions' : 'flex flex-wrap gap-2'}>
                         {eligibleKeys.has(rule.documentKey) && (
                           <button type="button" className="btn-secondary" onClick={() => void downloadOne(rule)}>
                             Download {downloadNames[rule.documentKey] ?? rule.label}
                           </button>
                         )}
-                        <button type="button" className="btn-ghost" onClick={() => removeFile(rule)}>
+                        <button type="button" className={compact ? 'btn-secondary' : 'btn-ghost'} onClick={() => removeFile(rule)}>
                           Remove file
                         </button>
                       </p>
@@ -1313,7 +1392,6 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
             )}
             <CardDetails compact={compact} entry={entry} rule={rule} row={row}
               inlineInstructions={compact && !notApplicable && (rule.documentKey === 'handwritten-declaration'
-                || (isCgl2026(entry) && rule.documentKey === 'signature')
                 || !!rule.condition || rule.documentKey === 'thumb-impression')}
               file={notApplicable ? undefined : file} displayedLimit={displayedLimit} />
           </article>
@@ -1366,7 +1444,7 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
                       </label>
                     </>
                   )}
-                  <CardDetails entry={entry} rule={rule} row={row} file={undefined} />
+                  <CardDetails compact={compact} entry={entry} rule={rule} row={row} file={undefined} />
                 </li>
               );
             })}
@@ -1374,7 +1452,7 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
         </>
       )}
 
-      <div className="exam-actions sticky bottom-0 z-10 -mx-4 rounded-xl border border-line bg-surface px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+      <div ref={actionsRef} className="exam-actions sticky bottom-0 z-10 -mx-4 rounded-xl border border-line bg-surface px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
         <div className="mx-auto flex w-full max-w-content flex-wrap items-center gap-3">
           <button
             type="button"
@@ -1413,6 +1491,7 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
         <details>
           <summary className="cursor-pointer py-3 text-sm font-semibold">Automatic checks and downloads</summary>
           {downloadHelp}
+          <p className="text-sm text-secondary">Ready to download means you can save the file. Portal acceptance is not guaranteed.</p>
         </details>
         {example}
         {toolsLink}

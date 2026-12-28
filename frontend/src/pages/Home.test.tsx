@@ -25,9 +25,10 @@ describe('Home privacy wording', () => {
 });
 
 describe('Home exam coverage wording', () => {
-  it('explains that category cards do not mean every exam is supported', () => {
-    expect(html).toContain('Choose a category to see which exam checklists are available.');
-    expect(html).toContain('Not every exam in a category is supported.');
+  it('places the category cards directly after the Examination categories heading', () => {
+    expect(html).toMatch(/<h2 id="home-categories"[^>]*>Examination categories<\/h2>\s*<div[^>]*>\s*<a /);
+    expect(html).not.toContain('Choose a category to see which exam checklists are available.');
+    expect(html).not.toContain('Not every exam in a category is supported.');
     expect(html).toContain('For supported exams, see the document checklist on one page.');
     expect(html).not.toContain('See the documents your exam requires on one page.');
   });

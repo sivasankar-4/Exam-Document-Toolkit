@@ -550,15 +550,24 @@ describe('specified mandatory and preferred checks keep their behaviour', () => 
 // Referenced so the DocumentRule type import stays honest if helpers change.
 export type { DocumentRule };
 
-it('puts one requirements line before the file picker on narrow screens and keeps download help accessible', async () => {
+it('keeps SSC CGL limits and the alternative visible with the full signature upload rules on narrow screens', async () => {
   vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
   await renderEntry(profileEntryForSlug('ssc-cgl')!);
   const card = container.querySelector('article')!;
   expect(card.querySelector('dl')?.textContent).toContain('FormatJPEG/JPG');
   expect(card.querySelector('dl')?.textContent).toContain('File size10 to 20 KB');
-  expect(card.textContent?.match(/Aadhaar Based Authentication/g)).toHaveLength(1);
-  expect(card.querySelector('details')?.textContent).not.toContain('Aadhaar Based Authentication');
-  expect(card.textContent).toContain('Upload still required.');
+  const details = card.querySelector('details')!;
+  expect(details.open).toBe(false);
+  expect(details.querySelector('summary')?.textContent).toBe('Signature upload rules');
+  expect(details.textContent).toMatch(/Para 9\.6 says about 6\.0 cm x 2\.0 cm.*Annexure-IV Part-II says about 4\.0 cm x 2\.0 cm/);
+  expect(details.textContent).toMatch(/Blurred or miniature signatures.*unless you submitted through Aadhaar Based Authentication/);
+  expect(details.textContent).toContain('This exception does not waive the signature upload requirement.');
+  expect(details.querySelector('a[href$="#page=18"]')?.textContent).toContain('Para 9.6');
+  expect(details.querySelector('a[href$="#page=71"]')).toBeTruthy();
+  const visible = card.cloneNode(true) as HTMLElement;
+  visible.querySelector('details')!.remove();
+  expect(visible.textContent).not.toMatch(/Aadhaar Based Authentication|6\.0 cm|4\.0 cm/);
+  expect(visible.textContent).toMatch(/Required.*JPEG\/JPG.*10 to 20 KB.*PwD\(VH\)/);
   expect(card.querySelector('input[type=checkbox]')).toBeNull();
   expect(card.querySelector('input, a')?.tagName).toBe('INPUT');
   expect(card.querySelector('details')?.previousElementSibling?.textContent).toContain('Choose signature');
@@ -576,6 +585,7 @@ it('puts one requirements line before the file picker on narrow screens and keep
   await setSelect(choice, 'yes');
   expect(card.querySelector('input[type=file]')).toBeNull();
   expect(container.querySelector('#exam-file-thumb-impression')).toBeTruthy();
+  expect(choice.closest('article')?.querySelector('summary')?.textContent).toBe('Thumb impression upload rules');
   await setSelect(choice, 'no');
   expect(card.querySelector('input[type=file]')).toBeTruthy();
 });
@@ -587,6 +597,24 @@ it('keeps the actual bank declaration and exception before choosing the mobile u
   expect(quote.textContent).toBe(po);
   expect(quote.closest('details')).toBeNull();
   const card = quote.closest('article')!;
+  expect(card.querySelector('summary')?.textContent).toBe('Declaration upload rules');
+  expect(card.querySelector('details')?.textContent).toContain('800 x 400 pixels at 200 DPI (preferred)');
+  expect(card.textContent?.match(/800 x 400 pixels/g)).toHaveLength(1);
+  const thumb = container.querySelector('#exam-file-thumb-impression')!.closest('article')!;
+  expect(thumb.querySelector('details')?.textContent).toContain('240 x 240 pixels at 200 DPI (preferred)');
+  expect(thumb.textContent).toContain('If the left thumb is missing, use the right thumb.');
   expect(card.textContent).toMatch(/cannot write.*typed.*left hand thumb impression/i);
   expect(quote.compareDocumentPosition(card.querySelector('input[type=file]')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
+it('keeps mandatory RRB scan minima visible before expanding the signature placement rules', async () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+  await renderEntry(profileEntryForSlug('rrb-alp')!);
+  const card = container.querySelector('#exam-file-signature')!.closest('article')!.cloneNode(true) as HTMLElement;
+  const rules = card.querySelector('details')!;
+  expect(rules.querySelector('summary')?.textContent).toBe('Signature upload rules');
+  expect(rules.textContent).toContain('35 x 20 mm');
+  rules.remove();
+  expect(card.textContent).toContain('Minimum 140 × 60 px · Minimum 100 DPI');
+  expect(card.textContent).not.toContain('35 x 20 mm');
 });

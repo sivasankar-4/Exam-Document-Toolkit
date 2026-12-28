@@ -51,10 +51,6 @@ export default function Home() {
 
       <section aria-labelledby="home-categories">
         <h2 id="home-categories" className="type-h3">Examination categories</h2>
-        <p className="mt-1 text-sm text-secondary">
-          Choose a category to see which exam checklists are available. Not every exam in a
-          category is supported.
-        </p>
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
           {EXAM_CATEGORIES.filter(c => categoryHasChecklists(c.slug)).map(({ slug, label, icon: Icon }) => (
               <Link

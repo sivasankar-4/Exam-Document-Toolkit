@@ -202,22 +202,41 @@
   }
 }
 
-/* Keep the action row in document flow when space is tight or a checklist
-   control has focus. This also covers reverse tabbing and file input proxies. */
 @media (max-width: 767px) {
   .exam-checklist { overflow-wrap: anywhere; }
   .exam-checklist > * + * { margin-top: .625rem; }
   .exam-checklist :is(button, a, label, summary) { max-width: 100%; }
   .exam-checklist summary { min-height: 44px; }
-  .exam-actions { padding: .5rem .75rem max(.5rem, env(safe-area-inset-bottom)); }
-  .exam-actions > div { gap: .375rem; }
-  .exam-actions button { padding: .375rem .5rem; }
-  .exam-actions .btn-primary { flex: 1 1 9rem; }
-  .exam-actions p:not(.sr-only) { order: 1; width: 100%; }
+  .exam-file-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: .5rem;
+  }
+  .exam-file-actions :is(button, label, a) { padding-inline: .5rem; text-align: center; }
+  .exam-file-actions a { height: 100%; }
+
+  html.exam-bar-visible { scroll-padding-block: 5rem var(--exam-reserve); }
+  html.exam-bar-visible body { padding-bottom: var(--exam-reserve); }
+  .exam-checklist .exam-actions {
+    position: fixed;
+    left: 0;
+    width: 100%;
+    margin: 0;
+    overflow-y: auto;
+    padding: .5rem max(.75rem, env(safe-area-inset-right)) max(.5rem, env(safe-area-inset-bottom)) max(.75rem, env(safe-area-inset-left));
+  }
+  .exam-actions > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) fit-content(42%);
+    gap: .375rem;
+  }
+  .exam-actions > div > div { grid-area: 1 / 2; min-width: 0; }
+  .exam-actions button { padding: .375rem .5rem; min-width: 0; }
+  .exam-actions :is(p, span):not(.sr-only) { grid-column: 1 / -1; }
 }
-@media (max-height: 640px), (max-width: 339px) {
-  .exam-actions { position: static; }
-}
-.exam-checklist:has(:focus):not(:has(.exam-actions :focus)) .exam-actions {
-  position: static;
+@media (min-width: 768px) {
+  .exam-checklist:has(:focus):not(:has(.exam-actions :focus)) .exam-actions { position: static; }
+  @media (max-height: 640px) {
+    .exam-actions { position: static; }
+  }
 }

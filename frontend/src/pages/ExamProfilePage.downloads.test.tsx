@@ -176,6 +176,50 @@ describe('individual downloads', () => {
 });
 
 describe('Sticky download from the exam page', () => {
+  it('keeps the mobile JEE photo rules in the source disclosure and the actions beside their controls', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+    await renderJee();
+    const card = cardFor('passport-size photograph');
+    const details = card.querySelector('details')!;
+    expect(details.open).toBe(false);
+    expect(details.querySelector('summary')?.textContent).toBe('Photo upload rules');
+    const signature = cardFor('Scanned signature');
+    expect(signature.querySelector('summary')?.textContent).toBe('Signature upload rules');
+    expect(signature.querySelector('details')?.textContent).toContain('Choose a clear, legible scan of your signature.');
+    expect(cardFor('Class 10 or equivalent').querySelector('summary')?.textContent).toBe('Class 10 file upload rules');
+    expect(details.textContent).toContain('Use a recent colour photograph with a white background.');
+    expect(details.textContent).toContain('Ensure your face fills 80% of the image, with ears visible and no mask.');
+    expect(details.querySelector('a[href^="https://"]')).toBeTruthy();
+    const copy = card.cloneNode(true) as HTMLElement;
+    copy.querySelector('details')!.remove();
+    expect(copy.textContent).not.toMatch(/80%|white background/);
+    expect(copy.querySelector('dl')?.textContent).toMatch(/JPG\/JPEG.*10.*200 KB/);
+    const input = card.querySelector<HTMLInputElement>('input[type=file]')!;
+    const resize = input.parentElement!.querySelector('a.btn-secondary')!;
+    expect(resize.textContent).toContain('Resize');
+    expect(resize.getAttribute('href')).toContain('/tools/photo?preset=jee-main');
+    const bar = container.querySelector<HTMLButtonElement>('.exam-actions button')!;
+    await chooseFile(input, jpegFile('photo.jpg', 40_000));
+    const remove = [...card.querySelectorAll('button')].find(b => b.textContent === 'Remove file')!;
+    expect(remove.classList.contains('btn-secondary')).toBe(true);
+    expect(card.textContent).not.toContain('Tick the confirmation below');
+    expect(card.querySelector('.zip-attention')).toBeTruthy();
+    expect(downloadButton(card)).toBeUndefined();
+    expect(bar.disabled).toBe(true);
+    await confirm(card);
+    expect(card.querySelector('p[role=status]')?.textContent).toBe('Ready to download');
+    expect(card.textContent).not.toContain('Portal acceptance');
+    expect(input.parentElement!.querySelector('a')).toBe(resize);
+    expect(downloadButton(card)?.parentElement).toBe(remove.parentElement);
+    expect(bar.disabled).toBe(false);
+    await confirm(card);
+    expect(downloadButton(card)).toBeUndefined();
+    expect(bar.disabled).toBe(true);
+    await act(async () => { remove.click(); });
+    expect(card.querySelector('input[type=checkbox]')).toBeNull();
+    expect(input.parentElement!.querySelector('a')).toBe(resize);
+  });
+
   it('rejects damaged and under-minimum JEE PDFs on mobile before downloading a valid replacement', async () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
     await renderJee();
@@ -200,7 +244,9 @@ describe('Sticky download from the exam page', () => {
     const file = new File([bytes, ' '.repeat(60000)], 'school.pdf', { type: 'application/pdf' });
     await chooseFile(input, file);
     await confirm(card);
-    expect(card.textContent).toContain('Portal acceptance is not guaranteed.');
+    expect(card.textContent).toContain('Ready to download');
+    expect(container.textContent?.match(/Portal acceptance is not guaranteed\./g)).toHaveLength(1);
+    expect([...container.querySelectorAll('details')].some(el => el.textContent?.includes('Portal acceptance'))).toBe(true);
     expect(downloadButton(card)?.textContent).toBe('Download Class 10 file');
     expect(bar.textContent).toBe('Download 1 ready document (PDF)');
     await act(async () => { bar.click(); });
