@@ -1302,7 +1302,7 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
                     )}
                     {!compact && toolLink}
                     <div className={resize
-                      ? (file ? 'exam-file-actions w-fit' : 'exam-file-actions')
+                      ? 'exam-file-actions w-fit'
                       : compact ? 'flex flex-wrap items-center gap-2' : undefined}>
                       {!compact && specs && <span className="mt-1 block text-xs font-normal text-secondary">{specs}</span>}
                       <input
