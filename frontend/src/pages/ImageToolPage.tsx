@@ -1,15 +1,16 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { DocumentSpec } from '../types';
 import ImageTool, { type ImageToolVariant } from '../components/ImageTool';
 import SpecForm, { blankSpec } from '../components/SpecForm';
 import ToolSteps from '../components/ToolSteps';
+import { useCompactLayout } from '../components/useCompactLayout';
 import { ImageExample } from '../components/WorkedExamples';
 import { parsePrintedKbBounds, printedSizeRange } from '../modelB/draftProfile';
 
 interface Config {
   title: string;
-  intro: string;
+  intro?: string;
   code: string;
   name: string;
   width: number;
@@ -19,7 +20,6 @@ interface Config {
 const CONFIGS: Record<ImageToolVariant, Config> = {
   photo: {
     title: 'Photo Resizer',
-    intro: 'Resize your photo to match your exam requirements.',
     code: 'PHOTOGRAPH',
     name: 'Photograph',
     width: 350,
@@ -27,7 +27,7 @@ const CONFIGS: Record<ImageToolVariant, Config> = {
   },
   signature: {
     title: 'Signature Resizer',
-    intro: 'Resize your scanned signature to the exact size your exam requires. You can give it a white background and adjust the contrast.',
+    intro: 'You can give your signature a white background and adjust the contrast.',
     code: 'SIGNATURE',
     name: 'Signature',
     width: 280,
@@ -35,7 +35,6 @@ const CONFIGS: Record<ImageToolVariant, Config> = {
   },
   thumb: {
     title: 'Thumb Impression Resizer',
-    intro: 'Resize your thumb impression to match your exam requirements.',
     code: 'THUMB_IMPRESSION',
     name: 'Thumb Impression',
     width: 240,
@@ -43,7 +42,7 @@ const CONFIGS: Record<ImageToolVariant, Config> = {
   },
   declaration: {
     title: 'Declaration Resizer',
-    intro: 'Resize your scanned handwritten declaration to the exact size your exam requires. You can trim the margins and adjust the brightness and contrast.',
+    intro: 'You can trim the margins of your handwritten declaration and adjust the brightness and contrast.',
     code: 'DECLARATION',
     name: 'Handwritten Declaration',
     width: 800,
@@ -78,6 +77,7 @@ export default function ImageToolPage(props: Props) {
 
 function ImageEditor({ variant, custom, preset }: Props & { preset: SizePreset | null }) {
   const config = CONFIGS[variant];
+  const compact = useCompactLayout();
   const [initial] = useState<DocumentSpec>(() => {
     const base = blankSpec(`custom-${variant}`, config.code, config.name, config.width, config.height);
     if (!preset) return base;
@@ -112,11 +112,26 @@ function ImageEditor({ variant, custom, preset }: Props & { preset: SizePreset |
   const edited = spec.minSizeBytes !== initial.minSizeBytes || spec.maxSizeBytes !== initial.maxSizeBytes;
   const sizePreset = preset ? { ...preset, examName, custom: edited || !examName } : undefined;
 
+  const reminder = variant === 'thumb' || variant === 'declaration';
+  const guidance = (
+    <Fragment key="guidance">
+      <ToolSteps mode="image" />
+      {(!compact || !reminder) && <ImageExample kind={variant} />}
+    </Fragment>
+  );
+  const editor = (
+    <ImageTool key="editor" spec={spec} sizePreset={sizePreset} variant={variant}
+      registerKey={`custom-${variant}`} hideDimensionControls pickerFirst={compact}>
+      {compact && reminder && <ImageExample kind={variant} />}
+      <SpecForm initial={initial} onChange={setSpec} variant={custom ? 'custom' : variant} showSizeReset={!!preset && edited} />
+    </ImageTool>
+  );
+
   return (
     <div className="space-y-5">
       <div>
         {!custom && <h1 className="type-h1">{config.title}</h1>}
-        {!custom && <p className="mt-1 max-w-2xl text-sm text-slate-600">{config.intro}</p>}
+        {!custom && config.intro && <p className="mt-1 max-w-2xl text-sm text-slate-600">{config.intro}</p>}
         <p className="mt-1 max-w-2xl text-sm text-slate-600">
           Starting dimensions are examples. Check your exam notice before preparing.
         </p>
@@ -129,12 +144,7 @@ function ImageEditor({ variant, custom, preset }: Props & { preset: SizePreset |
           </p>
         )}
       </div>
-      <ToolSteps mode="image" />
-      <ImageExample kind={variant} />
-      <SpecForm initial={initial} onChange={setSpec} variant={custom ? 'custom' : variant} showSizeReset={!!preset && edited} />
-      <div className="card">
-        <ImageTool spec={spec} sizePreset={sizePreset} variant={variant} registerKey={`custom-${variant}`} hideDimensionControls />
-      </div>
+      {compact ? [editor, guidance] : [guidance, editor]}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { DocumentSpec } from '../types';
 import { formatBytes } from '../types';
 import {
@@ -69,6 +69,9 @@ interface Props {
    * requirements form there.
    */
   hideDimensionControls?: boolean;
+  /** Standalone tools keep the same editable requirements when the viewport changes. */
+  children?: ReactNode;
+  pickerFirst?: boolean;
 }
 
 /**
@@ -76,7 +79,7 @@ interface Props {
  * exact resize → encode to the required byte range → validate → download.
  * All processing is local to the browser.
  */
-export default function ImageTool({ spec, variant, sizePreset, registerKey, hideDimensionControls = false }: Props) {
+export default function ImageTool({ spec, variant, sizePreset, registerKey, hideDimensionControls = false, children, pickerFirst = false }: Props) {
   const defaults = VARIANT_DEFAULTS[variant];
   const toolkit = useToolkit();
   const [img, setImg] = useState<HTMLImageElement | null>(null);
@@ -192,7 +195,7 @@ export default function ImageTool({ spec, variant, sizePreset, registerKey, hide
     } catch {
       // Preview failures surface on Prepare.
     }
-  }, [img, targetW, targetH, transform, flattenWhite, brightness, contrast, outFormat, validDimensions]);
+  }, [img, targetW, targetH, transform, flattenWhite, brightness, contrast, outFormat, validDimensions, pickerFirst]);
 
   const MAX_SOURCE_BYTES = 25 * 1024 * 1024;
 
@@ -316,15 +319,17 @@ export default function ImageTool({ spec, variant, sizePreset, registerKey, hide
 
   const downloadName = `${safeFileName(fileName)}-${safeFileName(spec.documentTypeName)}.${outFormat === 'PNG' ? 'png' : 'jpg'}`;
 
-  return (
-    <div className="space-y-4">
-      {validDimensions && !sizeErrors.blocked && <SpecSummary spec={summary} hideEditableFields={hideDimensionControls} />}
+  const limits = validDimensions && !sizeErrors.blocked && <SpecSummary spec={summary} hideEditableFields={hideDimensionControls} />;
+  const selected = pickerFirst && !!img;
+  const upload = (
+    <>
+      {!pickerFirst && limits}
       <p className="text-sm text-slate-600">{defaults.hint}</p>
 
       <div>
-        <span className="label" id={`file-label-${spec.key}`}>{UPLOAD_LABELS[variant]}</span>
+        <span className={pickerFirst ? 'sr-only' : 'label'} id={`file-label-${spec.key}`}>{UPLOAD_LABELS[variant]}</span>
         <div
-          className={`rounded-card border-2 border-dashed px-4 py-5 text-center transition-colors duration-150 ${
+          className={selected && !dragOver ? 'flex flex-wrap items-center gap-x-3 gap-y-2' : `rounded-card border-2 border-dashed px-4 py-5 text-center transition-colors duration-150 ${
             dragOver ? 'border-primary bg-primary-subtle' : 'border-line-strong bg-subtle'
           }`}
           onDragOver={(e) => {
@@ -338,16 +343,19 @@ export default function ImageTool({ spec, variant, sizePreset, registerKey, hide
             void onFileChosen(e.dataTransfer.files?.[0]);
           }}
         >
-          <p className="text-sm text-secondary">
-            {dragOver
-              ? 'Drop the image here.'
-              : `Drop your ${FILE_NOUNS[variant]} here, or pick one from your gallery.`}
-          </p>
+          {(!pickerFirst || dragOver) && (
+            <p className="text-sm text-secondary">
+              {dragOver
+                ? 'Drop the image here.'
+                : `Drop your ${FILE_NOUNS[variant]} here, or pick one from your gallery.`}
+            </p>
+          )}
           <input
             id={`file-${spec.key}`}
             type="file"
             accept="image/jpeg,image/png"
             className="file-picker-input sr-only"
+            aria-describedby={`file-label-${spec.key} file-limits-${spec.key}`}
             onChange={(e) => {
               const file = e.target.files?.[0];
               // Reset so choosing the same file again (retry after an
@@ -358,17 +366,16 @@ export default function ImageTool({ spec, variant, sizePreset, registerKey, hide
           />
           <label
             htmlFor={`file-${spec.key}`}
-            className="file-picker-label btn-secondary mt-3 cursor-pointer"
-            aria-describedby={`file-label-${spec.key}`}
+            className={`file-picker-label btn-secondary cursor-pointer${pickerFirst ? '' : ' mt-3'}`}
           >
-            Choose image
+            {selected ? 'Change image' : 'Choose image'}
           </label>
-          <p className="mt-2 text-xs text-secondary">
+          <p id={`file-limits-${spec.key}`} className={selected ? 'order-last w-full text-xs text-secondary' : 'mt-2 text-xs text-secondary'}>
             JPEG or PNG, up to 25 MB. Your {FILE_NOUNS[variant]} stays on your device.
           </p>
           {selectedInfo && !fileError && (
-            <p className="mt-2 text-sm font-medium text-success" role="status">
-              ✓ Selected: {selectedInfo}
+            <p className={selected ? 'min-w-0 flex-1 break-words text-sm font-medium text-success' : 'mt-2 break-words text-sm font-medium text-success'} role="status">
+              {selected ? selectedInfo : '✓ Selected: ' + selectedInfo}
             </p>
           )}
         </div>
@@ -382,94 +389,173 @@ export default function ImageTool({ spec, variant, sizePreset, registerKey, hide
           <p className="mt-1 text-ink"><span className="font-medium">What to do:</span> {fileError.action}</p>
         </div>
       )}
+    </>
+  );
+  const requirements = <Fragment key="requirements">{children}{pickerFirst && limits}</Fragment>;
+  const original = img && (
+    <div>
+      {!pickerFirst && <p className="label">Before (original)</p>}
+      {originalUrl && (
+        <div
+          className="mx-auto overflow-hidden rounded-lg border border-slate-200"
+          style={{
+            aspectRatio: `${img.naturalWidth} / ${img.naturalHeight}`,
+            width: `min(100%, ${20 * (img.naturalWidth / img.naturalHeight)}rem)`,
+          }}
+        >
+          <img src={originalUrl} alt={`Your original ${FILE_NOUNS[variant]}, before cropping`} className="h-full w-full object-contain" />
+        </div>
+      )}
+      <p className="mt-1 text-xs text-slate-500">{img.naturalWidth} × {img.naturalHeight} px</p>
+    </div>
+  );
+  const crop = (
+    <div>
+      <p className="label">{pickerFirst
+        ? `Crop preview · ${targetW} × ${targetH} px · ${outFormat}`
+        : 'After (crop preview)'}</p>
+      <div
+        className="mx-auto overflow-hidden rounded-lg border border-brand-200 bg-white"
+        style={{
+          aspectRatio: `${targetW} / ${targetH}`,
+          width: `min(100%, ${(pickerFirst ? 12 : 20) * (targetW / targetH)}rem)`,
+        }}
+      >
+        <canvas ref={previewRef} role="img"
+          aria-label={`Crop preview of your ${FILE_NOUNS[variant]} at the output size ${targetW} by ${targetH} pixels`}
+          className="h-full w-full object-contain" />
+      </div>
+      {!pickerFirst && <p className="mt-1 text-xs text-slate-500">Output: {targetW} × {targetH} px · {outFormat}</p>}
+    </div>
+  );
+  const sliders = img && (
+    <div className={pickerFirst ? 'grid grid-cols-2 gap-x-4 gap-y-1' : 'mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-1'}>
+      <div>
+        <label className="label" htmlFor={`tool-zoom-${spec.key}`}>Zoom: {transform.zoom.toFixed(2)}×</label>
+        <input type="range" id={`tool-zoom-${spec.key}`} aria-label="Zoom" min={1} max={3} step={0.01} value={transform.zoom} className="w-full"
+          onChange={(e) => setTransform({ ...transform, zoom: Number(e.target.value) })} />
+      </div>
+      <div>
+        <label className="label" htmlFor={`tool-rotation-${spec.key}`}>Rotation: {transform.rotationDeg}°</label>
+        <input type="range" id={`tool-rotation-${spec.key}`} aria-label="Rotation" min={-45} max={45} step={1} value={transform.rotationDeg} className="w-full"
+          onChange={(e) => setTransform({ ...transform, rotationDeg: Number(e.target.value) })} />
+      </div>
+      <div>
+        <label className="label" htmlFor={`tool-move-x-${spec.key}`}>Move left / right</label>
+        <input type="range" id={`tool-move-x-${spec.key}`} aria-label="Move left / right" min={-Math.round(img.naturalWidth / 2)} max={Math.round(img.naturalWidth / 2)} step={1}
+          value={transform.offsetX} className="w-full"
+          onChange={(e) => setTransform({ ...transform, offsetX: Number(e.target.value) })} />
+      </div>
+      <div>
+        <label className="label" htmlFor={`tool-move-y-${spec.key}`}>Move up / down</label>
+        <input type="range" id={`tool-move-y-${spec.key}`} aria-label="Move up / down" min={-Math.round(img.naturalHeight / 2)} max={Math.round(img.naturalHeight / 2)} step={1}
+          value={transform.offsetY} className="w-full"
+          onChange={(e) => setTransform({ ...transform, offsetY: Number(e.target.value) })} />
+      </div>
+      {defaults.showAdjust && (
+        <>
+          <div>
+            <label className="label" htmlFor={`tool-brightness-${spec.key}`}>Brightness: {brightness}</label>
+            <input type="range" id={`tool-brightness-${spec.key}`} aria-label="Brightness" min={-60} max={60} step={1} value={brightness} className="w-full"
+              onChange={(e) => setBrightness(Number(e.target.value))} />
+          </div>
+          <div>
+            <label className="label" htmlFor={`tool-contrast-${spec.key}`}>Contrast: {contrast}</label>
+            <input type="range" id={`tool-contrast-${spec.key}`} aria-label="Contrast" min={-60} max={60} step={1} value={contrast} className="w-full"
+              onChange={(e) => setContrast(Number(e.target.value))} />
+          </div>
+        </>
+      )}
+    </div>
+  );
+  const editActions = (
+    <>
+      <button
+        type="button"
+        className="btn-ghost"
+        disabled={busy}
+        onClick={() => {
+          setTransform(DEFAULT_TRANSFORM);
+          setBrightness(0);
+          setContrast(0);
+          setFlattenWhite(defaults.flattenWhite);
+          setResult(null);
+          setReport(null);
+        }}
+      >
+        Reset edits
+      </button>
+      <button
+        type="button"
+        className="btn-ghost"
+        disabled={busy}
+        onClick={() => {
+          // Cancel any file still loading so it cannot reappear.
+          fileRequestRef.current += 1;
+          if (originalUrlRef.current) URL.revokeObjectURL(originalUrlRef.current);
+          originalUrlRef.current = null;
+          if (result) URL.revokeObjectURL(result.url);
+          setImg(null);
+          setOriginalUrl(null);
+          setSelectedInfo(null);
+          setSourceSize(null);
+          setResult(null);
+          setReport(null);
+          setError(null);
+          setFileError(null);
+          setTransform(DEFAULT_TRANSFORM);
+        }}
+      >
+        Remove image
+      </button>
+    </>
+  );
 
+  const picker = (
+    <div key="picker" className={selected ? 'card space-y-2' : children ? 'card space-y-4' : 'space-y-4'}>
+      {upload}
+      {selected && (validDimensions ? (
+        <>
+          {crop}
+          {sliders}
+          <div className="flex flex-wrap justify-between">{editActions}</div>
+          <details key={originalUrl}>
+            <summary className="list-item cursor-pointer py-3 font-semibold text-primary">Compare original</summary>
+            {original}
+          </details>
+        </>
+      ) : (
+        <p className="text-sm text-danger" role="alert">
+          Check Width and Height below to restore the preview. Enter positive whole pixels or leave the fields blank.
+        </p>
+      ))}
+    </div>
+  );
+  const editor = (
+    <div className={children ? 'card space-y-4' : 'space-y-4'}>
       {error && (
         <div className="rounded border border-danger bg-danger-subtle px-3 py-2 text-sm text-danger" role="alert">{error}</div>
       )}
 
-      {img && !validDimensions && (
+      {!pickerFirst && img && !validDimensions && (
         <p className="text-sm text-danger" role="alert">Correct the dimensions above to preview and prepare your image.</p>
       )}
       {img && validDimensions && (
         <>
-          <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-6">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
-            <div>
-              <p className="label">Before (original)</p>
-              {originalUrl && (
-                <div
-                  className="mx-auto overflow-hidden rounded-lg border border-slate-200"
-                  style={{
-                    aspectRatio: `${img.naturalWidth} / ${img.naturalHeight}`,
-                    width: `min(100%, ${20 * (img.naturalWidth / img.naturalHeight)}rem)`,
-                  }}
-                >
-                  <img src={originalUrl} alt={`Your original ${FILE_NOUNS[variant]}, before cropping`} className="h-full w-full object-contain" />
-                </div>
-              )}
-              <p className="mt-1 text-xs text-slate-500">{img.naturalWidth} × {img.naturalHeight} px</p>
-            </div>
-            <div>
-              <p className="label">After (crop preview)</p>
-              <div
-                className="mx-auto overflow-hidden rounded-lg border border-brand-200 bg-white"
-                style={{
-                  aspectRatio: `${targetW} / ${targetH}`,
-                  width: `min(100%, ${20 * (targetW / targetH)}rem)`,
-                }}
-              >
-                <canvas ref={previewRef} role="img"
-                  aria-label={`Crop preview of your ${FILE_NOUNS[variant]} at the output size ${targetW} by ${targetH} pixels`}
-                  className="h-full w-full object-contain" />
+          {!pickerFirst && (
+            <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-6">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
+                {original}
+                {crop}
               </div>
-              <p className="mt-1 text-xs text-slate-500">Output: {targetW} × {targetH} px · {outFormat}</p>
+              <details open className="mt-4 lg:mt-0">
+                <summary className="cursor-pointer rounded bg-primary-subtle px-3 py-2.5 text-sm font-semibold text-navy lg:hidden">
+                  Editing controls - show or hide
+                </summary>
+                {sliders}
+              </details>
             </div>
-          </div>
-
-          <details open className="mt-4 lg:mt-0">
-            <summary className="cursor-pointer rounded bg-primary-subtle px-3 py-2.5 text-sm font-semibold text-navy lg:hidden">
-              Editing controls — show or hide
-            </summary>
-          <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
-            <div>
-              <label className="label" htmlFor={`tool-zoom-${spec.key}`}>Zoom: {transform.zoom.toFixed(2)}×</label>
-              <input type="range" id={`tool-zoom-${spec.key}`} aria-label="Zoom" min={1} max={3} step={0.01} value={transform.zoom} className="w-full"
-                onChange={(e) => setTransform({ ...transform, zoom: Number(e.target.value) })} />
-            </div>
-            <div>
-              <label className="label" htmlFor={`tool-rotation-${spec.key}`}>Rotation: {transform.rotationDeg}°</label>
-              <input type="range" id={`tool-rotation-${spec.key}`} aria-label="Rotation" min={-45} max={45} step={1} value={transform.rotationDeg} className="w-full"
-                onChange={(e) => setTransform({ ...transform, rotationDeg: Number(e.target.value) })} />
-            </div>
-            <div>
-              <label className="label" htmlFor={`tool-move-x-${spec.key}`}>Move left / right</label>
-              <input type="range" id={`tool-move-x-${spec.key}`} aria-label="Move left / right" min={-Math.round(img.naturalWidth / 2)} max={Math.round(img.naturalWidth / 2)} step={1}
-                value={transform.offsetX} className="w-full"
-                onChange={(e) => setTransform({ ...transform, offsetX: Number(e.target.value) })} />
-            </div>
-            <div>
-              <label className="label" htmlFor={`tool-move-y-${spec.key}`}>Move up / down</label>
-              <input type="range" id={`tool-move-y-${spec.key}`} aria-label="Move up / down" min={-Math.round(img.naturalHeight / 2)} max={Math.round(img.naturalHeight / 2)} step={1}
-                value={transform.offsetY} className="w-full"
-                onChange={(e) => setTransform({ ...transform, offsetY: Number(e.target.value) })} />
-            </div>
-            {defaults.showAdjust && (
-              <>
-                <div>
-                  <label className="label" htmlFor={`tool-brightness-${spec.key}`}>Brightness: {brightness}</label>
-              <input type="range" id={`tool-brightness-${spec.key}`} aria-label="Brightness" min={-60} max={60} step={1} value={brightness} className="w-full"
-                    onChange={(e) => setBrightness(Number(e.target.value))} />
-                </div>
-                <div>
-                  <label className="label" htmlFor={`tool-contrast-${spec.key}`}>Contrast: {contrast}</label>
-              <input type="range" id={`tool-contrast-${spec.key}`} aria-label="Contrast" min={-60} max={60} step={1} value={contrast} className="w-full"
-                    onChange={(e) => setContrast(Number(e.target.value))} />
-                </div>
-              </>
-            )}
-          </div>
-          </details>
-          </div>
+          )}
 
           <div className="flex flex-wrap items-end gap-3">
             {!hideDimensionControls && (
@@ -495,44 +581,7 @@ export default function ImageTool({ spec, variant, sizePreset, registerKey, hide
             <button type="button" className="btn-primary" disabled={busy || sizeErrors.blocked} onClick={() => void prepare()}>
               {busy ? <Spinner label="Preparing your file…" /> : 'Prepare file'}
             </button>
-            <button
-              type="button"
-              className="btn-ghost"
-              disabled={busy}
-              onClick={() => {
-                setTransform(DEFAULT_TRANSFORM);
-                setBrightness(0);
-                setContrast(0);
-                setFlattenWhite(defaults.flattenWhite);
-                setResult(null);
-                setReport(null);
-              }}
-            >
-              Reset edits
-            </button>
-            <button
-              type="button"
-              className="btn-ghost"
-              disabled={busy}
-              onClick={() => {
-                // Cancel any file still loading so it cannot reappear.
-                fileRequestRef.current += 1;
-                if (originalUrlRef.current) URL.revokeObjectURL(originalUrlRef.current);
-                originalUrlRef.current = null;
-                if (result) URL.revokeObjectURL(result.url);
-                setImg(null);
-                setOriginalUrl(null);
-                setSelectedInfo(null);
-                setSourceSize(null);
-                setResult(null);
-                setReport(null);
-                setError(null);
-                setFileError(null);
-                setTransform(DEFAULT_TRANSFORM);
-              }}
-            >
-              Remove image
-            </button>
+            {!pickerFirst && editActions}
             {result && (
               <button type="button" className="btn-secondary" onClick={() => downloadBlob(result.blob, downloadName)}>
                 {report?.overall === 'FAIL' ? 'Download anyway' : 'Download'} ({formatBytes(result.blob.size)})
@@ -566,6 +615,15 @@ export default function ImageTool({ spec, variant, sizePreset, registerKey, hide
           {report && <ValidationResults report={report} expandable />}
         </>
       )}
+    </div>
+  );
+
+  // Move the keyed elements in DOM order so Tab follows the visible flow
+  // without losing a selected file or partially entered limits on rotation.
+  return (
+    <div className={children ? 'space-y-5' : 'space-y-4'}>
+      {pickerFirst ? [picker, requirements] : [requirements, picker]}
+      {((img && (!pickerFirst || validDimensions)) || error) && editor}
     </div>
   );
 }

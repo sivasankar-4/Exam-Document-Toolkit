@@ -1,12 +1,33 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { StaticRouter } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { useCompactLayout } from '../components/useCompactLayout';
 import { ToolkitProvider } from '../state/ToolkitContext';
 import { SpecSummary } from '../components/ui';
 import { blankSpec } from '../components/SpecForm';
 import ImageToolPage from './ImageToolPage';
 
+vi.mock('../components/useCompactLayout', () => ({ useCompactLayout: vi.fn(() => false) }));
+
 describe('Photo Resizer default dimensions', () => {
+  it.each([true, false])('places a single picker in reading order with limits and guidance (compact=%s)', compact => {
+    vi.mocked(useCompactLayout).mockReturnValueOnce(compact);
+    const html = renderToStaticMarkup(
+      <StaticRouter location="/tools/photo?preset=jee-main&minKb=10&maxKb=200">
+        <ToolkitProvider><ImageToolPage variant="photo" /></ToolkitProvider>
+      </StaticRouter>,
+    );
+    expect(html.match(/type="file"/g)).toHaveLength(1);
+    expect(html).toContain('These limits are unverified.');
+    expect(html).toContain('aria-describedby="file-label-custom-photo file-limits-custom-photo"');
+    const picker = html.indexOf('id="file-custom-photo"');
+    const limits = html.indexOf('id="spec-custom-photo-max-size-kb"');
+    const guide = html.indexOf('How to use this tool');
+    expect(Math.min(picker, limits, guide)).toBeGreaterThan(0);
+    expect(picker < limits).toBe(compact);
+    expect(limits < guide).toBe(compact);
+  });
+
   it.each([true, false])('keeps upload guidance once and scopes the unit note (custom=%s)', custom => {
     const html = renderToStaticMarkup(
       <StaticRouter location={custom ? '/tools/custom' : '/tools/photo'}>

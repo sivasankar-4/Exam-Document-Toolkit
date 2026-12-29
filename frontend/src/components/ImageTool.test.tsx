@@ -401,6 +401,58 @@ describe('requirement context and output size', () => {
   });
 });
 
+describe('mobile crop workspace', () => {
+  it.each(['photo', 'signature', 'thumb', 'declaration'] as const)('keeps one live preview and the controls before the %s form', async variant => {
+    const media = Object.assign(new EventTarget(), { matches: true });
+    vi.stubGlobal('matchMedia', () => media);
+    await render(<MemoryRouter><ImageToolPage variant={variant} /></MemoryRouter>);
+    const picker = container.querySelector<HTMLInputElement>('input[type=file]')!;
+    const width = container.querySelector<HTMLInputElement>('#spec-custom-' + variant + '-width')!;
+    await setInputValue(width, '250');
+    await choose(picker, jpegFile());
+    const before = (a: Element, b: Element) =>
+      expect(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const canvas = container.querySelector('canvas')!;
+    const sliders = [...container.querySelectorAll<HTMLInputElement>('input[type=range]')];
+    const names = ['Zoom', 'Rotation', 'Move left / right', 'Move up / down'];
+    if (variant !== 'photo') names.push('Brightness', 'Contrast');
+    expect(sliders.map(el => el.getAttribute('aria-label'))).toEqual(names);
+    expect(sliders.every(el => !el.closest('details'))).toBe(true);
+    expect(container.querySelectorAll('canvas')).toHaveLength(1);
+    expect(canvas.width).toBe(250);
+    before(picker, canvas);
+    before(canvas, sliders[0]);
+    before(sliders[sliders.length - 1], button('Reset edits')!);
+    before(button('Reset edits')!, width);
+    before(width, button('Prepare file')!);
+    expect(container.querySelector('select')?.value).toBe('JPEG');
+    expect(container.querySelectorAll('input[id$="size-kb"]')).toHaveLength(2);
+    const compare = container.querySelector('img')!.closest('details')!;
+    expect(compare.open).toBe(false);
+    await act(async () => compare.querySelector('summary')!.click());
+    expect(compare.open).toBe(true);
+    await setInputValue(sliders[0], '1.5');
+    await act(async () => button('Reset edits')!.click());
+    expect(sliders[0].value).toBe('1');
+    expect(width.value).toBe('250');
+    await setInputValue(width, '0');
+    expect(container.textContent).toContain('Width and Height below');
+    expect(container.querySelector('canvas')).toBeNull();
+    expect(button('Prepare file')).toBeUndefined();
+    await setInputValue(width, '250');
+    const zoom = () => container.querySelector<HTMLInputElement>('input[aria-label=Zoom]')!;
+    await setInputValue(zoom(), '1.25');
+    media.matches = false;
+    await act(async () => { media.dispatchEvent(new Event('change')); });
+    before(width, picker);
+    expect(container.querySelector('img')!.closest('details')).toBeNull();
+    expect(zoom().value).toBe('1.25');
+    expect(container.querySelector('canvas')!.width).toBe(250);
+    await act(async () => button('Remove image')!.click());
+    expect(container.querySelector('canvas')).toBeNull();
+  });
+});
+
 describe('prepare, stale results, reset and remove', () => {
   it('prepared download clears when settings change afterwards', async () => {
     await render(<ImageTool spec={photoSpec()} variant="photo" />);

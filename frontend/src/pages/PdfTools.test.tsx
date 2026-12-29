@@ -1,8 +1,21 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import * as layout from '../components/useCompactLayout';
 import PdfTools from './PdfTools';
 
 describe('PDF tool control labels', () => {
+  it('puts the optional limit and picker before help on phones and retains desktop order', () => {
+    const compact = vi.spyOn(layout, 'useCompactLayout').mockReturnValueOnce(true);
+    try {
+      const mobile = renderToStaticMarkup(<PdfTools />);
+      const desktop = renderToStaticMarkup(<PdfTools />);
+      expect(mobile).toMatch(/Maximum file size \(KB, optional\).*Choose PDF.*How to use this tool.*When compression helps/s);
+      expect(desktop).toMatch(/How to use this tool.*When compression helps.*Choose PDF/s);
+    } finally {
+      compact.mockRestore();
+    }
+  });
+
   it('associates the inspection size and PDF file labels with their controls', () => {
     const html = renderToStaticMarkup(<PdfTools />);
     expect(html).toContain('How to use this tool');

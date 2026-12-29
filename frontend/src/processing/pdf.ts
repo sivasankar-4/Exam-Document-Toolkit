@@ -43,7 +43,7 @@ export function hasSignature(doc: PDFDocument) {
 export const PDF_UNREADABLE_MESSAGE =
   'This PDF could not be opened. It may be damaged, empty, password-protected, or not a real PDF. Choose the original PDF file and try again.';
 
-async function loadPdf(file: Blob): Promise<PDFDocument> {
+export async function loadPdf(file: Blob): Promise<PDFDocument> {
   try {
     const bytes = new Uint8Array(await file.arrayBuffer());
     if (bytes.length === 0) throw new Error(PDF_UNREADABLE_MESSAGE);

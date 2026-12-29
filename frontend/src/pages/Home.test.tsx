@@ -1,6 +1,10 @@
+// @vitest-environment jsdom
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { StaticRouter } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { MemoryRouter, Route, Routes, StaticRouter } from 'react-router-dom';
+import { describe, expect, it, vi } from 'vitest';
+import { EXAM_PROFILE_META } from '../modelB/profileMeta';
 import Home from './Home';
 
 const html = renderToStaticMarkup(
@@ -8,6 +12,46 @@ const html = renderToStaticMarkup(
     <Home />
   </StaticRouter>,
 );
+
+it('finds published exams locally, handles empty and ambiguous results, and opens one exact match', () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  const container = document.createElement('div');
+  const root = createRoot(container);
+  try {
+    act(() => root.render(<MemoryRouter><Routes>
+      <Route path="/" element={<Home />} />
+      <Route path="/exams/ssc-cgl" element={<h1>Selected CGL</h1>} />
+    </Routes></MemoryRouter>));
+    const input = container.querySelector<HTMLInputElement>('input[type=search]')!;
+    const search = (term: string) => act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, term);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const key = (key: string) => act(() => {
+      input.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+    });
+    const results = () => [...container.querySelectorAll('[role=search] li a')].map(link => link.getAttribute('href'));
+    for (const { slug } of EXAM_PROFILE_META) {
+      search(slug);
+      expect(results()).toContain('/exams/' + slug);
+    }
+    search('ssc');
+    key('Enter');
+    expect(results().length).toBeGreaterThan(1);
+    key('Escape');
+    expect(input.value).toBe('');
+    expect(results()).toEqual([]);
+    search('NEET');
+    expect(container.querySelector('[role=status]')?.textContent).toContain('No matching checklist');
+    search('  Ssc  cGl ');
+    expect(results()).toEqual(['/exams/ssc-cgl']);
+    key('Enter');
+    expect(container.textContent).toBe('Selected CGL');
+  } finally {
+    act(() => root.unmount());
+    vi.unstubAllGlobals();
+  }
+});
 
 describe('Home privacy wording', () => {
   it('explains failed checks, draft retention and conflicting notices', () => {

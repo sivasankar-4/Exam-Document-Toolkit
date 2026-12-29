@@ -327,6 +327,24 @@ export function SplitIcon({ size = 20 }: { size?: number }) {
   );
 }
 
+export function OrganizeIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 48 48" fill="none" stroke="#B42318" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M13 40V8l-7 7m7-7 7 7m15-7v32l-7-7m7 7 7-7" />
+    </svg>
+  );
+}
+
+export function SplitZipIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 48 48" fill="none" stroke="#B42318" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M24 5v10H11v7m13-7h13v7" />
+      <rect x="4" y="24" width="14" height="18" rx="2" />
+      <rect x="30" y="24" width="14" height="18" rx="2" />
+    </svg>
+  );
+}
+
 export function RotateIcon({ size = 20 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 48 48" fill="none" stroke="#B42318" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

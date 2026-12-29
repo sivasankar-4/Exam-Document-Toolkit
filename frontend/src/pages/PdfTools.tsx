@@ -14,15 +14,20 @@ import {
   ImagesToPdfIcon,
   InspectIcon,
   MergeIcon,
+  OrganizeIcon,
   RotateIcon,
   SplitIcon,
+  SplitZipIcon,
 } from '../components/ToolIcons';
 import { validateBlob, type ValidationReport } from '../validation/validate';
 import { simplifyPdfValidation } from './pdfValidationCopy';
 import ImagePages, { imageAccept } from '../components/ImagePages';
 import ToolSteps from '../components/ToolSteps';
+import { useCompactLayout } from '../components/useCompactLayout';
 import { PdfExample } from '../components/WorkedExamples';
 import { runPdfJob } from '../processing/pdfJobClient';
+import { inspectForExport, PAGE_EXPORT_LIMITS, pageExportError } from '../processing/pageExports';
+import PdfPageOrder from '../components/PdfPageOrder';
 import type { PdfJob } from '../processing/pdfJob';
 import type { ScanPair } from '../processing/scanCompression';
 
@@ -54,7 +59,7 @@ function ScanReview({ scans }: { scans: ScanPair[] }) {
 }
 import { previewSources, type ImagePage } from '../processing/imagePage';
 
-type Tab = 'inspect' | 'images' | 'merge' | 'split' | 'rotate' | 'compress';
+type Tab = 'inspect' | 'images' | 'merge' | 'split' | 'rotate' | 'compress' | 'organize' | 'splitZip';
 
 const TABS: Array<{ id: Tab; label: string; icon: ComponentType }> = [
   { id: 'inspect', label: 'Check a PDF', icon: InspectIcon },
@@ -63,6 +68,8 @@ const TABS: Array<{ id: Tab; label: string; icon: ComponentType }> = [
   { id: 'split', label: 'Extract PDF pages', icon: SplitIcon },
   { id: 'rotate', label: 'Rotate', icon: RotateIcon },
   { id: 'compress', label: 'Compress', icon: CompressIcon },
+  { id: 'organize', label: 'Organize', icon: OrganizeIcon },
+  { id: 'splitZip', label: 'Split to ZIP', icon: SplitZipIcon },
 ];
 
 function fileList(files: FileList | null): File[] {
@@ -101,7 +108,7 @@ function SinglePdfPicker({
       <label htmlFor={id} className="file-picker-label btn-secondary cursor-pointer">
         {file ? 'Change PDF' : 'Choose PDF'}
       </label>
-      {file && <p className="mt-1 text-sm text-secondary" role="status">Selected: {file.name}</p>}
+      {file && <p className="mt-1 break-words text-sm text-secondary" role="status">Selected: {file.name}</p>}
     </div>
   );
 }
@@ -195,6 +202,7 @@ function pdfLimitBytes(input: string): number | null | 'invalid' {
 }
 
 export default function PdfTools() {
+  const compact = useCompactLayout();
   const [tab, setTab] = useState<Tab>('inspect');
   const [busy, setBusy] = useState(false);
   const [validatingAdd, setValidatingAdd] = useState(false);
@@ -226,6 +234,9 @@ export default function PdfTools() {
   const [single, setSingle] = useState<File | null>(null);
   const [range, setRange] = useState('1');
   const [angle, setAngle] = useState<90 | 180 | 270>(90);
+  const pageMode = tab === 'organize' || tab === 'splitZip' ? tab : null;
+  const [pageCount, setPageCount] = useState<number | null>(null);
+  const [pageOrder, setPageOrder] = useState<number[]>([]);
 
   // Run-sequence token: a superseded run (newer run, or tab switch) must
   // never land its result/error on the current screen.
@@ -298,8 +309,11 @@ export default function PdfTools() {
   }
 
   function pickSingle(file: File | undefined) {
+    if (!file) return;
     clearOutcome();
-    setSingle(file ?? null);
+    setPageCount(null);
+    setPageOrder([]);
+    setSingle(file);
   }
 
   async function run(fn: (isCurrent: () => boolean) => Promise<void>) {
@@ -316,12 +330,14 @@ export default function PdfTools() {
       if (!isCurrent()) return;
       setResult(null);
       console.error('PDF operation failed:', err);
+      const pageError = tabRef.current === 'organize' || tabRef.current === 'splitZip'
+        ? pageExportError(err) : null;
       setError(
-        err instanceof Error && (err.message.startsWith('This PDF could not be opened') || err.message.startsWith('Enter a page range') || err.message.startsWith('Invalid page range') || err.message.startsWith('Pages must be') || err.message.includes('could not be opened'))
+        pageError ?? (err instanceof Error && (err.message.startsWith('This PDF could not be opened') || err.message.startsWith('Enter a page range') || err.message.startsWith('Invalid page range') || err.message.startsWith('Pages must be') || err.message.includes('could not be opened'))
           ? err.message
           : tabRef.current === 'images'
             ? 'Could not create the PDF. Try fewer images at a time or use smaller JPEG or PNG copies.'
-            : 'The operation failed. Please try again with the original PDF file.',
+            : 'The operation failed. Please try again with the original PDF file.'),
       );
     } finally {
       if (isCurrent()) setBusy(false);
@@ -334,6 +350,7 @@ export default function PdfTools() {
     clearOutcome();
     tabRef.current = next;
     setTab(next);
+    setPageCount(null);
     setScanMode(false);
     // An inspection cancelled by leaving the tab (no report yet) may run
     // again on return.
@@ -345,6 +362,7 @@ export default function PdfTools() {
   async function onInspect(file: File | undefined, limit = maxBytes) {
     if (!file) return;
     cancelRecheck();
+    if (file !== single) setPageOrder([]);
     setSingle(file);
     // Clear the previous file's pages/report first: a corrupt file must
     // never sit under the last file's PASS report.
@@ -453,6 +471,20 @@ export default function PdfTools() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, single, inspectedKey, inspectAttemptedKey, pdfs.length, mergeSeededKey]);
 
+  // A shared file must pass the selected tool's own limits and signature guard.
+  // Keep edits when revisiting Organize with the same file.
+  useEffect(() => {
+    if (!pageMode || !single) return;
+    void run(async isCurrent => {
+      const count = await inspectForExport(single, pageMode);
+      if (!isCurrent()) return;
+      setPageCount(count);
+      if (pageMode === 'organize') {
+        setPageOrder(prev => prev.length ? prev : Array.from({ length: count }, (_, i) => i));
+      }
+    });
+  }, [single, pageMode]);
+
   const limitField = (
     <div>
       <label className="label" htmlFor="pdf-inspect-max-size-kb">Maximum file size (KB, optional)</label>
@@ -490,6 +522,11 @@ export default function PdfTools() {
     )}
   </>;
 
+  const guidance = <>
+    <ToolSteps mode={tab} />
+    {(tab === 'inspect' || tab === 'compress') && <PdfExample />}
+  </>;
+
   return (
     <div className="space-y-5">
       <div>
@@ -514,11 +551,10 @@ export default function PdfTools() {
         ))}
       </div>
 
-      <ToolSteps mode={tab} />
-      {(tab === 'inspect' || tab === 'compress') && <PdfExample />}
+      {!compact && guidance}
       {tab === 'images' && <p className="text-sm">Inspect the preview for cropped edges and missing pages. The tool cannot check the document content.</p>}
       {['merge', 'rotate', 'split'].includes(tab) && <p className="text-sm">Reopen the result to check order and orientation. These tools cannot tell which pages your application needs.</p>}
-      {tab !== 'images' && outcome}
+      {tab !== 'images' && !pageMode && outcome}
 
       <div className="card space-y-4">
         {tab === 'inspect' && (
@@ -581,10 +617,10 @@ export default function PdfTools() {
 
         {tab === 'merge' && (
           <>
-            <p className="text-sm">Combine PDFs in the order you add them.</p>
+            {!compact && <p className="text-sm">Combine PDFs in the order you add them.</p>}
             <FileListPicker
               id="pdf-merge-files"
-              label="PDF files (in merge order)"
+              label={compact ? 'PDF files (merged in the order added)' : 'PDF files (in merge order)'}
               accept="application/pdf"
               files={pdfs}
               addLabel="Add PDF"
@@ -627,6 +663,43 @@ export default function PdfTools() {
           </>
         )}
 
+        {pageMode && (
+          <>
+            <SinglePdfPicker id={'pdf-' + pageMode + '-file'} file={single} onPick={pickSingle} />
+            <p className="text-sm">
+              {pageMode === 'organize' ? 'Move or remove pages in one PDF.' : 'Save one PDF per page in a ZIP.'}
+              {' '}Up to {PAGE_EXPORT_LIMITS.inputBytes / 1_000_000} MB and {PAGE_EXPORT_LIMITS[pageMode]} pages.
+              {' '}Keep signed originals unchanged.
+            </p>
+            {pageCount !== null && pageCount < 2 && <p role="alert">Choose a PDF with at least two pages.</p>}
+            {pageCount !== null && pageCount >= 2 && (
+              <>
+                {pageMode === 'organize' ? (
+                  <PdfPageOrder count={pageCount} order={pageOrder} onChange={order => {
+                    clearOutcome();
+                    setPageOrder(order);
+                  }} />
+                ) : <p role="status">{pageCount} pages will make {pageCount} separate PDFs.</p>}
+                <button type="button" ref={startButton} className="btn-primary" disabled={busy}
+                  onClick={() => void run(async isCurrent => {
+                    if (!single) return;
+                    const { blob, pages } = await generate(pageMode === 'organize'
+                      ? { kind: 'organize', file: single, indices: pageOrder }
+                      : { kind: 'splitZip', file: single });
+                    if (!isCurrent()) return;
+                    setResult({ blob, filename: pageMode === 'organize' ? 'organized.pdf' : 'split-pages.zip' });
+                    setNote(pageMode === 'organize'
+                      ? `Created a ${pages}-page PDF. Reopen it and check the page order.`
+                      : `Created ${pages} separate PDFs. Extract the ZIP and check each file.`);
+                  })}>
+                  {busy ? 'Working.' : pageMode === 'organize' ? 'Create organized PDF' : 'Create ZIP'}
+                </button>
+              </>
+            )}
+            {outcome}
+          </>
+        )}
+
         {tab === 'rotate' && (
           <>
             <SinglePdfPicker id="pdf-rotate-file" file={single} onPick={pickSingle} />
@@ -659,7 +732,7 @@ export default function PdfTools() {
               try a smaller, legible scan.
             </div>
             {limitField}
-            <p className="text-sm">Shared with Check a PDF. The limit checks the result. It does not force a smaller file.</p>
+            <p className="text-sm">Shared with Check a PDF. The limit checks the result.{!compact && ' It does not force a smaller file.'}</p>
             <SinglePdfPicker id="pdf-compress-file" file={single} onPick={pickSingle} />
             <fieldset className="space-y-2">
               <legend>Compression method</legend>
@@ -711,6 +784,7 @@ export default function PdfTools() {
           </>
         )}
       </div>
+      {compact && guidance}
     </div>
   );
 }

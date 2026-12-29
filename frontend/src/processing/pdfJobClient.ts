@@ -1,24 +1,34 @@
 import { executePdfJob, type JobMessage, type JobResult, type PdfJob } from './pdfJob';
+import { workerStopped, workerUnavailable } from './pageExports';
 
 // One worker per export lets Cancel stop even synchronous pdf-lib encoding.
-// On browsers without workers the local path checks cancellation between steps.
+// Page exports must remain cancellable even while copying shared PDF resources.
 export async function runPdfJob(job: PdfJob, signal: AbortSignal, progress: (text: string) => void): Promise<JobResult> {
   signal.throwIfAborted();
-  if (typeof Worker === 'undefined') return executePdfJob(job, progress, signal);
+  const workerOnly = job.kind === 'organize' || job.kind === 'splitZip';
   let worker: Worker;
   try {
     worker = new Worker(new URL('./pdfJob.worker.ts', import.meta.url), { type: 'module' });
   } catch {
+    if (workerOnly) throw new Error(workerUnavailable);
     return executePdfJob(job, progress, signal);
   }
   let abort: () => void = () => {};
+  let startup: ReturnType<typeof setTimeout> | undefined;
   try {
     return await new Promise<JobResult>((resolve, reject) => {
       abort = () => reject(signal.reason);
       signal.addEventListener('abort', abort, { once: true });
-      worker.onerror = worker.onmessageerror = () => reject(new Error('PDF worker failed'));
+      // An uncached worker module may fail asynchronously on the first offline
+      // export. Fail once with a retry path, never restart heavy work on the UI.
+      let started = false;
+      if (workerOnly) startup = setTimeout(() => reject(new Error(workerUnavailable)), 20_000);
+      worker.onerror = () => reject(new Error(!workerOnly ? 'PDF worker failed' : started ? workerStopped : workerUnavailable));
+      worker.onmessageerror = () => reject(new Error(workerOnly ? workerStopped : 'PDF worker failed'));
       worker.onmessage = ({ data }: MessageEvent<JobMessage>) => {
         if (signal.aborted) return;
+        started = true;
+        clearTimeout(startup);
         if ('progress' in data) progress(data.progress);
         else if ('error' in data) reject(new Error(data.error));
         else resolve(data.result);
@@ -26,6 +36,7 @@ export async function runPdfJob(job: PdfJob, signal: AbortSignal, progress: (tex
       worker.postMessage(job);
     });
   } finally {
+    clearTimeout(startup);
     signal.removeEventListener('abort', abort);
     worker.terminate();
   }

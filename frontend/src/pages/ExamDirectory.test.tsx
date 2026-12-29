@@ -5,7 +5,7 @@ import ExamDirectory, { EXAM_CATEGORIES, examCategoryHref } from './ExamDirector
 import Home from './Home';
 
 describe('homepage hero (owner fixes 2026-12-07)', () => {
-  it('describes preparation for supported exams and renders exactly one Find your exam button', () => {
+  it('provides one exam search and one link to browse all exams', () => {
     const home = renderToStaticMarkup(<StaticRouter location="/"><Home /></StaticRouter>);
     expect(home).toContain('Prepare Documents for Supported Exams');
     expect(home).toContain('Find your exam, check its requirements and prepare your documents.');
@@ -13,8 +13,13 @@ describe('homepage hero (owner fixes 2026-12-07)', () => {
     expect(home).not.toContain('Every Exam Document');
     expect(home).not.toContain('Ready in Minutes');
     expect(home).not.toContain('Without the Hassle');
-    // The header CTA was removed as a duplicate; the hero CTA is the only one.
-    expect(home.match(/>Find your exam<\/a>/g)).toHaveLength(1);
+    expect(home.match(/aria-label="Search exams"/g)).toHaveLength(1);
+    expect(home.match(/href="\/exams"/g)).toHaveLength(1);
+    for (const path of ['photo', 'signature', 'pdf']) {
+      const link = 'href="/tools/' + path + '"';
+      expect(home.split(link)).toHaveLength(2);
+      expect(home.indexOf(link)).toBeLessThan(home.indexOf('Examination categories'));
+    }
   });
 
   it('uses everyday wording without hiding important check limits', () => {

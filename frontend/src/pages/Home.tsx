@@ -1,4 +1,6 @@
-import { Link } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { EXAM_PROFILE_META } from '../modelB/profileMeta';
 import { EXAM_CATEGORIES, categoryHasChecklists, examCategoryHref } from './ExamDirectory';
 import { StepDownloadIcon, StepFindIcon, StepPrepareIcon } from '../components/ToolIcons';
 import { TOOLS } from './toolCards';
@@ -30,6 +32,56 @@ const FAQS = [
   },
 ];
 
+const quickPaths = ['/tools/photo', '/tools/signature', '/tools/pdf'];
+const quickTools = TOOLS.filter(tool => quickPaths.includes(tool.to));
+const otherTools = TOOLS.filter(tool => !quickPaths.includes(tool.to));
+
+function ExamSearch() {
+  const [query, setQuery] = useState('');
+  const navigate = useNavigate();
+  const normalize = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const term = normalize(query);
+  const matches = term ? EXAM_PROFILE_META.filter(({ examName, slug }) =>
+    normalize(examName).includes(term) || normalize(slug).includes(term)) : [];
+
+  return (
+    <div role="search" aria-label="Exam checklists" className="mx-auto mt-4 max-w-lg text-left">
+      <div className="flex items-center gap-2">
+        <div className="relative min-w-0 flex-1">
+          <svg className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-secondary" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <circle cx="10" cy="10" r="7" /><path d="m15 15 6 6" />
+          </svg>
+          <input type="search" className="input pl-10" aria-label="Search exams"
+            placeholder="Search exams" autoComplete="off" value={query}
+            onChange={event => setQuery(event.target.value)}
+            onKeyDown={event => {
+              if (event.nativeEvent.isComposing) return;
+              if (event.key === 'Escape') setQuery('');
+              if (event.key === 'Enter' && matches.length === 1) navigate('/exams/' + matches[0].slug);
+            }}
+          />
+        </div>
+        {!matches.length && <Link to="/exams" className="btn-primary shrink-0">All exams</Link>}
+      </div>
+      <p role="status" className={query.trim() && !matches.length ? 'mt-2 text-sm text-secondary' : 'sr-only'}>
+        {query.trim() && (matches.length
+          ? `${matches.length} matching ${matches.length === 1 ? 'checklist' : 'checklists'}`
+          : 'No matching checklist. Try the exam abbreviation or browse all exams.')}
+      </p>
+      {matches.length > 0 && (
+        <ul className="mt-2 divide-y divide-line rounded border border-line bg-surface">
+          {matches.map(({ slug, examName }) => (
+            <li key={slug}>
+              <Link className="flex min-h-[44px] items-center px-3 py-2 font-semibold text-primary hover:bg-primary-subtle"
+                to={'/exams/' + slug}>{examName}</Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 export default function Home() {
   return (
     <div className="space-y-10">
@@ -37,12 +89,16 @@ export default function Home() {
         <h1 className="type-display mx-auto max-w-3xl">
           Prepare Documents for Supported Exams
         </h1>
-        <p className="type-body-lg mx-auto mt-4 max-w-2xl text-secondary">
+        <p className="type-body-lg mx-auto mt-4 hidden max-w-2xl text-secondary sm:block">
           Find your exam, check its requirements and prepare your documents.
         </p>
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-          <Link to="/exams" className="btn-primary">Find your exam</Link>
-          <Link to="/tools" className="btn-secondary">Explore document tools</Link>
+        <ExamSearch />
+        <div className="mx-auto mt-3 grid max-w-lg grid-cols-3 gap-2">
+          {quickTools.map(tool => (
+            <Link key={tool.to} to={tool.to} title={tool.text} className="btn-secondary px-1">
+              {tool.title}
+            </Link>
+          ))}
         </div>
         <p className="mt-3 text-xs text-secondary">
           No applicant account needed. Application files are processed on this device.
@@ -84,9 +140,12 @@ export default function Home() {
       </section>
 
       <section aria-labelledby="home-tools">
-        <h2 id="home-tools" className="type-h3">More document tools</h2>
+        <div className="flex items-center justify-between gap-2">
+          <h2 id="home-tools" className="type-h3">More document tools</h2>
+          <Link to="/tools" className="btn-ghost shrink-0">All tools</Link>
+        </div>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {TOOLS.map((tool) => (
+          {otherTools.map((tool) => (
             <Link key={tool.title} to={tool.to} className="card transition-colors duration-150 hover:border-primary hover:bg-primary-subtle">
               <tool.icon />
               <p className="type-h4">{tool.title}</p>
