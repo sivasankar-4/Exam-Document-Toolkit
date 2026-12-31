@@ -17,6 +17,9 @@ import {
 } from '../drafts/drafts';
 import { downloadBlob } from '../processing/image';
 import DocumentCorrection from '../components/DocumentCorrection';
+import JeeApplicationReadiness from '../components/JeeApplicationReadiness';
+import Class10Comparison from '../components/Class10Comparison';
+import { FollowJee } from '../components/FollowJee';
 import { THANK_YOU_CHECKLIST_KEY, type ThankYouChecklist } from './ThankYouPage';
 
 /**
@@ -1185,6 +1188,8 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
           <h1 className="type-h1">{compact ? entry.examName : entry.pageHeading}
             {compact && entry.profile.scope.sessionKey === 'session-1' && ' · Session 1'}
           </h1>
+          {entry.slug === 'jee-main' && entry.profile.scope.cycleKey === '2027'
+            && entry.profile.scope.sessionKey === 'session-1' && <FollowJee />}
           {isCgl2026(entry) && (
             <p className="text-sm">
               {compact ? <strong>Applications closed </strong> : <><strong>2026 applications closed.</strong> The reopened window ended on{' '}</>}
@@ -1220,6 +1225,8 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
         </div>
         {!compact && toolsLink}
       </div>
+
+      <JeeApplicationReadiness scope={profile.scope} />
 
       <h2 className={compact ? 'sr-only' : 'type-h3'}>Prepare these documents</h2>
       {!compact && example}
@@ -1394,6 +1401,9 @@ function ExamProfilePageInner({ entry, store = draftStore() }: { entry: ExamProf
                           Remove file
                         </button>
                       </p>
+                    )}
+                    {file && !validating[rule.documentKey] && (
+                      <Class10Comparison rule={rule} file={file} validation={validations[rule.documentKey]} />
                     )}
                   </div>
                 )}

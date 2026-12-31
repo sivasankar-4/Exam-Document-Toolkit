@@ -15,9 +15,11 @@ describe('homepage hero (owner fixes 2026-12-07)', () => {
     expect(home).not.toContain('Without the Hassle');
     expect(home.match(/aria-label="Search exams"/g)).toHaveLength(1);
     expect(home.match(/href="\/exams"/g)).toHaveLength(1);
+    const hero = home.split('</section>')[0];
     for (const path of ['photo', 'signature', 'pdf']) {
       const link = 'href="/tools/' + path + '"';
-      expect(home.split(link)).toHaveLength(2);
+      expect(hero.split(link)).toHaveLength(2); // One shortcut before the categories.
+      expect(home.split(link)).toHaveLength(3); // One shortcut and one full card.
       expect(home.indexOf(link)).toBeLessThan(home.indexOf('Examination categories'));
     }
   });
@@ -36,12 +38,12 @@ describe('homepage hero (owner fixes 2026-12-07)', () => {
 describe('homepage PDF inspection card', () => {
   it('describes generic PDF checks without implying exam acceptance', () => {
     const home = renderToStaticMarkup(<StaticRouter location="/"><Home /></StaticRouter>);
-    // UX-001: one PDF card only — no duplicate "Check a PDF" card
-    // pointing at the same destination.
-    expect(home).toContain('PDF Tools');
+    // The hero shortcut is separate from the one descriptive PDF card.
+    const cards = home.split('aria-labelledby="home-tools"')[1].split('</section>')[0];
+    expect(cards).toContain('PDF Tools');
     expect(home).not.toContain('>Check a PDF<');
-    expect(home.match(/href="\/tools\/pdf"/g)).toHaveLength(1);
-    expect(home).toContain('Check, combine, extract, rotate or compress PDFs.');
+    expect(cards.match(/href="\/tools\/pdf"/g)).toHaveLength(1);
+    expect(cards).toContain('Check, combine, extract, rotate or compress PDFs.');
     expect(home).toContain('It does not guarantee acceptance.');
     expect(home).not.toContain('Check a Document');
     expect(home).not.toContain('Check your file against the official exam requirements');

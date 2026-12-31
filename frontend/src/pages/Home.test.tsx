@@ -6,12 +6,31 @@ import { MemoryRouter, Route, Routes, StaticRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { EXAM_PROFILE_META } from '../modelB/profileMeta';
 import Home from './Home';
+import { TOOLS } from './toolCards';
 
 const html = renderToStaticMarkup(
   <StaticRouter location="/">
     <Home />
   </StaticRouter>,
 );
+
+it('keeps all six cards in More document tools even when shortcuts are present', () => {
+  const page = new DOMParser().parseFromString(html, 'text/html');
+  const section = page.querySelector('section[aria-labelledby="home-tools"]')!;
+  expect(section.querySelector('h2')?.textContent).toBe('More document tools');
+  const cards = [...section.querySelectorAll('a.card')];
+  expect(cards.map(card => card.getAttribute('href'))).toEqual([
+    '/tools/photo', '/tools/signature', '/tools/thumb', '/tools/declaration', '/tools/pdf', '/tools/custom',
+  ]);
+  cards.forEach((card, i) => {
+    expect(card.querySelector('svg')).not.toBeNull();
+    expect([...card.querySelectorAll('p')].map(p => p.textContent)).toEqual([TOOLS[i].title, TOOLS[i].text]);
+  });
+  const hero = page.querySelector('h1')!.closest('section')!;
+  expect([...hero.querySelectorAll('a[href^="/tools/"]')].map(link => link.getAttribute('href'))).toEqual([
+    '/tools/photo', '/tools/signature', '/tools/pdf',
+  ]);
+});
 
 it('finds published exams locally, handles empty and ambiguous results, and opens one exact match', () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);

@@ -66,7 +66,7 @@ async function pick(signed = false, tooLarge = false) {
   await checked();
 }
 async function checked() {
-  for (let i = 0; i < 60 && !error() && !button('Create organized PDF') && !button('Create ZIP'); i++) {
+  for (let i = 0; i < 60 && !error() && !button('Create organized PDF') && !button('Create ZIP') && !button('Create A4 PDF'); i++) {
     await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); });
   }
 }
@@ -115,11 +115,11 @@ it('splits the complete original into one PDF per ZIP entry, independent of orga
   expect(download()).toBeUndefined();
 });
 
-it.each(['Organize', 'Split to ZIP'])('blocks possible signatures and oversized replacements on %s', async tab => {
+it.each(['Organize', 'Split to ZIP', 'Resize PDF to A4'])('blocks possible signatures and oversized replacements on %s', async tab => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   await click(tab);
   await pick();
-  await click(tab === 'Organize' ? 'Create organized PDF' : 'Create ZIP');
+  await click(tab === 'Organize' ? 'Create organized PDF' : tab === 'Resize PDF to A4' ? 'Create A4 PDF' : 'Create ZIP');
   await act(async () => worker.finish());
   expect(download()).toBeDefined();
   await pick(true);
@@ -127,8 +127,32 @@ it.each(['Organize', 'Split to ZIP'])('blocks possible signatures and oversized 
   expect(download()).toBeUndefined();
   expect(button('Create organized PDF')).toBeUndefined();
   expect(button('Create ZIP')).toBeUndefined();
+  expect(button('Create A4 PDF')).toBeUndefined();
   await pick(false, true);
   expect(error()).toContain('20 MB');
+});
+
+it('cancels an A4 job, ignores late completion and retries with the original pages', async () => {
+  const save = vi.spyOn(image, 'downloadBlob').mockImplementation(() => {});
+  await click('Resize PDF to A4');
+  await pick();
+  await click('Create A4 PDF');
+  const abandoned = worker;
+  await click('Cancel');
+  expect(abandoned.terminate).toHaveBeenCalledOnce();
+  await act(async () => abandoned.finish());
+  expect(download()).toBeUndefined();
+  await click('Create A4 PDF');
+  await act(async () => worker.finish());
+  await act(async () => download()!.click());
+  const [blob, name] = save.mock.calls[0];
+  expect(name).toBe('resized-a4.pdf');
+  const output = await PDFDocument.load(await blob.arrayBuffer());
+  expect(output.getPageCount()).toBe(3);
+  expect(output.getPage(0).getSize()).toEqual({ width: 595.28, height: 841.89 });
+  await click('Organize');
+  await checked();
+  expect(download()).toBeUndefined();
 });
 
 it('reports a failed first worker start and a later worker failure, then supports retry and cancellation', async () => {

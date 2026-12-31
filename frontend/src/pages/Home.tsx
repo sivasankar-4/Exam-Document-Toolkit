@@ -4,6 +4,7 @@ import { EXAM_PROFILE_META } from '../modelB/profileMeta';
 import { EXAM_CATEGORIES, categoryHasChecklists, examCategoryHref } from './ExamDirectory';
 import { StepDownloadIcon, StepFindIcon, StepPrepareIcon } from '../components/ToolIcons';
 import { TOOLS } from './toolCards';
+import { MyExams } from '../components/FollowJee';
 
 const FAQS = [
   {
@@ -34,7 +35,6 @@ const FAQS = [
 
 const quickPaths = ['/tools/photo', '/tools/signature', '/tools/pdf'];
 const quickTools = TOOLS.filter(tool => quickPaths.includes(tool.to));
-const otherTools = TOOLS.filter(tool => !quickPaths.includes(tool.to));
 
 function ExamSearch() {
   const [query, setQuery] = useState('');
@@ -103,6 +103,7 @@ export default function Home() {
         <p className="mt-3 text-xs text-secondary">
           No applicant account needed. Application files are processed on this device.
         </p>
+        <MyExams />
       </section>
 
       <section aria-labelledby="home-categories">
@@ -145,7 +146,7 @@ export default function Home() {
           <Link to="/tools" className="btn-ghost shrink-0">All tools</Link>
         </div>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {otherTools.map((tool) => (
+          {TOOLS.map((tool) => (
             <Link key={tool.title} to={tool.to} className="card transition-colors duration-150 hover:border-primary hover:bg-primary-subtle">
               <tool.icon />
               <p className="type-h4">{tool.title}</p>

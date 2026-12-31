@@ -10,6 +10,7 @@ import { formatBytes, type DocumentSpec } from '../types';
 import ValidationResults from '../components/ValidationResults';
 import { Spinner } from '../components/ui';
 import {
+  A4Icon,
   CompressIcon,
   ImagesToPdfIcon,
   InspectIcon,
@@ -27,6 +28,7 @@ import { useCompactLayout } from '../components/useCompactLayout';
 import { PdfExample } from '../components/WorkedExamples';
 import { runPdfJob } from '../processing/pdfJobClient';
 import { inspectForExport, PAGE_EXPORT_LIMITS, pageExportError } from '../processing/pageExports';
+import { inspectA4, a4Error } from '../processing/a4';
 import PdfPageOrder from '../components/PdfPageOrder';
 import type { PdfJob } from '../processing/pdfJob';
 import type { ScanPair } from '../processing/scanCompression';
@@ -59,7 +61,7 @@ function ScanReview({ scans }: { scans: ScanPair[] }) {
 }
 import { previewSources, type ImagePage } from '../processing/imagePage';
 
-type Tab = 'inspect' | 'images' | 'merge' | 'split' | 'rotate' | 'compress' | 'organize' | 'splitZip';
+type Tab = 'inspect' | 'images' | 'merge' | 'split' | 'rotate' | 'compress' | 'organize' | 'splitZip' | 'a4';
 
 const TABS: Array<{ id: Tab; label: string; icon: ComponentType }> = [
   { id: 'inspect', label: 'Check a PDF', icon: InspectIcon },
@@ -70,6 +72,7 @@ const TABS: Array<{ id: Tab; label: string; icon: ComponentType }> = [
   { id: 'compress', label: 'Compress', icon: CompressIcon },
   { id: 'organize', label: 'Organize', icon: OrganizeIcon },
   { id: 'splitZip', label: 'Split to ZIP', icon: SplitZipIcon },
+  { id: 'a4', label: 'Resize PDF to A4', icon: A4Icon },
 ];
 
 function fileList(files: FileList | null): File[] {
@@ -234,7 +237,7 @@ export default function PdfTools() {
   const [single, setSingle] = useState<File | null>(null);
   const [range, setRange] = useState('1');
   const [angle, setAngle] = useState<90 | 180 | 270>(90);
-  const pageMode = tab === 'organize' || tab === 'splitZip' ? tab : null;
+  const pageMode = tab === 'organize' || tab === 'splitZip' || tab === 'a4' ? tab : null;
   const [pageCount, setPageCount] = useState<number | null>(null);
   const [pageOrder, setPageOrder] = useState<number[]>([]);
 
@@ -330,7 +333,8 @@ export default function PdfTools() {
       if (!isCurrent()) return;
       setResult(null);
       console.error('PDF operation failed:', err);
-      const pageError = tabRef.current === 'organize' || tabRef.current === 'splitZip'
+      const pageError = tabRef.current === 'a4' ? a4Error(err) ?? pageExportError(err)
+        : tabRef.current === 'organize' || tabRef.current === 'splitZip'
         ? pageExportError(err) : null;
       setError(
         pageError ?? (err instanceof Error && (err.message.startsWith('This PDF could not be opened') || err.message.startsWith('Enter a page range') || err.message.startsWith('Invalid page range') || err.message.startsWith('Pages must be') || err.message.includes('could not be opened'))
@@ -476,7 +480,7 @@ export default function PdfTools() {
   useEffect(() => {
     if (!pageMode || !single) return;
     void run(async isCurrent => {
-      const count = await inspectForExport(single, pageMode);
+      const count = pageMode === 'a4' ? await inspectA4(single) : await inspectForExport(single, pageMode);
       if (!isCurrent()) return;
       setPageCount(count);
       if (pageMode === 'organize') {
@@ -663,7 +667,30 @@ export default function PdfTools() {
           </>
         )}
 
-        {pageMode && (
+        {pageMode === 'a4' && (
+          <>
+            <SinglePdfPicker id="pdf-a4-file" file={single} onPick={pickSingle} />
+            <p className="text-sm">Fit each page to portrait or landscape A4 without stretching. Up to 20 MB and 100 pages. Use an unsigned PDF without forms, annotations or layers.</p>
+            {pageCount !== null && (
+              <>
+                <p>{pageCount} {pageCount === 1 ? 'page' : 'pages'} · Check small text and margins before printing.</p>
+                <button type="button" ref={startButton} className="btn-primary" disabled={busy}
+                  onClick={() => void run(async isCurrent => {
+                    if (!single) return;
+                    const { blob, pages } = await generate({ kind: 'a4', file: single });
+                    if (!isCurrent()) return;
+                    setResult({ blob, filename: 'resized-a4.pdf' });
+                    setNote(`Created an A4 copy with ${pages} ${pages === 1 ? 'page' : 'pages'}. Reopen it to review the layout.`);
+                  })}>
+                  {busy ? 'Working.' : 'Create A4 PDF'}
+                </button>
+              </>
+            )}
+            {outcome}
+          </>
+        )}
+
+        {(pageMode === 'organize' || pageMode === 'splitZip') && (
           <>
             <SinglePdfPicker id={'pdf-' + pageMode + '-file'} file={single} onPick={pickSingle} />
             <p className="text-sm">

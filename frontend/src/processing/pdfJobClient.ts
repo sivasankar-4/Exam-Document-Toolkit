@@ -5,7 +5,7 @@ import { workerStopped, workerUnavailable } from './pageExports';
 // Page exports must remain cancellable even while copying shared PDF resources.
 export async function runPdfJob(job: PdfJob, signal: AbortSignal, progress: (text: string) => void): Promise<JobResult> {
   signal.throwIfAborted();
-  const workerOnly = job.kind === 'organize' || job.kind === 'splitZip';
+  const workerOnly = job.kind === 'organize' || job.kind === 'splitZip' || job.kind === 'a4';
   let worker: Worker;
   try {
     worker = new Worker(new URL('./pdfJob.worker.ts', import.meta.url), { type: 'module' });

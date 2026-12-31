@@ -345,6 +345,15 @@ export function SplitZipIcon() {
   );
 }
 
+export function A4Icon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 48 48" fill="none" stroke="#B42318" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x={9} y={4} width={30} height={40} rx={3} />
+      <path d="M15 19v-8h8m2 26h8v-8M16 12l7 7m2 10 7 7" />
+    </svg>
+  );
+}
+
 export function RotateIcon({ size = 20 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 48 48" fill="none" stroke="#B42318" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

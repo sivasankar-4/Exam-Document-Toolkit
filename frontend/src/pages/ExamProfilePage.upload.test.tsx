@@ -13,6 +13,7 @@ import { createMemoryDraftStore, type DraftStore } from '../drafts/drafts';
 import { EXAM_PROFILE_ENTRIES, profileEntryForSlug, type ExamProfileEntry } from '../modelB/profiles';
 import { evaluateChecklist, validateDocument } from '../modelB/policy';
 import { correctionPlan } from '../modelB/correction';
+import { comparisonLimits } from '../components/Class10Comparison';
 import * as image from '../processing/image';
 import { PDFDocument } from 'pdf-lib';
 import ExamProfilePage from './ExamProfilePage';
@@ -193,6 +194,121 @@ describe('guided document correction', () => {
     await click('Use corrected copy');
     expect(card.textContent).toContain('-corrected.pdf');
     expect(card.textContent).not.toContain('scan.pdf');
+  });
+});
+
+describe('Class 10 PDF comparison', () => {
+  const panel = () => [...container.querySelectorAll('details')].find(d =>
+    d.querySelector('summary')?.textContent === 'Compare Class 10 PDF limits');
+  async function pdf(bytes: number, name = 'local-only.pdf') {
+    const doc = await PDFDocument.create();
+    doc.addPage();
+    const data = new Uint8Array(await doc.save());
+    return new File([data, ' '.repeat(bytes - data.length)], name, { type: 'application/pdf' });
+  }
+  async function openPanel() {
+    await vi.waitFor(async () => {
+      await act(async () => { await new Promise(resolve => setTimeout(resolve, 10)); });
+      expect(panel()).toBeDefined();
+    });
+    const details = panel()!;
+    if (!details.open) await act(async () => { details.querySelector('summary')!.click(); });
+    expect(details.open).toBe(true);
+    return details;
+  }
+  it('compares one oversized JEE upload, leaves correction intact and never unlocks a failed file', async () => {
+    await renderEntry(profileEntryForSlug('jee-main')!);
+    const row = cardFor('Class 10 or equivalent');
+    const input = row.querySelector<HTMLInputElement>('input[type=file]')!;
+    expect(panel()).toBeUndefined();
+    await chooseFile(input, await pdf(350_000));
+    const details = await openPanel();
+    expect(details.textContent).toContain('JEE Main 2027 · Session 1 · 50–300 KB');
+    expect(details.textContent).toContain('50,000 bytes over maximum');
+    expect(details.textContent).toContain('4 IBPS exams (2026) · Up to 500 KB');
+    expect(details.textContent).toContain('Within size limits here');
+    expect(details.textContent).toContain('A marksheet alone is insufficient');
+    expect(details.textContent).toContain('Type and size only.');
+    expect(details.textContent).toContain('Check the document, page size and legibility yourself.');
+    expect(details.querySelectorAll('a')).toHaveLength(5);
+    for (const link of details.querySelectorAll('a')) {
+      expect(link.href).toMatch(/^https:\/\/www\.(nta\.gov|ibps)\.in\/.+#page=\d+$/);
+      expect(link.href).not.toContain('local-only.pdf');
+    }
+    expect(row.textContent).toContain('Try compressing PDF');
+    expect(row.textContent).not.toContain('Download Class 10 file');
+    expect(zipButton().disabled).toBe(true);
+    await act(async () => { details.querySelector('summary')!.click(); });
+    expect(details.open).toBe(false);
+    expect(row.textContent).toContain('local-only.pdf');
+  });
+  it('uses exact bytes on replacement, preserves the confirmation gate and discards stale results', async () => {
+    await renderEntry(profileEntryForSlug('jee-main')!);
+    const row = cardFor('Class 10 or equivalent');
+    const input = row.querySelector<HTMLInputElement>('input[type=file]')!;
+    const tick = row.querySelector<HTMLInputElement>('input[type=checkbox]')!;
+    await chooseFile(input, await pdf(120_000));
+    expect((await openPanel()).textContent?.match(/Within size limits here/g)).toHaveLength(2);
+    expect(tick.checked).toBe(false);
+    expect(row.textContent).not.toContain('Download Class 10 file');
+    await act(async () => { tick.click(); });
+    expect(row.textContent).toContain('Download Class 10 file');
+    await chooseFile(input, await pdf(300_001));
+    const next = await openPanel();
+    expect(next.textContent).toContain('1 byte over maximum');
+    expect(next.textContent).toContain('At 1,024 bytes per KB this would be within range');
+    expect(next.textContent).not.toContain('120,000');
+    expect(tick.checked).toBe(false);
+    expect(row.textContent).not.toContain('Download Class 10 file');
+    await chooseFile(input, new File(['invalid'], 'invalid.pdf', { type: 'application/pdf' }));
+    expect(panel()).toBeUndefined();
+    await chooseFile(input, jpegFile('misleading.pdf'));
+    expect(panel()).toBeUndefined();
+  });
+  it.each(['ibps-po', 'ibps-clerk', 'ibps-rrb-po', 'ibps-rrb-clerk'])(
+    'compares from %s without applying the JEE minimum to a certificate or other files', async slug => {
+      await renderEntry(profileEntryForSlug(slug)!);
+      const row = cards().find(c => c.querySelector('#exam-file-class10-certificate'))!;
+      const input = row.querySelector<HTMLInputElement>('input[type=file]')!;
+      await chooseFile(input, await pdf(40_000));
+      const details = await openPanel();
+      expect(details.textContent).toContain('10,000 bytes below minimum');
+      expect(details.textContent).toContain('Within size limits here');
+      expect(row.querySelector<HTMLInputElement>('input[type=checkbox]')?.disabled).toBe(false);
+      await act(async () => { [...row.querySelectorAll('button')].find(b => b.textContent === 'Remove file')!.click(); });
+      expect(panel()).toBeUndefined();
+      await chooseFile(container.querySelector<HTMLInputElement>('#exam-file-photo')!, await pdf(40_000));
+      expect(panel()).toBeUndefined();
+    });
+  it('warns about ambiguous units and respects inclusive maxima', async () => {
+    await renderEntry(profileEntryForSlug('jee-main')!);
+    const input = container.querySelector<HTMLInputElement>('#exam-file-class10-evidence')!;
+    for (const [size, matches, borderline] of [[50_000, 2, true], [300_000, 2, false],
+      [500_000, 1, false], [500_001, 0, true], [785_845, 0, false]] as const) {
+      await chooseFile(input, await pdf(size));
+      const text = (await openPanel()).textContent!;
+      expect(text.match(/Within size limits here/g) ?? []).toHaveLength(matches);
+      expect(text.includes('Close to the limit.')).toBe(borderline);
+    }
+  });
+  it('does not combine unsourced, conditional or diverging bank limits', () => {
+    const entry = profileEntryForSlug('ibps-po')!;
+    const entries = EXAM_PROFILE_ENTRIES.map(e => e === entry ? { ...e, profile: structuredClone(e.profile) } : e);
+    const profile = entries.find(e => e.slug === 'ibps-po')!.profile;
+    const rule = profile.rules.find(r => r.documentKey === 'class10-certificate')!;
+    expect(comparisonLimits(entries)).toBeTruthy();
+    rule.requiredness = 'CONDITIONAL';
+    expect(comparisonLimits(entries)).toBeNull();
+    rule.requiredness = 'REQUIRED';
+    const check = rule.checks.find(c => c.field === 'FILE_BYTES')!;
+    check.sourceValueText = 'up to 400 KB';
+    expect(comparisonLimits(entries)).toBeNull();
+    check.value = { unit: 'kB', max: 400, maxInclusive: true };
+    expect(comparisonLimits(entries)).toBeNull();
+    check.sourceValueText = 'up to 500 KB';
+    check.value = { unit: 'kB', max: 500, maxInclusive: true };
+    profile.sources = [];
+    expect(comparisonLimits(entries)).toBeNull();
   });
 });
 

@@ -2,9 +2,11 @@ import { bestEffortCompress, extractPages, imagesToPdf, inspectPdf, mergePdfs, p
 import type { Turns } from './imagePage';
 import { compressScans, type ScanPair } from './scanCompression';
 import { exportPages, type PageExportJob } from './pageExports';
+import { resizeToA4 } from './a4';
 
 export type PdfJob =
   | PageExportJob
+  | { kind: 'a4'; file: File }
   | { kind: 'scan'; file: File; quality: number }
   | { kind: 'images'; files: Blob[]; turns: Turns[] }
   | { kind: 'merge'; files: File[] }
@@ -26,6 +28,15 @@ export async function executePdfJob(job: PdfJob, update: (text: string) => void,
     case 'organize':
     case 'splitZip':
       return exportPages(job, progress);
+    case 'a4': {
+      progress('Checking the original PDF.');
+      let pages = 0;
+      const bytes = await resizeToA4(job.file, (done, total) => {
+        pages = total;
+        progress(`Fitting page ${done} of ${total} to A4.`);
+      });
+      return { blob: new Blob([bytes as BlobPart], { type: 'application/pdf' }), pages };
+    }
     case 'scan':
       return compressScans(job.file, job.quality, progress);
     case 'images':

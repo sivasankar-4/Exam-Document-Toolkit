@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import WebpConverter from '../components/WebpConverter';
 import { TOOLS } from './toolCards';
 
 export default function IndependentTools() {
@@ -19,6 +20,7 @@ export default function IndependentTools() {
           </Link>
         ))}
       </div>
+      <WebpConverter />
     </div>
   );
 }

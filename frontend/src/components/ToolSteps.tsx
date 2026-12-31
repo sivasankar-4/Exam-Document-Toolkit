@@ -15,6 +15,8 @@ const guides = {
     'Move page 3 above page 2, then remove page 1. A three-page original becomes a PDF with pages 3 and 2, in that order.'],
   splitZip: ['Choose a PDF', 'Create and download the ZIP', 'Extract and check each PDF',
     'A three-page PDF gives you three one-page PDFs. Use Extract on the ZIP in your file manager to open them.'],
+  a4: ['Choose a PDF', 'Fit the pages to A4', 'Review the copy before printing',
+    'A wide certificate stays landscape. A tall page stays portrait. Fitting the visible area may add white margins or reduce text size. Hidden content outside a crop may remain in the PDF. This tool cannot redact it.'],
   rotate: ['Choose a PDF', 'Choose an angle for all pages', 'Rotate and download',
     'A quarter turn rotates every page in the PDF, including pages that were already upright.'],
   compress: ['Choose a PDF', 'Try compression', 'Compare file sizes',
