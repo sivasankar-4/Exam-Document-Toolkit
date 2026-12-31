@@ -67,7 +67,9 @@ function toDisplayRows(checks: ValidationCheck[]): DisplayRow[] {
   return rows;
 }
 
-export default function ValidationResults({ report, expandable = false }: { report: ValidationReport; expandable?: boolean }) {
+export default function ValidationResults({ report, expandable = false, settingsOnly = false }: {
+  report: ValidationReport; expandable?: boolean; settingsOnly?: boolean;
+}) {
   const rows = toDisplayRows(report.checks);
   const Wrapper = expandable ? 'details' : 'div';
   const Heading = expandable ? 'summary' : 'div';
@@ -75,7 +77,7 @@ export default function ValidationResults({ report, expandable = false }: { repo
     <Wrapper key={report.overall} open={expandable ? report.overall !== 'PASS' : undefined}
       className="group mt-4 rounded-card border border-line bg-subtle p-4">
       <Heading className="flex min-h-[44px] flex-wrap items-center justify-between gap-2 group-open:mb-2 [&:is(summary)]:cursor-pointer">
-        <h3 className="type-h4">File check results</h3>
+        <h3 className="type-h4">{settingsOnly ? 'Editor settings only' : 'File check results'}</h3>
         <StatusBadge status={report.overall} />
         {expandable && <span aria-hidden="true" className="text-sm text-primary">
           <span className="group-open:hidden">Show checks ▾</span>

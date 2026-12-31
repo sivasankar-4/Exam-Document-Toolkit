@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { DocumentSpec } from '../types';
 import { formatBytes } from '../types';
 import {
@@ -12,6 +12,7 @@ import {
 } from '../processing/image';
 import { detectFormat, validateBlob, type ValidationReport } from '../validation/validate';
 import ValidationResults from './ValidationResults';
+import { compareSignature, SignatureResult, type SignatureGuide } from './SignatureGuide';
 import { imageSizeErrors, validDimension } from './SpecForm';
 import { SpecSummary, Spinner } from './ui';
 import { useToolkit } from '../state/ToolkitContext';
@@ -60,6 +61,7 @@ interface Props {
   variant: ImageToolVariant;
   /** Attribution changes must not invalidate a prepared file when the range itself is unchanged. */
   sizePreset?: { examName: string | null; minKb: number; maxKb: number; custom: boolean };
+  signatureGuide?: SignatureGuide;
   /** When set, the prepared file is registered under this key for the dashboard / download-all. */
   registerKey?: string;
   /**
@@ -79,9 +81,9 @@ interface Props {
  * exact resize → encode to the required byte range → validate → download.
  * All processing is local to the browser.
  */
-export default function ImageTool({ spec, variant, sizePreset, registerKey, hideDimensionControls = false, children, pickerFirst = false }: Props) {
+export default function ImageTool({ spec, variant, sizePreset, signatureGuide, registerKey, hideDimensionControls = false, children, pickerFirst = false }: Props) {
   const defaults = VARIANT_DEFAULTS[variant];
-  const toolkit = useToolkit();
+  const { removePrepared, setPrepared } = useToolkit();
   const [img, setImg] = useState<HTMLImageElement | null>(null);
   const [originalUrl, setOriginalUrl] = useState<string | null>(null);
   const [fileName, setFileName] = useState('document');
@@ -99,6 +101,7 @@ export default function ImageTool({ spec, variant, sizePreset, registerKey, hide
   const [sourceSize, setSourceSize] = useState<number | null>(null);
   const [result, setResult] = useState<{ blob: Blob; url: string } | null>(null);
   const [report, setReport] = useState<ValidationReport | null>(null);
+  const outsideGuide = signatureGuide && report && !compareSignature(signatureGuide, report).matches;
   const previewRef = useRef<HTMLCanvasElement>(null);
   // Monotonic id for file choices: only the last-chosen file may update
   // the tool, however slowly an earlier file finishes loading (FUNC-001).
@@ -148,18 +151,17 @@ export default function ImageTool({ spec, variant, sizePreset, registerKey, hide
     }
   }, [spec.widthPx, spec.heightPx, img, validDimensions]);
 
-  // A prepared file matches the settings at Prepare time only. Any later
-  // edit clears the result so Download can never hand over a file that
-  // no longer matches the preview/settings on screen.
-  useEffect(() => {
-    setResult((current) => {
-      if (current) URL.revokeObjectURL(current.url);
-      return null;
-    });
+  const clearPrepared = useCallback(() => {
+    setResult(null);
     setReport(null);
-    if (registerKey) toolkit.removePrepared(registerKey);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [spec, transform, brightness, contrast, flattenWhite, targetW, targetH]);
+    if (registerKey) removePrepared(registerKey);
+  }, [registerKey, removePrepared]);
+  useEffect(clearPrepared, [clearPrepared, spec, transform, brightness, contrast, flattenWhite, targetW, targetH]);
+  useEffect(() => { setError(null); }, [signatureGuide?.id]);
+  // Attribution can arrive or refresh without changing the prepared file.
+  useEffect(() => {
+    if (result) return () => URL.revokeObjectURL(result.url);
+  }, [result]);
   const outFormat: 'JPEG' | 'PNG' = spec.outputFormat?.toUpperCase() === 'PNG' ? 'PNG' : 'JPEG';
 
   useEffect(() => {
@@ -167,9 +169,7 @@ export default function ImageTool({ spec, variant, sizePreset, registerKey, hide
       // Cancel any in-flight file load and release the original preview.
       fileRequestRef.current += 1;
       if (originalUrlRef.current) URL.revokeObjectURL(originalUrlRef.current);
-      if (result) URL.revokeObjectURL(result.url);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Live preview render.
@@ -199,15 +199,25 @@ export default function ImageTool({ spec, variant, sizePreset, registerKey, hide
 
   const MAX_SOURCE_BYTES = 25 * 1024 * 1024;
 
-  async function onFileChosen(file: File | undefined) {
-    if (!file) return;
-    const requestId = ++fileRequestRef.current;
-    const isCurrent = () => fileRequestRef.current === requestId;
+  function clearImage() {
+    fileRequestRef.current += 1;
+    if (originalUrlRef.current) URL.revokeObjectURL(originalUrlRef.current);
+    originalUrlRef.current = null;
+    setImg(null);
+    setOriginalUrl(null);
+    setSourceSize(null);
     setError(null);
     setFileError(null);
     setSelectedInfo(null);
-    setResult(null);
-    setReport(null);
+    clearPrepared();
+  }
+
+  async function onFileChosen(file: File | undefined) {
+    if (!file) return;
+    // A replacement supersedes the old image even while decoding or if invalid.
+    clearImage();
+    const requestId = fileRequestRef.current;
+    const isCurrent = () => fileRequestRef.current === requestId;
     // Plain-English source checks first (UI spec Screen 06 states): every
     // message says what happened, what was expected, and what to do.
     if (file.size > MAX_SOURCE_BYTES) {
@@ -236,7 +246,6 @@ export default function ImageTool({ spec, variant, sizePreset, registerKey, hide
       }
       const image = await loadImage(file);
       if (!isCurrent()) return;
-      if (originalUrlRef.current) URL.revokeObjectURL(originalUrlRef.current);
       const url = URL.createObjectURL(file);
       originalUrlRef.current = url;
       setImg(image);
@@ -262,9 +271,11 @@ export default function ImageTool({ spec, variant, sizePreset, registerKey, hide
     // longer matches the screen and is discarded instead of offering a
     // stale Download (or registering it for download-all) (FUNC-002).
     const snapshot = latestRef.current;
+    const requestId = fileRequestRef.current;
     const isStale = () => {
       const latest = latestRef.current;
       return (
+        fileRequestRef.current !== requestId ||
         latest.img !== snapshot.img ||
         latest.fileName !== snapshot.fileName ||
         latest.spec !== snapshot.spec ||
@@ -300,13 +311,12 @@ export default function ImageTool({ spec, variant, sizePreset, registerKey, hide
       if (isStale()) return;
       const validation = await validateBlob(encoded.blob, spec);
       if (isStale()) return;
-      if (result) URL.revokeObjectURL(result.url);
       const url = URL.createObjectURL(encoded.blob);
       setResult({ blob: encoded.blob, url });
       setReport(validation);
       const outName = `${safeFileName(fileName)}-${safeFileName(spec.documentTypeName)}.${outFormat === 'PNG' ? 'png' : 'jpg'}`;
       if (registerKey) {
-        toolkit.setPrepared({ specKey: registerKey, fileName: outName, blob: encoded.blob, report: validation });
+        setPrepared({ specKey: registerKey, fileName: outName, blob: encoded.blob, report: validation });
       }
     } catch (err) {
       if (!isStale()) {
@@ -324,7 +334,7 @@ export default function ImageTool({ spec, variant, sizePreset, registerKey, hide
   const upload = (
     <>
       {!pickerFirst && limits}
-      <p className="text-sm text-slate-600">{defaults.hint}</p>
+      <p className="text-sm text-slate-600">{signatureGuide ? 'Crop closely around your signature.' : defaults.hint}</p>
 
       <div>
         <span className={pickerFirst ? 'sr-only' : 'label'} id={`file-label-${spec.key}`}>{UPLOAD_LABELS[variant]}</span>
@@ -479,8 +489,7 @@ export default function ImageTool({ spec, variant, sizePreset, registerKey, hide
           setBrightness(0);
           setContrast(0);
           setFlattenWhite(defaults.flattenWhite);
-          setResult(null);
-          setReport(null);
+          clearPrepared();
         }}
       >
         Reset edits
@@ -489,22 +498,7 @@ export default function ImageTool({ spec, variant, sizePreset, registerKey, hide
         type="button"
         className="btn-ghost"
         disabled={busy}
-        onClick={() => {
-          // Cancel any file still loading so it cannot reappear.
-          fileRequestRef.current += 1;
-          if (originalUrlRef.current) URL.revokeObjectURL(originalUrlRef.current);
-          originalUrlRef.current = null;
-          if (result) URL.revokeObjectURL(result.url);
-          setImg(null);
-          setOriginalUrl(null);
-          setSelectedInfo(null);
-          setSourceSize(null);
-          setResult(null);
-          setReport(null);
-          setError(null);
-          setFileError(null);
-          setTransform(DEFAULT_TRANSFORM);
-        }}
+        onClick={clearImage}
       >
         Remove image
       </button>
@@ -584,7 +578,7 @@ export default function ImageTool({ spec, variant, sizePreset, registerKey, hide
             {!pickerFirst && editActions}
             {result && (
               <button type="button" className="btn-secondary" onClick={() => downloadBlob(result.blob, downloadName)}>
-                {report?.overall === 'FAIL' ? 'Download anyway' : 'Download'} ({formatBytes(result.blob.size)})
+                {report?.overall === 'FAIL' || outsideGuide ? 'Download anyway' : 'Download'} ({formatBytes(result.blob.size)})
               </button>
             )}
           </div>
@@ -594,7 +588,11 @@ export default function ImageTool({ spec, variant, sizePreset, registerKey, hide
               {sizeErrors.conflict ? 'Minimum size exceeds maximum size.' : 'Check the file size limits above.'}
             </p>
           )}
-          {report && report.widthPx != null && report.heightPx != null && (
+          {signatureGuide && report && result && (
+            <SignatureResult guide={signatureGuide} report={report} url={result.url}
+              originalPixels={img.naturalWidth * img.naturalHeight} />
+          )}
+          {!signatureGuide && report && report.widthPx != null && report.heightPx != null && (
             <p className="text-sm font-semibold" role="status">
               Prepared image: {report.widthPx} × {report.heightPx} px
             </p>
@@ -612,7 +610,7 @@ export default function ImageTool({ spec, variant, sizePreset, registerKey, hide
             </p>
           )}
           {report?.overall === 'FAIL' && <p role="alert" className="text-sm text-danger">This file does not meet the selected requirements. You can download a copy, but fix the failed checks before submitting.</p>}
-          {report && <ValidationResults report={report} expandable />}
+          {report && <ValidationResults report={report} expandable settingsOnly={!!signatureGuide} />}
         </>
       )}
     </div>

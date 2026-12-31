@@ -16,6 +16,9 @@ import ImageTool from './ImageTool';
 import SpecForm, { blankSpec } from './SpecForm';
 import ImageToolPage from '../pages/ImageToolPage';
 import CustomSpecPage from '../pages/CustomSpecPage';
+import { profileEntryForSlug } from '../modelB/profiles';
+import ExamProfilePage from '../pages/ExamProfilePage';
+import { compareSignature, signatureGuide } from './SignatureGuide';
 import { encodeToRangeWith } from '../processing/encodeRange';
 import { computeRenderPlan, DEFAULT_TRANSFORM } from '../processing/cropMath';
 
@@ -152,6 +155,149 @@ async function prepareAndCheck(status: 'PASS' | 'FAIL') {
     expect(container.querySelector('h3 + [aria-label]')?.getAttribute('aria-label')).toBe(`Status: ${status}`);
   });
 }
+
+async function selectOption(selector: string, value: string) {
+  const select = container.querySelector<HTMLSelectElement>(selector)!;
+  await act(async () => {
+    select.value = value;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+}
+
+describe('Signature notice comparisons', () => {
+  const select = () => container.querySelector<HTMLSelectElement>('#signature-exam')!;
+  const open = async (query = '') => {
+    await render(<MemoryRouter initialEntries={['/tools/signature' + query]}><ImageToolPage variant="signature" /></MemoryRouter>);
+    await act(async () => { await vi.dynamicImportSettled(); });
+  };
+
+  it.each([
+    ['jee-main', 'jee-main-2027-session-1', '100', 'No pixel dimensions stated', ['9', '83']],
+    ['ibps-po', 'ibps-po-crp-xvi', '20', '140 × 60 px preferred', ['40', '42']],
+  ] as const)('uses the actual %s checklist link, keeps review separate and links to the evidence', async (slug, id, max, hint, pages) => {
+    const entry = profileEntryForSlug(slug)!;
+    await render(<MemoryRouter><ExamProfilePage entry={entry} /></MemoryRouter>);
+    const href = container.querySelector<HTMLAnchorElement>('a[href^="/tools/signature?"]')!.getAttribute('href')!;
+    expect(href).toBe(`/tools/signature?preset=${id}&minKb=10&maxKb=${max}`);
+    await render(<div />);
+    await open(href.slice(href.indexOf('?')));
+    expect(select().value).toBe(id);
+    expect(container.textContent).toContain(hint);
+    expect(container.textContent).toContain('Applications closed · Sources checked 31 Dec 2026');
+    expect(container.textContent).toContain('Later changes are unverified');
+    for (const page of pages) {
+      const link = container.querySelector<HTMLAnchorElement>(`details a[href$="#page=${page}"]`)!;
+      expect(new URL(link.href).hostname).toBe(slug === 'jee-main' ? 'cdnbbsr.s3waas.gov.in' : 'www.ibps.in');
+    }
+    expect(container.querySelector<HTMLInputElement>('#spec-custom-signature-max-size-kb')!.value).toBe(max);
+  });
+
+  it.each(['?preset=ibps-po-crp-xvi&minKb=1&maxKb=20', '?preset=fake&minKb=10&maxKb=100'])(
+    'keeps unverified links custom (%s)', async query => {
+      await open(query);
+      expect(select().value).toBe('');
+      expect(container.textContent).toContain('limits are unverified');
+      expect(container.textContent).not.toContain('Sources checked');
+    });
+
+  it('refuses missing evidence and a different session', () => {
+    const entry = profileEntryForSlug('jee-main')!;
+    const profile = entry.profile;
+    expect(signatureGuide({ ...entry, profile: { ...profile, sources: [] } })).toBeNull();
+    expect(signatureGuide({ ...entry, profile: { ...profile, scope: { ...profile.scope, sessionKey: 'session-2' } } })).toBeNull();
+  });
+
+  it.each([['jee-main', 100000], ['ibps-po', 20000]] as const)(
+    'uses inclusive %s limits and exact bytes independent of preferred pixels', (slug, max) => {
+      const guide = signatureGuide(profileEntryForSlug(slug)!)!;
+      for (const [bytes, ok] of [[9999, false], [10000, true], [10001, true], [max - 1, true], [max, true], [max + 1, false]] as const) {
+        const result = compareSignature(guide, { sizeBytes: bytes, detectedFormat: 'JPEG' });
+        expect(result.matches, String(bytes)).toBe(ok);
+      }
+      expect(compareSignature(guide, { sizeBytes: 15000, detectedFormat: 'PNG' }).matches).toBe(false);
+    });
+
+  it('keeps a live inspection URL across attribution changes and releases each result exactly once', async () => {
+    let sequence = 0;
+    URL.createObjectURL = vi.fn(() => 'blob:preview-' + ++sequence);
+    const released = (url: string) => vi.mocked(URL.revokeObjectURL).mock.calls.filter(([s]) => s === url).length;
+    const spec = blankSpec('custom-signature', 'SIGNATURE', 'Signature', 280, 120);
+    const guide = signatureGuide(profileEntryForSlug('ibps-po')!)!;
+    const editor = (linked: boolean) => <ImageTool variant="signature" spec={spec}
+      signatureGuide={linked ? { ...guide } : undefined} />;
+    const preview = () => container.querySelector<HTMLImageElement>('img[alt="Prepared signature"]')!.src;
+    stubSmallJpeg(280, 120);
+    await render(editor(false));
+    await choose(container.querySelector('input[type="file"]')!, jpegFile());
+    await prepareAndCheck('PASS');
+    await render(editor(true));
+    const first = preview();
+    await render(editor(true));
+    expect(preview()).toBe(first);
+    expect(released(first)).toBe(0);
+    expect(button('Download anyway')).toBeTruthy();
+    await act(async () => { button('Prepare file')!.click(); });
+    await vi.waitFor(async () => {
+      await act(async () => { await new Promise(resolve => setTimeout(resolve, 10)); });
+      expect(preview()).not.toBe(first);
+    });
+    const second = preview();
+    expect(released(first)).toBe(1);
+    expect(released(second)).toBe(0);
+    await act(async () => { button('Reset edits')!.click(); });
+    expect(released(second)).toBe(1);
+    expect(button('Download')).toBeUndefined();
+    await prepareAndCheck('PASS');
+    const last = preview();
+    await render(<div />);
+    expect(released(last)).toBe(1);
+  });
+
+  it('keeps the file and zoom while switching, explains the encoded output and invalidates on edits', async () => {
+    await open();
+    expect(select().value).toBe('');
+    await choose(container.querySelector('input[type="file"]')!, jpegFile('synthetic.jpg'));
+    const zoom = container.querySelector<HTMLInputElement>('input[aria-label="Zoom"]')!;
+    await setInputValue(zoom, '1.5');
+    await selectOption('#signature-exam', 'ibps-po-crp-xvi');
+    stubSmallJpeg(280, 120);
+    HTMLCanvasElement.prototype.toBlob = cb => cb(jpegFile('encoded.jpg', 10000));
+    await prepareAndCheck('PASS');
+    const report = () => container.querySelector('section[aria-label="Signature comparison"]');
+    expect(report()?.textContent).toContain('10,000 bytes');
+    expect(report()?.textContent).toContain('Near a boundary');
+    expect(report()?.textContent).toContain('280 × 120 px');
+    expect(report()?.textContent).toContain('140 × 60 px preferred');
+    expect(report()?.textContent).toContain('Review · differs from preferred size');
+    expect(report()?.textContent).toContain('Check yourself');
+    expect(report()?.textContent).toContain('black ink');
+    expect(report()?.textContent).toContain('Acceptance is not guaranteed');
+    expect(report()?.querySelector('img')?.style.width).toBe('280px');
+    expect(button('Download anyway')).toBeUndefined();
+    await selectOption('#signature-exam', 'jee-main-2027-session-1');
+    expect(button('Download')).toBeUndefined();
+    expect(report()).toBeNull();
+    expect(zoom.isConnected && zoom.value).toBe('1.5');
+    expect(container.textContent).toContain('synthetic.jpg');
+    expect(container.textContent).not.toContain('140 × 60 px preferred');
+    const min = container.querySelector<HTMLInputElement>('#spec-custom-signature-min-size-kb')!;
+    await setInputValue(min, '2');
+    expect(container.textContent).toContain('Custom settings. The notice limits');
+    stubSmallJpeg(280, 120);
+    await prepareAndCheck('PASS');
+    expect(container.textContent).toContain('Editor settings only');
+    expect(report()?.textContent).toContain('2,800 bytes');
+    expect(report()?.textContent).toContain('Below minimum');
+    expect(report()?.textContent).not.toContain('preferred size');
+    expect(button('Download anyway')).toBeTruthy();
+    await selectOption('#spec-custom-signature-format', 'PNG');
+    expect(report()).toBeNull();
+    expect(button('Download')).toBeUndefined();
+    await selectOption('#signature-exam', '');
+    expect(container.textContent).not.toContain('Sources checked');
+    expect(container.querySelector<HTMLInputElement>('#spec-custom-signature-min-size-kb')!.value).toBe('');
+  });
+});
 
 describe('requirement context and output size', () => {
   it('output size follows requirement-form dimension edits', async () => {
@@ -425,7 +571,7 @@ describe('mobile crop workspace', () => {
     before(sliders[sliders.length - 1], button('Reset edits')!);
     before(button('Reset edits')!, width);
     before(width, button('Prepare file')!);
-    expect(container.querySelector('select')?.value).toBe('JPEG');
+    expect(container.querySelector<HTMLSelectElement>(`#spec-custom-${variant}-format`)?.value).toBe('JPEG');
     expect(container.querySelectorAll('input[id$="size-kb"]')).toHaveLength(2);
     const compare = container.querySelector('img')!.closest('details')!;
     expect(compare.open).toBe(false);
@@ -732,6 +878,69 @@ describe('audit batch A1 regressions (FUNC-001/002/011, MOB-004)', () => {
     await settle();
     expect(container.textContent).toContain('Selected: good-fast.jpg');
     expect(container.textContent).not.toContain('This file cannot be used');
+  });
+
+  it('ignores a late prepare for the previous signature exam, including the prepared slot', async () => {
+    await render(<MemoryRouter><ImageToolPage variant="signature" /><PreparedProbe /></MemoryRouter>);
+    await act(async () => { await vi.dynamicImportSettled(); });
+    await selectOption('#signature-exam', 'jee-main-2027-session-1');
+    await choose(container.querySelector('input[type="file"]')!, jpegFile());
+    const pending = stubDeferredEncode();
+    await act(async () => { button('Prepare file')!.click(); });
+    expect(pending.length).toBeGreaterThan(0);
+    await selectOption('#signature-exam', 'ibps-po-crp-xvi');
+    await flushEncode(pending);
+    expect(button('Download')).toBeUndefined();
+    expect(container.textContent).not.toContain('prepared-keys:custom-signature');
+    expect(container.textContent).toContain('140 × 60 px preferred');
+  });
+
+  it('keeps a standalone editor PASS outside the notice range out of global prepared files', async () => {
+    await render(<MemoryRouter><ImageToolPage variant="signature" /><PreparedProbe /></MemoryRouter>);
+    await act(async () => { await vi.dynamicImportSettled(); });
+    await selectOption('#signature-exam', 'jee-main-2027-session-1');
+    await setInputValue(container.querySelector('#spec-custom-signature-min-size-kb')!, '2');
+    await choose(container.querySelector('input[type="file"]')!, jpegFile());
+    stubSmallJpeg(280, 120);
+    await prepareAndCheck('PASS');
+    expect(button('Download anyway')).toBeTruthy();
+    expect(container.textContent).not.toContain('prepared-keys:custom-signature');
+  });
+
+  it.each(['unmount', 'replacement'] as const)('discards pending work on %s before a new image decodes', async reason => {
+    await render(<><ImageTool spec={photoSpec()} variant="photo" registerKey="photo-slot" /><PreparedProbe /></>);
+    const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
+    await choose(input, jpegFile());
+    const pending = stubDeferredEncode();
+    await act(async () => { button('Prepare file')!.click(); });
+    expect(pending.length).toBeGreaterThan(0);
+    const images = stubDeferredImages();
+    if (reason === 'unmount') await render(<PreparedProbe />);
+    else await choose(input, jpegFile('pending.jpg'));
+    vi.mocked(URL.createObjectURL).mockClear();
+    await flushEncode(pending);
+    expect(URL.createObjectURL).not.toHaveBeenCalled();
+    expect(button('Download')).toBeUndefined();
+    expect(container.textContent).not.toContain('prepared-keys:photo-slot');
+    if (reason === 'replacement') {
+      await act(async () => { images[0].onerror?.(); });
+      expect(container.textContent).toContain('This file cannot be used');
+      expect(button('Prepare file')).toBeUndefined();
+    }
+  });
+
+  it('clears a registered result on reset and removal even at the default zoom', async () => {
+    await render(<><ImageTool spec={photoSpec()} variant="photo" registerKey="photo-slot" /><PreparedProbe /></>);
+    await choose(container.querySelector('input[type="file"]')!, jpegFile());
+    stubSmallJpeg(350, 450);
+    HTMLCanvasElement.prototype.toBlob = cb => cb(jpegFile('prepared.jpg', 50000));
+    for (const action of ['Reset edits', 'Remove image']) {
+      await prepareAndCheck('PASS');
+      expect(container.textContent).toContain('prepared-keys:photo-slot');
+      await act(async () => { button(action)!.click(); });
+      expect(button('Download')).toBeUndefined();
+      expect(container.textContent).not.toContain('prepared-keys:photo-slot');
+    }
   });
 
   it('FUNC-002: editing zoom during Prepare discards the stale result', async () => {

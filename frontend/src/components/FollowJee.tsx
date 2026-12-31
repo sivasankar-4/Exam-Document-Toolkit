@@ -11,16 +11,22 @@ export type ReviewedStage = {
   reviewBy: string;
   applications: Notice;
   citySlip: Notice;
+  scribe: Notice;
+  schedule: Notice;
   pastWindows: Notice[];
 };
 
 // Manual review dates in India. reviewBy is an editorial cutoff, not an NTA deadline.
 const withdrawal = 'https://nta.ac.in/Download/Notice/Notice_20261224183448.pdf';
-const stage: ReviewedStage = {
+const scribeDeadline = '2027-01-04T23:50:00+05:30';
+const scribeEnd = Date.parse(scribeDeadline);
+export const stage: ReviewedStage = {
   checked: '2026-12-31',
   reviewBy: '2027-01-02',
   applications: { label: 'Applications closed 26 Nov 2026', url: withdrawal },
   citySlip: { label: 'City slip released 30 Dec 2026', url: 'https://nta.ac.in/Download/Notice/Notice_20261230203620.pdf' },
+  scribe: { label: 'Own-scribe notice', url: 'https://nta.ac.in/Download/Notice/Notice_20261231162503.pdf' },
+  schedule: { label: 'NTA exam schedule', url: 'https://nta.ac.in/Download/Notice/Notice_20261231171806.pdf' },
   pastWindows: [
     { label: 'General corrections ended 29 Nov 2026', url: 'https://nta.ac.in/Download/Notice/Notice_20261127124848.pdf' },
     { label: 'General to ST correction for eligible Hatti candidates in Trans-Giri, Sirmaur ended 25 Dec 2026',
@@ -100,18 +106,23 @@ export function JeePanel({ review }: { review: ReviewedStage | null }) {
   const checked = review ? midnightIST(review.checked) : NaN;
   const expiry = review ? midnightIST(review.reviewBy) : NaN;
   const known = review && checked <= now && checked < expiry && review.pastWindows.length > 0 &&
-    [review.applications, review.citySlip, ...review.pastWindows].every(n => n.label && n.url.startsWith('https://nta.ac.in/Download/Notice/'));
+    [review.applications, review.citySlip, review.scribe, review.schedule, ...review.pastWindows]
+      .every(n => n?.label && n.url.startsWith('https://nta.ac.in/Download/Notice/'));
   const current = known && now < expiry;
+  const scribeActive = now >= midnightIST('2026-12-31') && now < scribeEnd;
+  const nextReview = scribeActive ? Math.min(expiry, scribeEnd) : expiry;
   useEffect(() => {
     if (!current) return;
     const refresh = () => setNow(Date.now());
-    const timer = window.setTimeout(refresh, Math.min(expiry - now, 86400000));
+    const timer = window.setTimeout(refresh, Math.min(nextReview - now, 86400000));
     window.addEventListener('pageshow', refresh);
+    window.addEventListener('focus', refresh);
     return () => {
       window.clearTimeout(timer);
       window.removeEventListener('pageshow', refresh);
+      window.removeEventListener('focus', refresh);
     };
-  }, [current, expiry, now]);
+  }, [current, nextReview, now]);
   return (
     <section id="my-exams" tabIndex={-1} aria-labelledby="my-exams-title"
       className="mx-auto mt-4 max-w-lg scroll-mt-24 rounded-card border border-line bg-surface p-3 text-left text-sm">
@@ -126,15 +137,35 @@ export function JeePanel({ review }: { review: ReviewedStage | null }) {
         <p className="my-2 font-semibold text-warning-text">{known ? 'Update may be out of date.' : 'Status unavailable.'}</p>}
       {current && <div>{noticeLink(review.citySlip)}</div>}
       <p>
-        {current ? 'Download your city slip on the official site. This is not your admit card; NTA says admit cards will be issued later.' : 'Check the official site for the latest stage.'}
+        {current ? 'Download your city slip on the official site. This is not your admit card. NTA will issue admit cards later.' : 'Check the official site for the latest stage.'}
       </p>
+      {current && scribeActive && <div className="mt-2 border-l-2 border-primary pl-3">
+        <p className="font-semibold">PwD/PwBD candidates only</p>
+        <p>If you chose your own scribe at registration and opted to give details at city intimation,
+          use “Register Scribe Details” on the JEE site from 31 Dec 2026 to{' '}
+          <time dateTime={scribeDeadline}>4 Jan 2027, 11:50 PM IST</time>. No general registration or correction.</p>
+        {noticeLink(review.scribe)}
+      </div>}
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
         <a className="btn-secondary" href={portal} target="_blank" rel="noopener noreferrer">Official JEE site<span className="sr-only"> (new tab)</span></a>
         <Link className="inline-flex min-h-[44px] items-center font-semibold text-primary underline" to="/exams/jee-main">Document checklist</Link>
       </div>
       {current && <details>
+        <summary className="cursor-pointer py-3 font-semibold text-primary">January 2027 exam schedule</summary>
+        <p>Check NTA for your assigned date and shift. All times are IST.</p>
+        <ul className="my-1 list-disc space-y-1 pl-5">
+          <li>Paper 1 · 20–24 Jan, both shifts. On 28 Jan, first shift only.</li>
+          <li>Paper 2A or 2B · 28 Jan, second shift. Both papers together end at 6:30 PM.</li>
+        </ul>
+        <p>First shift 9 AM–noon. Second shift 3–6 PM for a single paper.</p>
+        {noticeLink(review.schedule)}
+      </details>}
+      {current && <details>
         <summary className="cursor-pointer py-3 font-semibold text-primary">Past deadlines · NTA notices</summary>
-        <ul>{review.pastWindows.map(n => <li key={n.label}>{noticeLink(n)}</li>)}</ul>
+        <ul>
+          {now >= scribeEnd && <li>Own-scribe window ended 4 Jan 2027, 11:50 PM IST. {noticeLink(review.scribe)}</li>}
+          {review.pastWindows.map(n => <li key={n.label}>{noticeLink(n)}</li>)}
+        </ul>
       </details>}
     </section>
   );
